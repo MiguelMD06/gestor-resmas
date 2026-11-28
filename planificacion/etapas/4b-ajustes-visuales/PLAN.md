@@ -1,0 +1,112 @@
+# Etapa 4B — Ajustes visuales de la Etapa 4
+
+**Estado:** ✅ plan aprobado · **Rama del plan:** `docs/plan-etapa-4b` · **Rama de implementación:** `fix/etapa-4b-ajustes-visuales` (sale del `main` actual, con el plan ya integrado) · **Entrega:** un PR a `main` · **Pruebas:** Vitest (`ng test`) + Playwright (`e2e/`)
+**Objetivo:** cerrar las observaciones visuales que quedaron de la revisión de la Etapa 4 (issues #24, #25, #26, #27 y #28) antes de empezar la Etapa 5.
+
+## Qué hay hoy
+
+- **`main` en `d131154`**, con la Etapa 4 integrada (PR #23). No hay PRs abiertos. Issues abiertas: #24 a #28 y #30.
+- **#24, botón deshabilitado:** no hay estilo propio para `[disabled]` en `src/app/shared/ui/estilos/` (`_botones.scss` solo define tamaño, radio y color), así que Ionic aplica su opacidad por defecto y el botón deshabilitado se ve igual que el que está guardando (lima atenuado). Los mockups de la Etapa 4 (`ModalAbonoEstados.dc.html`, `ClientesEstados.dc.html`) usan `button[disabled]{background:#2A2C31;color:#8A8E96}` y, para el botón con borde, `border-color:#3A3D44;color:#6B6F78`. Los de la 3B (`ModalAporte`, `VenderEstados`) usan `#1F2125`. El estado guardando es lima con opacidad 0,6 (`VenderEstados.dc.html:95`). Hoy solo `resumen-abono.modal.ts:110` marca el botón con `aria-busy` mientras guarda.
+- **#25, "Hoy" en la fecha del abono:** `formatearFechaHoraLegible` (`src/app/cartera/ui/abono-ui.helpers.ts:5`) siempre arma la fecha completa. La usan el campo de fecha del abono (`abono.modal.ts:526`), el resumen (`resumen-abono.modal.ts:55`) y las listas del expediente (`expediente.page.ts:256` y `:330`). Solo el mockup `ModalAbono.dc.html:71` dice "Hoy · 10:20 a. m."; los de Vender, compra y aporte muestran la fecha completa.
+- **#26, el aviso tapa acciones:** el aviso "Abono registrado" se crea en `resumen-abono.modal.ts:387` con `duration: 2500` y `position: 'bottom'`. Tapa la barra de pestañas (`shell/tabs.page.ts:10`) y, si se abre **Pagar todo** enseguida, el botón **Revisar pago**. Los avisos de error de `abono.modal.ts:811` y `cliente.modal.ts:306` también salen abajo, encima del botón principal del modal.
+- **#27, botones sin deuda:** `expediente.page.ts:196-220` deja **Registrar abono** y **Pagar todo** visibles y deshabilitados cuando `exp.deuda.total <= 0` (E5 de la Etapa 4). El esqueleto de carga (`:121` y `:131`) los muestra deshabilitados mientras carga. Lo verifican `expediente.page.spec.ts:423-425` y `src/verificacion/b4-3/b4-3.verificacion.spec.ts:240-251` y `:374`.
+- **#28, segmento:** `_segmento.scss` da al `ion-segment` `padding: 4px` y `min-height: 48px`, y al botón `min-height: 40px`; el indicador activo queda casi sin separación abajo. Falta medir en el navegador de dónde salen los píxeles (el indicador de Ionic o el alto del botón).
+- **#30 (íconos del medio de pago en toda la app)** es una mejora con una decisión de diseño pendiente; no entra en esta etapa (ver "Por aprobar", punto 5).
+
+## Specs
+
+| ID | Requisito | Fuente |
+|----|-----------|--------|
+| S1 | "Con deuda $ 0, ¿**Pagar todo** se oculta […] o se queda deshabilitado?" → "El #27 me gustaría que se ocultara el botón, de pago y de registrar abono ya que si no hay deuda no hay abono por realizar." | issue #27; L1 |
+| S2 | "**Deshabilitado:** fondo gris y texto `#8A8E96` […] **Guardando:** lima con opacidad 0.6" | issue #24 |
+| S3 | "Con la fecha del día, "Hoy · 10:20 a. m."; con otra fecha, la fecha completa como hoy." | issue #25 |
+| S4 | "El aviso no tapa acciones ni la barra de pestañas." | issue #26 |
+| S5 | "La misma separación de 4 px arriba, abajo y a los lados (`.segmento{padding:4px}`)" | issue #28 |
+| S6 | "los estados deshabilitados se reflejan también para lectores de pantalla" · "Nunca `new Date()` directo […] siempre el token `CLOCK`" | reglas 10 y 11 de `CLAUDE.md` |
+
+### Ejemplos de aceptación
+
+Datos de partida: los de la Etapa 4 (Ana con F1 y F2, deuda $40.000; Beto sin compras). El `CLOCK` marca 2026-11-20 12:00.
+
+| ID | Situación | Resultado esperado |
+|----|-----------|--------------------|
+| E1 | Expediente de Ana con deuda. | **Registrar abono** y **Pagar todo · $ 40.000** visibles y habilitados, como hoy |
+| E2 | "Pagar todo" de Ana y vuelta al expediente. | Ana queda "Al día" y **no aparecen** ni **Registrar abono** ni **Pagar todo** (no están en el DOM, tampoco ocultos con CSS). La deuda total muestra $ 0 |
+| E3 | Expediente de Beto (nunca compró). | tampoco aparecen los dos botones |
+| E4 | Expediente cargando. | el esqueleto sigue mostrando los dos botones deshabilitados con `aria-disabled="true"` (regla 3): aún no se sabe si hay deuda |
+| E5 | Botón principal deshabilitado (p. ej. **Revisar abono** con un monto mayor que la deuda). | fondo `#2A2C31`, texto `#8A8E96`, opacidad 1. El botón con borde deshabilitado: borde `#3A3D44`, texto `#6B6F78`. Igual en Vender, compra, aporte, cliente y abono |
+| E6 | Botón principal guardando (p. ej. **Aceptar** del resumen del abono mientras guarda). | sigue lima, con opacidad 0,6, `disabled` y `aria-busy="true"`. Al terminar con error, vuelve a lima habilitado |
+| E7 | Campo **Fecha del abono** con la fecha actual del `CLOCK`. | "Hoy · 12:00 p. m." |
+| E8 | Fecha del abono de ayer, o el 2026-11-20 de otro año (2025-11-20 12:00). | la fecha completa: "19 nov 2026 · 12:00 p. m." y "20 nov 2025 · 12:00 p. m." |
+| E9 | Fecha justo en el límite del día: 2026-11-20 00:00 y 2026-11-19 23:59. | "Hoy · 12:00 a. m." y "19 nov 2026 · 11:59 p. m." |
+| E10 | Guardar un abono y tocar enseguida **Pagar todo**. | el aviso "Abono registrado" no tapa el botón **Revisar pago** ni la barra de pestañas |
+| E11 | Error al guardar en el modal de abono o en el de cliente. | el aviso de error se ve y no tapa el botón principal, que queda habilitado para reintentar |
+| E12 | Filtro "Todos · N" de Clientes a 390 px, y los demás segmentos (Facturas / Abonos, modos del abono, medio de pago en abono y Vender). | el fondo del botón activo queda a 4 px (±1 px) del borde del contenedor en los cuatro lados |
+| E13 | Correr las pruebas unitarias y e2e que ya existen. | pasan; solo cambian las que verificaban los botones deshabilitados sin deuda (pasan a verificar que no están) |
+
+## Decisiones
+
+| # | Decisión | Por qué |
+|---|----------|---------|
+| D1 | **Sin deuda no hay botones (#27):** con `exp.deuda.total <= 0`, el bloque `acciones-deuda` del expediente no se renderiza (`@if`). El esqueleto de carga no cambia. Se actualizan E5 de la Etapa 4 (nota de reemplazo), `comun/diseno.md` (sección Clientes) y las pruebas que lo verificaban. El mockup `ClientesEstados` mostraba **Registrar abono** deshabilitado: manda S1. | Lo decidió Miguel (L1). El dominio sigue rechazando con `SIN_DEUDA`, así que no cambia nada fuera de la vista. |
+| D2 | **Gris de deshabilitado `#2A2C31`** (texto `#8A8E96`; botón con borde `#3A3D44` y `#6B6F78`), en `_botones.scss`, para `ion-button` deshabilitado que **no** tenga `aria-busy="true"`; con `aria-busy="true"` queda lima con opacidad 0,6. Se quita la opacidad por defecto de Ionic con `--opacity`/`::part(native)`. | Son los valores de los mockups más recientes (Etapa 4) y los mismos del indicador del segmento. Separar por `aria-busy` cumple a la vez S2 y la regla 10. |
+| D3 | **Cada botón que guarda lleva `[attr.aria-busy]`** mientras guarda: compra, aporte, cliente, resumen de venta, abono y resumen de abono. | Sin esa marca, D2 pintaría de gris también el botón que está guardando. |
+| D4 | **"Hoy" solo en el abono (#25):** función pura nueva `formatearFechaHoraRelativa(fecha, ahora)` en `abono-ui.helpers.ts`, que compara año, mes y día (no 24 horas). La usan el campo **Fecha del abono** y el resumen del abono, con `ahora` del `CLOCK`. Las listas del expediente siguen con la fecha completa. | Es lo que dicen los mockups aprobados; Vender, compra y aporte no lo usan. Comparar el día evita el error de "hace menos de 24 h". |
+| D5 | **Avisos (#26):** función compartida `mostrarAviso` en `shared/ui/aviso.ts` (cubre `ToastController`). El de éxito que sale al cerrar un modal se ancla encima de la barra de pestañas (`positionAnchor` con un `id` en `ion-tab-bar`) y se descarta al abrir otro modal desde el expediente. Los de error dentro de un modal salen arriba (`position: 'top'`, debajo del encabezado y del área segura). | Cubre los dos casos de la issue: el aviso de éxito ya no tapa la barra ni el modal siguiente, y el de error no tapa el botón para reintentar. Una sola función evita repetir la configuración en cada modal. |
+| D6 | **Segmento (#28):** el coordinador mide primero en el navegador a 390 px (alto del contenedor, del botón y del indicador) y deja la medida en `revision/`; la corrección va en `_segmento.scss` según esa medida. | Todavía no se sabe de dónde salen los píxeles; corregir sin medir puede romper los demás segmentos. |
+| D7 | **Dos bloques con la skill `ciclo-verificado`**, en secuencia sobre la rama de implementación, con los modelos de la Etapa 4 (implementador `gemini-4-hydrogen-medium`, verificador `gemini-4-hydrogen-high`). Respaldo: para implementar, siempre `gemini-3.8-flash-high`; para verificar, `gemini-4-argon-high`. El script no cambia de modelo solo: con `SIN_CUOTA` el coordinador relanza el bloque con el respaldo y un `retoma.md`. Las pruebas del verificador quedan en `src/verificacion/<bloque>/` y `e2e/verificacion/<bloque>/`. | Igual que en la Etapa 4 (D10 y D11), con 7,2 GB de RAM. |
+| D8 | **Milestone "Etapa 4B"** con las issues #24 a #28; el PR las cierra con `Closes #N`. | `comun/flujo-de-trabajo.md`. |
+
+## Bloques
+
+| ID | Bloque | Specs | Rutas | Implementador · verificador | Ola |
+|----|--------|-------|-------|-----------------------------|-----|
+| B4B.1 | Estilos compartidos: botón deshabilitado y segmento (#24, #28) | S2, S5, S6; D2, D3, D6; E5, E6, E12, E13 | `shared/ui/estilos/_botones.scss`, `_segmento.scss`; el `aria-busy` de los botones que guardan en `finanzas/ui/aporte.modal.ts`, `inventario/ui/nueva-compra.modal.ts`, `clientes/ui/cliente.modal.ts`, `ventas/ui/resumen-venta.modal.ts`, `cartera/ui/abono.modal.ts` y `resumen-abono.modal.ts`; sus pruebas | ciclo | 1 |
+| B4B.2 | Expediente sin botones sin deuda, "Hoy" y avisos (#25, #26, #27) | S1, S3, S4, S6; D1, D4, D5; E1–E4, E7–E11, E13 | `clientes/ui/expediente.page.ts`, `cartera/ui/abono-ui.helpers.ts`, `abono.modal.ts`, `resumen-abono.modal.ts`, `clientes/ui/cliente.modal.ts`, `shell/tabs.page.ts`, `shared/ui/aviso.ts` (nuevo); sus pruebas, `src/verificacion/b4-3/`, `e2e/etapa-4.acceptance.spec.ts` | ciclo | 2 |
+
+**Por qué en este orden:** B4B.1 toca estilos que se ven en todas las vistas; B4B.2 toca `abono.modal.ts` y `resumen-abono.modal.ts` después de que B4B.1 les agregue el `aria-busy`, así los dos bloques no editan las mismas líneas a la vez. Ningún bloque corre `npm install`.
+
+## Verificación
+
+Además del caso feliz, los criterios de cada bloque cubren:
+
+- **límites:** la deuda que pasa de $1 a $0 (los botones desaparecen) y de $0 a $1 en una recarga; la fecha a las 00:00 y a las 23:59 (E9), el mismo día de otro año (E8);
+- **segundo y último elemento:** todos los segmentos de la app, no solo el primero (E12); todos los botones que guardan, no solo el del abono (E5, E6);
+- **repetir la acción:** guardar un abono y abrir otro modal enseguida (E10); dos abonos seguidos con su aviso;
+- **fallos:** error al guardar con el botón habilitado de nuevo y el aviso visible (E6, E11);
+- **otro cliente:** Ana con deuda y Beto sin deuda en la misma sesión (E1, E3);
+- **lectores de pantalla:** `aria-disabled` y `aria-busy` correctos en cada estado (regla 10).
+
+### Verificación del coordinador
+
+1. Integrar el PR del plan, crear el milestone "Etapa 4B" y la rama `fix/etapa-4b-ajustes-visuales` desde `main`.
+2. Antes del B4B.1, medir el segmento a 390 px (D6) y guardar capturas de antes en `revision/`.
+3. Por cada bloque: `tarea.md`, `instruccion.md` (`comun/base.md` + `tarea.md`, empieza con `[MODO EJECUTOR]`), `criterios.md` y `ciclo.json`; lanzar el ciclo en segundo plano y leer `resultado.json`. Después: `npm run lint`, `npm run build` y el commit del bloque.
+4. Al terminar: `lint`, `test:unit`, `build` y `test:e2e`; capturas de después a 390 px de los estados de E2, E5, E6, E7, E10 y E12 contra los mockups; APK de debug (`npm run apk`) para la prueba de Miguel en el teléfono.
+5. PR con el checklist de la regla 12 y `Closes #24`, `#25`, `#26`, `#27`, `#28`.
+
+## Commits
+
+1. `docs: plan de la Etapa 4B (ajustes visuales)` (PR del plan)
+2. `fix: gris en botones deshabilitados y separación del segmento (#24, #28)` (B4B.1)
+3. `fix: expediente sin acciones sin deuda, «Hoy» en el abono y avisos que no tapan (#25, #26, #27)` (B4B.2)
+4. `docs: cierre de la Etapa 4B`
+
+## Aprobado
+
+Aprobado por Miguel el 2026-11-28 (L2 a L4).
+
+1. ✅ **Gris de deshabilitado:** `#2A2C31` de los mockups de la Etapa 4, en lugar del `#1F2125` de la 3B (D2).
+2. ✅ **"Hoy" solo en el campo y el resumen del abono,** no en Vender, compra ni aporte (D4).
+3. ✅ **Avisos:** el de éxito encima de la barra de pestañas y descartado al abrir otro modal; los de error dentro de un modal, arriba (D5).
+4. ✅ **Dos bloques en secuencia** con los modelos de la Etapa 4; respaldo `gemini-3.8-flash-high` para implementar y `gemini-4-argon-high` para verificar (D7).
+5. ✅ **#30 queda fuera:** necesita decidir si el medio de pago lleva ícono en toda la app; se puede tratar en la Etapa 5, que también muestra medios de pago (retiros y traspasos).
+
+## Log
+
+Mensajes del usuario copiados textualmente; las notas del coordinador van entre corchetes.
+
+- **L1** (2026-11-27): "El #27 me gustaría que se ocultara el botón, de pago y de registrar abono ha que si no hay deuda no hay abono por realizar. Y haz un plan para los bugs visuales" [Decisión del #27: se ocultan **Registrar abono** y **Pagar todo** cuando el cliente no tiene deuda (D1). Plan para #24, #25, #26 y #28; #30 es una mejora y queda fuera.]
+- **L2** (2026-11-28): "1. De acuerdo. 2. Si. 3. De acuerdo. 4. Recuerdame los modelos antes de dar por aprobado todo. 5. Si" [Puntos 1, 2, 3 y 5 aprobados; el 4 queda pendiente.]
+- **L3** (2026-11-28): "Para el respaldo se usa gemini 3.8 flash siempre que sea implementar, el respaldo de verificar es Argon. […]" [Respaldo anotado en D7.]
+- **L4** (2026-11-28): "Aprobado, […] y haz el commit" [Plan aprobado.]

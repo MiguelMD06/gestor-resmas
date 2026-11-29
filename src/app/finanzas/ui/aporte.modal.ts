@@ -20,6 +20,7 @@ import { alertCircleOutline, calendarOutline, chevronForwardOutline } from 'ioni
 
 import { fechaHora, pesos, type FechaHora, type MedioPago } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
 import { MENSAJES_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
@@ -379,13 +380,12 @@ export class AporteModalComponent {
 
       await this.modalCtrl.dismiss({ guardado: true }, 'guardado');
     } catch (error: unknown) {
-      const toast = await this.toastCtrl.create({
-        message: mensajeDeError(error),
-        duration: 3000,
-        color: 'danger',
-        position: 'bottom',
-      });
-      await toast.present();
+      await mostrarAviso(
+        this.toastCtrl,
+        mensajeDeError(error),
+        'error',
+        this.hostRef.nativeElement.querySelector('ion-header'),
+      );
     } finally {
       this.guardando.set(false);
     }

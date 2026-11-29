@@ -124,6 +124,8 @@ describe('ResumenVentaModalComponent', () => {
       expect.objectContaining({
         message: MENSAJES_ERROR.STOCK_INSUFICIENTE,
         color: 'danger',
+        position: 'top',
+        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
       }),
     );
     expect(mockToastPresent).toHaveBeenCalled();
@@ -147,6 +149,8 @@ describe('ResumenVentaModalComponent', () => {
       expect.objectContaining({
         message: 'Venta registrada',
         color: 'success',
+        position: 'bottom',
+        positionAnchor: 'vender-footer',
       }),
     );
     expect(mockToastPresent).toHaveBeenCalled();

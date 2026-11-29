@@ -1,0 +1,106 @@
+{
+  "bloque": "B4B.2-expediente-hoy-avisos",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Comprobado en `e2e/expediente-avisos.spec.ts` (líneas 247-254) dentro de `npx.cmd playwright test --workers=1` (test 17 passed) y en `src/verificacion/b4-3/b4-3.verificacion.spec.ts` dentro de `npm.cmd run test:unit` (581/581 passed): con Ana teniendo deuda $ 40.000, `btn-registrar-abono` y `btn-pagar-todo` (\"Pagar todo · $ 40.000\") son visibles y no tienen `aria-disabled=\"true\"`."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Comprobado en `e2e/expediente-avisos.spec.ts` (líneas 169-174 para Beto y 319-323 tras Pagar todo de Ana) y en `src/app/clientes/ui/expediente.page.ts:196-216` (`@if (exp.deuda.total > 0)`): deuda total muestra `$ 0`, estado \"Al día\" y `btn-registrar-abono` y `btn-pagar-todo` tienen `toHaveCount(0)` en el DOM (confirmado también en `src/app/clientes/ui/expediente.page.spec.ts` y `src/verificacion/b4-3/b4-3.verificacion.spec.ts`)."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "Comprobado en `src/app/clientes/ui/expediente.page.spec.ts:406-448` (`npm.cmd run test:unit`, 581/581 passed) y en `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts:363-368` (`npx.cmd playwright test --workers=1`, test 32 passed): durante `indicador-carga`, `btn-registrar-abono` y `btn-pagar-todo` existen deshabilitados con `aria-disabled=\"true\"` (`expediente.page.ts:119-138`); en error de carga (`/clientes/999999`), se muestra `estado-error` con `btn-volver-error` y ambos botones tienen `toHaveCount(0)`."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Comprobado en `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts:162-253` (`npx.cmd playwright test --workers=1`, test 32 passed): Carlos Límite sin deuda inicia con `toHaveCount(0)` en ambos botones; tras venta a fiado de $2 vuelven a aparecer habilitados (\"Pagar todo · $ 2\"); tras abonar $1 quedan visibles (\"Pagar todo · $ 1\"); y tras abonar el último $1 pasando deuda a `$ 0` (\"Al día\"), ambos botones desaparecen (`toHaveCount(0)`)."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Comprobado ejecutando `src/app/cartera/ui/abono-ui.helpers.spec.ts` en `npm.cmd run test:unit` (581/581 passed): verifica con `toBe` todos los casos exactos con `ahora = 2026-11-20 12:00:00`: \"Hoy · 12:00 p. m.\", \"Hoy · 12:00 a. m.\", \"19 nov 2026 · 11:59 p. m.\", \"19 nov 2026 · 12:00 p. m.\", \"20 nov 2025 · 12:00 p. m.\" y `'fecha-invalida'` devuelta tal cual."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "Comprobado en `src/app/cartera/ui/abono.modal.spec.ts`, `src/app/cartera/ui/resumen-abono.modal.spec.ts`, `e2e/expediente-avisos.spec.ts:260` y `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts:230,292-361`: `btn-fecha-abono` y `resumen-fecha` muestran `Hoy · ...` con la fecha de `CLOCK` (`abono.modal.ts:528`, `resumen-abono.modal.ts:329-335` inyecta `CLOCK`) y fecha completa con otra fecha elegida en `HojaFechaComponent`; búsqueda en `src/app` confirma 0 usos nuevos de `new Date()`; las tarjetas `tarjeta-factura` y `tarjeta-abono` del expediente muestran siempre fecha completa sin `Hoy · `, incluso para abonos de hoy."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "Comprobado leyendo `src/app/shared/ui/aviso.ts`, `src/app/shared/ui/aviso-opciones.ts`, búsqueda `toast.*\\.create\\(` en `src/app` (solo `src/app/shared/ui/aviso.ts:46` llama a `toastCtrl.create`), búsqueda de `mostrarAviso` (10 llamadas en la app: 2 éxito + 8 error) y ejecutando `src/app/shared/ui/aviso.spec.ts` y las specs de los componentes en `npm.cmd run test:unit` (581/581 passed): conserva mensajes (\"Abono registrado\", \"Venta registrada\", `mensajeDeError(error)`), duraciones (2500/3000 ms) y colores (`success`/`danger`)."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "Comprobado en `src/app/shared/ui/aviso-opciones.ts:9-13` (`position: 'top'`), en los 8 puntos de error con `querySelector('ion-header')`, en `e2e/expediente-avisos.spec.ts:124-143,262-281` y `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts:337-342`: tanto en modal de cliente (creación y edición) como en modal de abono abiertos y estables a 390x844, el contenedor del toast queda dentro del viewport [0..390, 0..844] y no se cruza con el botón principal ni con Cancelar."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "Comprobado leyendo y ejecutando las pruebas unitarias en `npm.cmd run test:unit` (581/581 passed): `abono.modal.spec.ts:437-456` (`MENSAJE_ERROR_GENERICO`, `puedeRevisar()` true), `cliente.modal.spec.ts:160-178` (`MENSAJE_ERROR_GENERICO`, Guardar habilitado), `aporte.modal.spec.ts:112-127` (`'Ocurrió un error inesperado'`, `puedeGuardar()` true), `nueva-compra.modal.spec.ts:221-239` (`'Ocurrió un error inesperado'`, `puedeGuardar()` true) y `resumen-venta.modal.spec.ts:123-137` (`MENSAJES_ERROR.STOCK_INSUFICIENTE`, `btn-aceptar-venta` habilitado), todas verificando `color: 'danger'`, `position: 'top'` y `positionAnchor` al `ion-header` del modal."
+    },
+    {
+      "id": "C10",
+      "cumple": true,
+      "evidencia": "Comprobado en `e2e/expediente-avisos.spec.ts:300-310` (`npx.cmd playwright test --workers=1`, test 17 passed) y `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts:317-336` (test 32 passed): \"Abono registrado\" aparece encima de `#app-tab-bar` sin cruzarse; al pulsar enseguida Pagar todo o Editar cliente el toast desaparece del DOM (`toHaveCount(0)`) y no se cruza con Revisar pago ni con la barra; y dos abonos seguidos muestran cada uno su aviso sin quedar dos a la vez (`toHaveCount(1)`)."
+    },
+    {
+      "id": "C11",
+      "cumple": true,
+      "evidencia": "Comprobado en `e2e/expediente-avisos.spec.ts:209-215` y `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts:203-208` (`npx.cmd playwright test --workers=1`, tests 17 y 32 passed): \"Venta registrada\" en Vender se posiciona sobre `vender-footer` sin cruzarse con `btn-confirmar-venta` ni con `#app-tab-bar`."
+    },
+    {
+      "id": "C12",
+      "cumple": true,
+      "evidencia": "Comprobado en `src/app/shared/ui/aviso.spec.ts:60-75` (`npm.cmd run test:unit`, 581/581 passed): cuando `toastCtrl.create` o `toast.present` rechazan, `mostrarAviso` resuelve `undefined` sin lanzar, permitiendo que en los modales el `finally` rehabilite el botón o `modalCtrl.dismiss` cierre el modal."
+    },
+    {
+      "id": "C13",
+      "cumple": true,
+      "evidencia": "Comprobado revisando `e2e/expediente-avisos.spec.ts` (cubre C1, C2, C6 con fecha real del sistema, C8, C10 y C11), ejecutando `npx.cmd playwright test e2e/expediente-avisos.spec.ts --workers=1 --repeat-each=3` (3/3 passed) y realizando la mutación temporal de `mostrarAviso` en `src/app/shared/ui/aviso.ts` a `position: 'bottom'` sin `positionAnchor`, donde `npx.cmd playwright test e2e/expediente-avisos.spec.ts --workers=1` falló en `e2e/expediente-avisos.spec.ts:214` (`expect(seCruzan(toastVentaRect, tabBarRectEnVender)).toBe(false)` -> `Received: true`), restaurando luego `aviso.ts` a su estado original."
+    },
+    {
+      "id": "C14",
+      "cumple": true,
+      "evidencia": "Comprobado revisando `git diff -- \"*.spec.ts\"` y ejecutando `npm.cmd run test:unit` (73 suites, 581 tests passed) y `npx.cmd playwright test --workers=1` (32/32 tests passed): en las pruebas existentes solo cambiaron las aserciones de botones sin deuda (en `expediente.page.spec.ts` y `b4-3.verificacion.spec.ts`), fecha del campo/resumen (en `abono.modal.spec.ts`, `resumen-abono.modal.spec.ts` y `b4-2.verificacion.spec.ts`) y `position`/`positionAnchor` de los avisos."
+    },
+    {
+      "id": "C15",
+      "cumple": true,
+      "evidencia": "Comprobado con `git status -s` (solo rutas permitidas más `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts`) y ejecutando al final `npm.cmd run lint` (código 0: eslint, typecheck:e2e y prettier sin errores ni advertencias), `npm.cmd run test:unit` (código 0: 73 archivos, 581 pruebas), `npm.cmd run build` (código 0, sin advertencias) y `npx.cmd playwright test --workers=1` (código 0: 32/32 pruebas pasadas)."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "Todos los criterios de aceptación C1–C15 del bloque B4B.2 se cumplen sin hallazgos bloqueantes tras la verificación unitaria, estática y E2E (incluyendo estabilidad `--repeat-each=3`, mutación de C13 y la batería completa).",
+  "archivosImplementador": [
+    "e2e/expediente-avisos.spec.ts",
+    "src/app/shared/ui/aviso-opciones.ts",
+    "src/app/shared/ui/aviso.ts",
+    "src/verificacion/b4-2/b4-2.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "3e74ce8f-dfa9-4e95-a292-d076d181b387",
+    "verificador": "12e9c9e6-5aa8-495e-b999-8bb00f1726d2"
+  },
+  "duracionSegundos": 1255
+}

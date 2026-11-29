@@ -139,7 +139,7 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
     expect(component.modo()).toBe('CASCADA_GLOBAL');
     expect(component.medio()).toBe('EFECTIVO');
     expect(fixture.debugElement.query(By.css('[data-testid="btn-fecha-abono"]')).nativeElement.textContent).toContain(
-      '20 nov 2026 · 12:00 p. m.',
+      'Hoy · 12:00 p. m.',
     );
     expect(fixture.debugElement.query(By.css('[data-testid="ayuda-monto"]')).nativeElement.textContent.trim()).toBe(
       'Hasta $ 40.000',

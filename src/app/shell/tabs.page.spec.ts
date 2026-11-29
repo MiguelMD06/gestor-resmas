@@ -15,6 +15,9 @@ describe('TabsPage', () => {
     const fixture = TestBed.createComponent(TabsPage);
     fixture.detectChanges();
 
+    const tabBar = fixture.debugElement.query(By.css('ion-tab-bar'));
+    expect(tabBar.nativeElement.getAttribute('id')).toBe('app-tab-bar');
+
     const tabButtons = fixture.debugElement.queryAll(By.css('ion-tab-button'));
     expect(tabButtons.length).toBe(4);
 

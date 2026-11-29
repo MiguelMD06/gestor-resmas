@@ -7,7 +7,7 @@ import { cartOutline, cubeOutline, peopleOutline, walletOutline } from 'ionicons
   selector: 'app-tabs',
   template: `
     <ion-tabs>
-      <ion-tab-bar slot="bottom">
+      <ion-tab-bar id="app-tab-bar" slot="bottom">
         <ion-tab-button tab="finanzas">
           <ion-icon name="wallet-outline"></ion-icon>
           <ion-label>Finanzas</ion-label>

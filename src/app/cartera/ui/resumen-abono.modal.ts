@@ -15,12 +15,14 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline } from 'ionicons/icons';
 
 import type { Cliente } from '../../clientes/domain/cliente';
-import { formatearPesos, pesos, restarPesos, sumarPesos, type Pesos } from '../../shared/domain';
+import { formatearPesos, pesos, restarPesos, sumarPesos, type FechaHora, type Pesos } from '../../shared/domain';
+import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { mensajeDeError } from '../../shared/ui/mensajes-error';
 import { RegistrarAbono, type SolicitudRegistrarAbono } from '../application/registrar-abono';
 
-import { etiquetaMedioPago, formatearFechaHoraLegible } from './abono-ui.helpers';
+import { etiquetaMedioPago, formatearFechaHoraLegible, formatearFechaHoraRelativa } from './abono-ui.helpers';
 
 export interface LineaResumenAbono {
   readonly idVenta: number;
@@ -52,7 +54,7 @@ export interface LineaResumenAbono {
           </div>
           <div class="resumen-dato">
             <dt>Fecha</dt>
-            <dd data-testid="resumen-fecha">{{ formatearFechaHoraLegible(solicitud.fecha) }}</dd>
+            <dd data-testid="resumen-fecha">{{ formatearFecha(solicitud.fecha) }}</dd>
           </div>
           <div class="resumen-dato">
             <dt>Medio de pago</dt>
@@ -324,9 +326,13 @@ export class ResumenAbonoModalComponent {
   readonly errorGuardar = signal<string | null>(null);
   readonly volviendo = signal(false);
 
+  private readonly clock = inject(CLOCK, { optional: true });
   readonly formatearPesos = formatearPesos;
-  readonly formatearFechaHoraLegible = formatearFechaHoraLegible;
   readonly etiquetaMedioPago = etiquetaMedioPago;
+
+  formatearFecha(fecha: FechaHora): string {
+    return this.clock ? formatearFechaHoraRelativa(fecha, this.clock.ahora()) : formatearFechaHoraLegible(fecha);
+  }
 
   readonly recuperaCapital = computed<Pesos>(() =>
     this._lineas().reduce<Pesos>((acc, l) => sumarPesos(acc, l.capital), pesos(0)),
@@ -383,17 +389,7 @@ export class ResumenAbonoModalComponent {
       this.guardando.set(false);
       this.alCambiarGuardando?.(false);
 
-      try {
-        const toast = await this.toastCtrl.create({
-          message: 'Abono registrado',
-          duration: 2500,
-          color: 'success',
-          position: 'bottom',
-        });
-        await toast.present();
-      } catch {
-        // Payment already persisted; never fail if toast fails
-      }
+      await mostrarAviso(this.toastCtrl, 'Abono registrado', 'exito', 'app-tab-bar');
 
       try {
         await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);

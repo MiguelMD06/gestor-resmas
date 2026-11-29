@@ -36,8 +36,8 @@ Los textos marcados como "propuesto" en los mockups esperan la aprobación de Mi
 - **Inventario:** avisos propuestos "Compra registrada · Lote #N" y "Aporte registrado". Sin "Capital Externo" (A2).
 - **Clientes:**
   - directorio con el total por cobrar, buscador, filtro "Todos / Con deuda" y la deuda de cada cliente en rojo, o "Al día" en gris. Mostrador no aparece porque nunca tiene deuda (R-09);
-  - expediente con la deuda total (capital por recuperar y ganancia por cobrar), los botones **Registrar abono** y **Pagar todo**, y las pestañas Facturas y Abonos (RF-06, RF-15). Las facturas van de la más nueva a la más antigua;
+  - expediente con la deuda total (capital por recuperar y ganancia por cobrar), los botones **Registrar abono** y **Pagar todo** (solo si el cliente tiene deuda; sin deuda no aparecen, Etapa 4B, D1), y las pestañas Facturas y Abonos (RF-06, RF-15). Las facturas van de la más nueva a la más antigua;
   - estado de factura: Pendiente en rojo, Abonada parcialmente en celeste y Pagada en verde (`#34D399`);
   - medio de pago: Efectivo en verde billete (`#8FCB6B`) y Transferencia en violeta (`#B49CF0`), cada uno con su ícono;
-  - modal de abono con tres modos: "A la deuda" en cascada de la factura más antigua a la más nueva (RF-12, R-02), "A una factura" (RF-13) y "Pagar todo" (RF-14). Lleva un resumen antes de guardar (R-15) y no acepta fecha futura (R-13);
+  - modal de abono con tres modos: "A la deuda" en cascada de la factura más antigua a la más nueva (RF-12, R-02), "A una factura" (RF-13) y "Pagar todo" (RF-14). Lleva un resumen antes de guardar (R-15) y no acepta fecha futura (R-13). Con la fecha del día, el campo y el resumen dicen "Hoy · 10:20 a. m." (Etapa 4B, D4);
   - "Editar" reutiliza el modal de nuevo cliente con el título "Editar cliente".

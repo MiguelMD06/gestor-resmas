@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonButton,
@@ -31,6 +31,7 @@ import type { FacturaExpediente } from '../../cartera/infrastructure/cartera.rep
 import { etiquetaMedioPago, formatearFechaHoraLegible } from '../../cartera/ui/abono-ui.helpers';
 import { AbonoModalComponent, type ModoAbono } from '../../cartera/ui/abono.modal';
 import { formatearPesos, ReglaNegocioError } from '../../shared/domain';
+import { descartarAviso, mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { iniciales } from '../../shared/ui/iniciales';
 import { mensajeDeError, MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
@@ -192,33 +193,27 @@ interface ErrorExpediente {
               </div>
             </div>
 
-            <div class="acciones-deuda">
-              <ion-button
-                expand="block"
-                color="primary"
-                [disabled]="exp.deuda.total <= 0"
-                [attr.aria-disabled]="exp.deuda.total <= 0 ? 'true' : null"
-                (click)="abrirAbono('CASCADA_GLOBAL')"
-                data-testid="btn-registrar-abono"
-              >
-                Registrar abono
-              </ion-button>
-              <ion-button
-                expand="block"
-                fill="outline"
-                color="secondary"
-                [disabled]="exp.deuda.total <= 0"
-                [attr.aria-disabled]="exp.deuda.total <= 0 ? 'true' : null"
-                (click)="abrirAbono('LIQUIDACION_TOTAL')"
-                data-testid="btn-pagar-todo"
-              >
-                @if (exp.deuda.total > 0) {
+            @if (exp.deuda.total > 0) {
+              <div class="acciones-deuda">
+                <ion-button
+                  expand="block"
+                  color="primary"
+                  (click)="abrirAbono('CASCADA_GLOBAL')"
+                  data-testid="btn-registrar-abono"
+                >
+                  Registrar abono
+                </ion-button>
+                <ion-button
+                  expand="block"
+                  fill="outline"
+                  color="secondary"
+                  (click)="abrirAbono('LIQUIDACION_TOTAL')"
+                  data-testid="btn-pagar-todo"
+                >
                   Pagar todo · {{ formatearPesos(exp.deuda.total) }}
-                } @else {
-                  Pagar todo
-                }
-              </ion-button>
-            </div>
+                </ion-button>
+              </div>
+            }
           </section>
 
           <ion-segment
@@ -537,6 +532,7 @@ export class ExpedientePage {
   private readonly consultarExpediente = inject(ConsultarExpediente);
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private peticionActual = 0;
   private abriendoModal = false;
@@ -653,6 +649,7 @@ export class ExpedientePage {
 
     this.abriendoModal = true;
     try {
+      void descartarAviso();
       const modal = await this.modalCtrl.create({
         component: ClienteModalComponent,
         componentProps: { cliente: exp.cliente },
@@ -687,6 +684,7 @@ export class ExpedientePage {
 
     this.abriendoModal = true;
     try {
+      void descartarAviso();
       const modal = await this.modalCtrl.create({
         component: AbonoModalComponent,
         componentProps: props,
@@ -725,16 +723,11 @@ export class ExpedientePage {
   }
 
   private async mostrarToastError(error: unknown): Promise<void> {
-    try {
-      const toast = await this.toastCtrl.create({
-        message: mensajeDeError(error),
-        duration: 3000,
-        color: 'danger',
-        position: 'bottom',
-      });
-      await toast.present();
-    } catch {
-      // Avoid unhandled rejection if toast fails
-    }
+    await mostrarAviso(
+      this.toastCtrl,
+      mensajeDeError(error),
+      'error',
+      this.elementRef.nativeElement.querySelector('ion-header'),
+    );
   }
 }

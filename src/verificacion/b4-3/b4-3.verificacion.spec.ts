@@ -236,20 +236,8 @@ describe('Verificacion independiente B4.3-expediente', () => {
 
     expect(textoDe('[data-testid="expediente-deuda-total"]')).toBe('$ 0');
     expect(textoDe('[data-testid="expediente-facturas-con-saldo"]')).toBe('Al día');
-    expect(
-      Boolean(fixture.debugElement.query(By.css('[data-testid="btn-registrar-abono"]')).nativeElement.disabled),
-    ).toBe(true);
-    expect(
-      fixture.debugElement
-        .query(By.css('[data-testid="btn-registrar-abono"]'))
-        .nativeElement.getAttribute('aria-disabled'),
-    ).toBe('true');
-    expect(Boolean(fixture.debugElement.query(By.css('[data-testid="btn-pagar-todo"]')).nativeElement.disabled)).toBe(
-      true,
-    );
-    expect(
-      fixture.debugElement.query(By.css('[data-testid="btn-pagar-todo"]')).nativeElement.getAttribute('aria-disabled'),
-    ).toBe('true');
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-registrar-abono"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-pagar-todo"]'))).toBeNull();
 
     const tarjetasAbonoFinal = fixture.debugElement.queryAll(By.css('[data-testid="tarjeta-abono"]'));
     expect(tarjetasAbonoFinal).toHaveLength(3);
@@ -370,9 +358,8 @@ describe('Verificacion independiente B4.3-expediente', () => {
     expect(textoDe('.exp-avatar')).toBe('BG');
     expect(textoDe('[data-testid="expediente-celular"]')).toBe('Sin celular');
     expect(textoDe('[data-testid="mensaje-sin-compras"]')).toBe('Este cliente todavía no tiene compras');
-    expect(
-      Boolean(fixture.debugElement.query(By.css('[data-testid="btn-registrar-abono"]')).nativeElement.disabled),
-    ).toBe(true);
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-registrar-abono"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-pagar-todo"]'))).toBeNull();
 
     // ID invalido en URL ('abc') -> "El cliente no existe" solo con Volver
     paramId = 'abc';

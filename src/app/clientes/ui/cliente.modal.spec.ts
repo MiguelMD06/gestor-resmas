@@ -170,6 +170,9 @@ describe('ClienteModalComponent', () => {
     expect(mockToastCtrl.create).toHaveBeenCalledWith(
       expect.objectContaining({
         message: MENSAJE_ERROR_GENERICO,
+        color: 'danger',
+        position: 'top',
+        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
       }),
     );
   });

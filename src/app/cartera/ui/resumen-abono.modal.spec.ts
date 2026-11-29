@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Cliente } from '../../clientes/domain/cliente';
 import { fechaHora, pesos, ReglaNegocioError } from '../../shared/domain';
+import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarAbono } from '../application/registrar-abono';
@@ -61,6 +62,7 @@ describe('ResumenAbonoModalComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ResumenAbonoModalComponent],
       providers: [
+        { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
         { provide: RegistrarAbono, useValue: mockRegistrarAbono },
         { provide: ModalController, useValue: mockModalCtrl },
         { provide: ToastController, useValue: mockToastCtrl },
@@ -90,7 +92,7 @@ describe('ResumenAbonoModalComponent', () => {
       'Ana',
     );
     expect(fixture.debugElement.query(By.css('[data-testid="resumen-fecha"]')).nativeElement.textContent).toContain(
-      '20 nov 2026 · 12:00 p. m.',
+      'Hoy · 12:00 p. m.',
     );
     expect(fixture.debugElement.query(By.css('[data-testid="resumen-medio"]')).nativeElement.textContent).toContain(
       'Efectivo',
@@ -165,6 +167,24 @@ describe('ResumenAbonoModalComponent', () => {
     expect(
       fTodo.debugElement.query(By.css('[data-testid="resumen-deuda-despues"]')).nativeElement.textContent,
     ).toContain('$ 0');
+
+    // Another date shows full date instead of Hoy
+    const fAyer = TestBed.createComponent(ResumenAbonoModalComponent);
+    const cAyer = fAyer.componentInstance;
+    cAyer.cliente = ana;
+    cAyer.solicitud = {
+      modo: 'LIQUIDACION_TOTAL',
+      idCliente: 7,
+      fecha: fechaHora('2026-11-19 10:15:00'),
+      medio: 'EFECTIVO',
+    };
+    cAyer.montoTotal = pesos(40000);
+    cAyer.deudaAnterior = pesos(40000);
+    cAyer.lineas = cTodo.lineas;
+    fAyer.detectChanges();
+    expect(fAyer.debugElement.query(By.css('[data-testid="resumen-fecha"]')).nativeElement.textContent).toContain(
+      '19 nov 2026 · 10:15 a. m.',
+    );
   });
 
   it('C10 & C14: Aceptar calls RegistrarAbono.registrar once and dismisses with ROL_GUARDADO; Volver a editar cancels', async () => {
@@ -182,6 +202,15 @@ describe('ResumenAbonoModalComponent', () => {
       monto: 35000,
     });
     expect(alGuardar).toHaveBeenCalledTimes(1);
+    expect(mockToastCtrl.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Abono registrado',
+        duration: 2500,
+        color: 'success',
+        position: 'bottom',
+        positionAnchor: 'app-tab-bar',
+      }),
+    );
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, ROL_GUARDADO);
 
     // Volver a editar

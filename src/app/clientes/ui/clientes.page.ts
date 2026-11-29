@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonButton,
@@ -25,6 +25,7 @@ import { add, alertCircleOutline, checkmarkOutline, peopleOutline } from 'ionico
 import { ConsultarCartera } from '../../cartera/application/consultar-cartera';
 import type { DeudaCliente } from '../../cartera/infrastructure/cartera.repository';
 import { formatearPesos, pesos, type Pesos } from '../../shared/domain';
+import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { iniciales } from '../../shared/ui/iniciales';
 import { mensajeDeError } from '../../shared/ui/mensajes-error';
@@ -368,6 +369,7 @@ export class ClientesPage {
   private readonly router = inject(Router);
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private peticionActual = 0;
   private abriendoModal = false;
@@ -504,17 +506,12 @@ export class ClientesPage {
         await this.cargarClientes();
       }
     } catch (error: unknown) {
-      try {
-        const toast = await this.toastCtrl.create({
-          message: mensajeDeError(error),
-          duration: 3000,
-          color: 'danger',
-          position: 'bottom',
-        });
-        await toast.present();
-      } catch {
-        // Avoid unhandled rejection if toast fails
-      }
+      await mostrarAviso(
+        this.toastCtrl,
+        mensajeDeError(error),
+        'error',
+        this.elementRef.nativeElement.querySelector('ion-header'),
+      );
     } finally {
       this.abriendoModal = false;
     }

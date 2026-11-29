@@ -1,5 +1,5 @@
 import type { OnInit } from '@angular/core';
-import { Component, computed, inject, Input, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, Input, signal } from '@angular/core';
 import {
   IonButton,
   IonButtons,
@@ -17,6 +17,7 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline } from 'ionicons/icons';
 
 import { ReglaNegocioError } from '../../shared/domain';
+import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { mensajeDeError } from '../../shared/ui/mensajes-error';
 import { EditarCliente } from '../application/editar-cliente';
@@ -194,6 +195,7 @@ export class ClienteModalComponent implements OnInit {
   private readonly editarCliente = inject(EditarCliente);
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   @Input() cliente?: Cliente;
 
@@ -304,13 +306,12 @@ export class ClienteModalComponent implements OnInit {
       ) {
         this.errorTelefonoServidor.set(mensajeDeError(error));
       } else {
-        const toast = await this.toastCtrl.create({
-          message: mensajeDeError(error),
-          duration: 3000,
-          color: 'danger',
-          position: 'bottom',
-        });
-        await toast.present();
+        await mostrarAviso(
+          this.toastCtrl,
+          mensajeDeError(error),
+          'error',
+          this.elementRef.nativeElement.querySelector('ion-header'),
+        );
       }
       return;
     } finally {

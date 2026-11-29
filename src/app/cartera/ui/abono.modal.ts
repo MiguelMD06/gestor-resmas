@@ -31,6 +31,7 @@ import {
   type Pesos,
 } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
@@ -47,7 +48,7 @@ import {
   type FacturaAbierta,
 } from '../domain';
 
-import { formatearFechaCorta, formatearFechaDiaMes, formatearFechaHoraLegible } from './abono-ui.helpers';
+import { formatearFechaCorta, formatearFechaDiaMes, formatearFechaHoraRelativa } from './abono-ui.helpers';
 import { type LineaResumenAbono, ResumenAbonoModalComponent } from './resumen-abono.modal';
 
 export type ModoAbono = SolicitudRegistrarAbono['modo'];
@@ -524,7 +525,7 @@ export class AbonoModalComponent implements OnInit {
     return this.facturasOrdenadas().find((f) => f.idVenta === id) ?? null;
   });
 
-  readonly fechaLegible = computed(() => formatearFechaHoraLegible(this.fechaSeleccionada()));
+  readonly fechaLegible = computed(() => formatearFechaHoraRelativa(this.fechaSeleccionada(), this.clock.ahora()));
 
   readonly ayudaMonto = computed<string | null>(() => {
     if (this.modo() === 'CASCADA_GLOBAL') {
@@ -808,17 +809,12 @@ export class AbonoModalComponent implements OnInit {
         this.abonoRegistrado.set(true);
         return;
       }
-      try {
-        const toast = await this.toastCtrl.create({
-          message: mensajeDeError(error),
-          duration: 3000,
-          color: 'danger',
-          position: 'bottom',
-        });
-        await toast.present();
-      } catch {
-        // Ignore toast errors
-      }
+      await mostrarAviso(
+        this.toastCtrl,
+        mensajeDeError(error),
+        'error',
+        this.elementRef.nativeElement.querySelector('ion-header'),
+      );
     } finally {
       this.guardando.set(false);
       this.abriendoResumen.set(false);

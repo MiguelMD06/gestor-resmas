@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal } from '@angular/core';
 import {
   IonButton,
   IonContent,
@@ -50,6 +50,7 @@ import {
   type TipoPapel,
 } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
@@ -434,7 +435,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
       </div>
     </ion-content>
 
-    <ion-footer class="vender-footer ion-no-border">
+    <ion-footer id="vender-footer" class="vender-footer ion-no-border">
       <ion-button
         expand="block"
         color="primary"
@@ -676,6 +677,7 @@ export class VenderPage {
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
   private readonly clock = inject(CLOCK);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private peticionActual = 0;
   private peticionClientes = 0;
@@ -1159,17 +1161,12 @@ export class VenderPage {
   }
 
   private async mostrarToastError(error: unknown): Promise<void> {
-    try {
-      const toast = await this.toastCtrl.create({
-        message: mensajeDeError(error),
-        duration: 3000,
-        color: 'danger',
-        position: 'bottom',
-      });
-      await toast.present();
-    } catch {
-      // Avoid unhandled rejection if toast fails
-    }
+    await mostrarAviso(
+      this.toastCtrl,
+      mensajeDeError(error),
+      'error',
+      this.elementRef.nativeElement.querySelector('ion-header'),
+    );
   }
 
   private construirPago(): PagoVenta | null {

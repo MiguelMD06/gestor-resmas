@@ -1,4 +1,4 @@
-import { Component, inject, Input, signal } from '@angular/core';
+import { Component, ElementRef, inject, Input, signal } from '@angular/core';
 import {
   IonButton,
   IonContent,
@@ -22,6 +22,7 @@ import {
   type Pesos,
   type TipoPapel,
 } from '../../shared/domain';
+import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { mensajeDeError } from '../../shared/ui/mensajes-error';
 import { RegistrarVenta } from '../application/registrar-venta';
@@ -252,6 +253,7 @@ export class ResumenVentaModalComponent {
   private readonly registrarVenta = inject(RegistrarVenta);
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   @Input({ required: true }) cliente!: Cliente;
   @Input({ required: true }) lineas!: readonly LineaResumenVenta[];
@@ -318,17 +320,12 @@ export class ResumenVentaModalComponent {
       this.guardado.set(true);
       this.alGuardar?.();
     } catch (error: unknown) {
-      try {
-        const toast = await this.toastCtrl.create({
-          message: mensajeDeError(error),
-          duration: 3000,
-          color: 'danger',
-          position: 'bottom',
-        });
-        await toast.present();
-      } catch {
-        // Ignore toast errors so the modal still closes cleanly
-      }
+      await mostrarAviso(
+        this.toastCtrl,
+        mensajeDeError(error),
+        'error',
+        this.elementRef.nativeElement.querySelector('ion-header'),
+      );
       try {
         await this.modalCtrl.dismiss({ error: true }, ROL_ERROR);
       } catch {
@@ -341,17 +338,7 @@ export class ResumenVentaModalComponent {
     }
 
     try {
-      try {
-        const toast = await this.toastCtrl.create({
-          message: 'Venta registrada',
-          duration: 2500,
-          color: 'success',
-          position: 'bottom',
-        });
-        await toast.present();
-      } catch {
-        // Sale already persisted; never report as failed if toast fails
-      }
+      await mostrarAviso(this.toastCtrl, 'Venta registrada', 'exito', 'vender-footer');
       await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
     } catch {
       // Ignore dismiss errors

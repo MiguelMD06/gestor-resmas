@@ -176,12 +176,8 @@ describe('ExpedientePage', () => {
     expect(textoDe('[data-testid="expediente-deuda-total"]')).toBe('$ 0');
     expect(textoDe('[data-testid="expediente-facturas-con-saldo"]')).toBe('Al día');
 
-    const btnAbono = fixture.debugElement.query(By.css('[data-testid="btn-registrar-abono"]')).nativeElement;
-    const btnPagarTodo = fixture.debugElement.query(By.css('[data-testid="btn-pagar-todo"]')).nativeElement;
-    expect(Boolean(btnAbono.disabled)).toBe(true);
-    expect(btnAbono.getAttribute('aria-disabled')).toBe('true');
-    expect(Boolean(btnPagarTodo.disabled)).toBe(true);
-    expect(btnPagarTodo.getAttribute('aria-disabled')).toBe('true');
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-registrar-abono"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-pagar-todo"]'))).toBeNull();
   });
 
   it('C4, C5, C6: renders invoices newest first with exact status colors, lines, paid/balance and paid invoice hiding', async () => {

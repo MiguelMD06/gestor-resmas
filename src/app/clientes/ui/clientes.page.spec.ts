@@ -234,7 +234,8 @@ describe('ClientesPage', () => {
         message: MENSAJE_ERROR_GENERICO,
         duration: 3000,
         color: 'danger',
-        position: 'bottom',
+        position: 'top',
+        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
       }),
     );
     expect(mockToastPresent).toHaveBeenCalled();

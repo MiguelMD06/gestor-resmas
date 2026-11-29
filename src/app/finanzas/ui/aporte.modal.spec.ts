@@ -118,6 +118,9 @@ describe('AporteModalComponent', () => {
     expect(mockToastCtrl.create).toHaveBeenCalledWith(
       expect.objectContaining({
         message: 'Ocurrió un error inesperado',
+        color: 'danger',
+        position: 'top',
+        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
       }),
     );
     expect(component.puedeGuardar()).toBe(true);

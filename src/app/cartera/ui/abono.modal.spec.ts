@@ -109,7 +109,7 @@ describe('AbonoModalComponent', () => {
     expect(component.medio()).toBe('EFECTIVO');
     expect(component.fechaSeleccionada()).toBe('2026-11-20 12:00:00');
     expect(fixture.debugElement.query(By.css('[data-testid="btn-fecha-abono"]')).nativeElement.textContent).toContain(
-      '20 nov 2026 · 12:00 p. m.',
+      'Hoy · 12:00 p. m.',
     );
 
     expect(fixture.debugElement.query(By.css('[data-testid="ayuda-monto"]')).nativeElement.textContent.trim()).toBe(
@@ -444,7 +444,12 @@ describe('AbonoModalComponent', () => {
     fixture.detectChanges();
 
     expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({ message: MENSAJE_ERROR_GENERICO, color: 'danger' }),
+      expect.objectContaining({
+        message: MENSAJE_ERROR_GENERICO,
+        color: 'danger',
+        position: 'top',
+        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
+      }),
     );
     expect(component.abriendoResumen()).toBe(false);
     expect(component.puedeRevisar()).toBe(true);

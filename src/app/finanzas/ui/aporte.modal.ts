@@ -13,7 +13,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, calendarOutline, chevronForwardOutline } from 'ionicons/icons';
@@ -23,7 +22,7 @@ import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
 import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
-import { MENSAJES_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
+import { MENSAJES_ERROR, TITULOS_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
 import { RegistrarAporte } from '../application/registrar-aporte';
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -262,7 +261,6 @@ export class AporteModalComponent {
   private readonly clock = inject(CLOCK);
   private readonly registrarAporte = inject(RegistrarAporte);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -380,12 +378,11 @@ export class AporteModalComponent {
 
       await this.modalCtrl.dismiss({ guardado: true }, 'guardado');
     } catch (error: unknown) {
-      await mostrarAviso(
-        this.toastCtrl,
-        mensajeDeError(error),
-        'error',
-        this.hostRef.nativeElement.querySelector('ion-header'),
-      );
+      await mostrarAviso({
+        tipo: 'error',
+        titulo: TITULOS_ERROR.guardarAporte,
+        mensaje: mensajeDeError(error),
+      });
     } finally {
       this.guardando.set(false);
     }

@@ -1,12 +1,13 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModalController } from '@ionic/angular';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ReglaNegocioError } from '../../shared/domain';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
-import { MENSAJES_ERROR, MENSAJE_ERROR_GENERICO } from '../../shared/ui/mensajes-error';
+import { MENSAJES_ERROR, MENSAJE_ERROR_GENERICO, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import { EditarCliente } from '../application/editar-cliente';
 import { RegistrarCliente } from '../application/registrar-cliente';
 import type { Cliente } from '../domain/cliente';
@@ -19,9 +20,9 @@ describe('ClienteModalComponent', () => {
   let mockRegistrar: { registrar: ReturnType<typeof vi.fn> };
   let mockEditar: { editar: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { dismiss: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    descartarAviso();
     mockRegistrar = {
       registrar: vi.fn().mockResolvedValue({ idCliente: 1 }),
     };
@@ -31,9 +32,6 @@ describe('ClienteModalComponent', () => {
     mockModalCtrl = {
       dismiss: vi.fn().mockResolvedValue(true),
     };
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-    };
 
     await TestBed.configureTestingModule({
       imports: [ClienteModalComponent],
@@ -41,13 +39,16 @@ describe('ClienteModalComponent', () => {
         { provide: RegistrarCliente, useValue: mockRegistrar },
         { provide: EditarCliente, useValue: mockEditar },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ClienteModalComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   function botonGuardar() {
@@ -167,14 +168,11 @@ describe('ClienteModalComponent', () => {
 
     expect(component.guardando()).toBe(false);
     expect(estaDeshabilitado(botonGuardar())).toBe(false);
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: MENSAJE_ERROR_GENERICO,
-        color: 'danger',
-        position: 'top',
-        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
-      }),
-    );
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe(TITULOS_ERROR.guardarCliente);
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
   });
 
   it('edits an existing customer and dismisses with updated Cliente (E4)', async () => {
@@ -250,7 +248,7 @@ describe('ClienteModalComponent', () => {
     fixture.detectChanges();
 
     expect(mockRegistrar.registrar).toHaveBeenCalledTimes(1);
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(estaDeshabilitado(botonGuardar())).toBe(true);
 
     // Same for editar
@@ -264,7 +262,7 @@ describe('ClienteModalComponent', () => {
     editFixture.detectChanges();
 
     expect(mockEditar.editar).toHaveBeenCalledTimes(1);
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(
       Boolean(editFixture.debugElement.query(By.css('[data-testid="btn-guardar-cliente"]')).nativeElement.disabled),
     ).toBe(true);

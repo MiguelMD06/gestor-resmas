@@ -7,6 +7,7 @@ import {
   MENSAJE_MONTO_DEMASIADO_GRANDE,
   MENSAJE_MONTO_SIN_DECIMALES,
   MENSAJES_ERROR,
+  TITULOS_ERROR,
   mensajeDeError,
 } from './mensajes-error';
 
@@ -81,5 +82,16 @@ describe('mensajes-error', () => {
 
   it('exports the exact validation message for oversized currency amounts (F2)', () => {
     expect(MENSAJE_MONTO_DEMASIADO_GRANDE).toBe('El monto es demasiado grande');
+  });
+
+  it('exports the exact error card titles', () => {
+    expect(TITULOS_ERROR).toEqual({
+      guardarCliente: 'No se pudo guardar el cliente',
+      guardarAporte: 'No se pudo guardar el aporte',
+      guardarCompra: 'No se pudo guardar la compra',
+      registrarVenta: 'No se pudo registrar la venta',
+      abrirResumen: 'No se pudo abrir el resumen',
+      abrirModal: 'No se pudo abrir',
+    });
   });
 });

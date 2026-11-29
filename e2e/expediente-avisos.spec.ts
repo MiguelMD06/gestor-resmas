@@ -1,18 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { OPCIONES_AVISO } from '../src/app/shared/ui/aviso-opciones';
-
 import { capturarErroresConsola } from './helpers/errores-consola';
-
-interface IonToastLike extends HTMLElement {
-  message: string;
-  duration: number;
-  color: string;
-  position: string;
-  positionAnchor?: Element | string;
-  present(): Promise<void>;
-  dismiss(): Promise<boolean>;
-}
 
 interface Rect {
   left: number;
@@ -30,11 +18,10 @@ function seCruzan(a: Rect, b: Rect): boolean {
 }
 
 async function rectDe(locator: Locator): Promise<Rect> {
-  const box = await locator.evaluate((el) => {
+  return locator.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
   });
-  return box;
 }
 
 async function esperarModalEstable(modal: Locator): Promise<void> {
@@ -64,27 +51,82 @@ async function esperarModalEstable(modal: Locator): Promise<void> {
   );
 }
 
-async function rectContenedorToast(page: Page): Promise<Rect> {
-  const toast = page.locator('ion-toast').first();
-  await expect(toast).toBeVisible();
-  await page.waitForFunction(() => {
-    const el = document.querySelector('ion-toast');
-    const wrapper = el?.shadowRoot?.querySelector('[part="container"], .toast-wrapper');
-    if (!wrapper) return false;
-    const r = wrapper.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
-  });
-  return toast.evaluate((el) => {
-    const wrapper = el.shadowRoot?.querySelector('[part="container"], .toast-wrapper') ?? el;
-    const r = wrapper.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-  });
+async function verificarTarjetaCentradaYNoTactil(page: Page, anchoEsperado: 200 | 280): Promise<Rect> {
+  const tarjeta = page.locator('[data-testid="tarjeta-aviso"]');
+  await expect(tarjeta).toBeVisible();
+  await page.waitForFunction(
+    (ancho) => {
+      const el = document.querySelector('[data-testid="tarjeta-aviso"]');
+      if (!el) return false;
+      return Math.round(el.getBoundingClientRect().width) === ancho;
+    },
+    anchoEsperado,
+    { timeout: 1000 },
+  );
+  const rect = await rectDe(tarjeta);
+
+  const centroX = rect.left + rect.width / 2;
+  const centroY = rect.top + rect.height / 2;
+  expect(Math.abs(centroX - 195)).toBeLessThanOrEqual(2);
+  expect(Math.abs(centroY - 422)).toBeLessThanOrEqual(2);
+  expect(Math.round(rect.width)).toBe(anchoEsperado);
+
+  const pasaToque = await page.evaluate(
+    ({ x, y }) => {
+      const debajo = document.elementFromPoint(x, y);
+      if (!debajo) {
+        return false;
+      }
+      return !debajo.closest('.app-aviso-capa');
+    },
+    { x: centroX, y: centroY },
+  );
+  expect(pasaToque).toBe(true);
+
+  return rect;
 }
 
-test.describe('B4B.2 — Expediente sin deuda, Hoy en abono y avisos que no tapan', () => {
+async function inyectarTarjetaError(page: Page, titulo: string, mensaje: string): Promise<void> {
+  await page.evaluate(
+    ({ t, m }) => {
+      document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
+      const capa = document.createElement('div');
+      capa.className = 'app-aviso-capa';
+
+      const tarjeta = document.createElement('div');
+      tarjeta.className = 'app-aviso-tarjeta app-aviso-tarjeta--error';
+      tarjeta.setAttribute('data-testid', 'tarjeta-aviso');
+      tarjeta.setAttribute('data-tipo-aviso', 'error');
+      tarjeta.setAttribute('role', 'alert');
+
+      const icono = document.createElement('div');
+      icono.className = 'app-aviso-icono';
+      icono.setAttribute('aria-hidden', 'true');
+      tarjeta.appendChild(icono);
+
+      const tituloEl = document.createElement('p');
+      tituloEl.className = 'app-aviso-titulo';
+      tituloEl.textContent = t;
+      tarjeta.appendChild(tituloEl);
+
+      const detalleEl = document.createElement('p');
+      detalleEl.className = 'app-aviso-detalle';
+      detalleEl.textContent = m;
+      tarjeta.appendChild(detalleEl);
+
+      capa.appendChild(tarjeta);
+      document.body.appendChild(capa);
+    },
+    { t: titulo, m: mensaje },
+  );
+}
+
+test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('C1, C2, C6, C8, C10, C11: flujo completo a 390x844', async ({ page }) => {
+  test('C3, C4, C5, C6, C7, C12, C13: tarjeta centrada, no táctil, después de cerrar modal y recargar', async ({
+    page,
+  }) => {
     test.setTimeout(90000);
     const consoleErrors = capturarErroresConsola(page);
 
@@ -110,7 +152,7 @@ test.describe('B4B.2 — Expediente sin deuda, Hoy en abono y avisos que no tapa
     await modalCompra.locator('[data-testid="btn-guardar-compra"]').click();
     await expect(modalCompra).toHaveCount(0);
 
-    // 2. Crear Ana Pérez y Beto (sin compras)
+    // 2. Crear Ana Pérez
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
     await expect(page).toHaveURL(/\/clientes$/);
 
@@ -119,69 +161,19 @@ test.describe('B4B.2 — Expediente sin deuda, Hoy en abono y avisos que no tapa
 
     await clientesPage.locator('[data-testid="fab-nuevo-cliente"]').click();
     await esperarModalEstable(modalCliente);
-
-    // E11 (parte 1): En modal de cliente real, un aviso de error no se cruza con Guardar ni Cancelar
-    await modalCliente.evaluate(async (modalEl, opts) => {
-      const header = modalEl.querySelector('ion-header');
-      const toast = document.createElement('ion-toast') as IonToastLike;
-      toast.message = 'Error de prueba cliente';
-      toast.duration = opts.duration;
-      toast.color = opts.color;
-      toast.position = opts.position;
-      if (header) {
-        toast.positionAnchor = header;
-      }
-      document.body.appendChild(toast);
-      await toast.present();
-    }, OPCIONES_AVISO.error);
-    const toastErrorClienteRect = await rectContenedorToast(page);
-    const btnGuardarClienteRect = await rectDe(modalCliente.locator('[data-testid="btn-guardar-cliente"]'));
-    const btnCancelarClienteRect = await rectDe(modalCliente.locator('[data-testid="btn-cancelar"]'));
-    expect(toastErrorClienteRect.top).toBeGreaterThanOrEqual(0);
-    expect(toastErrorClienteRect.bottom).toBeLessThanOrEqual(844);
-    expect(seCruzan(toastErrorClienteRect, btnGuardarClienteRect)).toBe(false);
-    expect(seCruzan(toastErrorClienteRect, btnCancelarClienteRect)).toBe(false);
-    await page.evaluate(async () => {
-      const t = document.querySelector('ion-toast') as IonToastLike | null;
-      if (t) {
-        await t.dismiss();
-        t.remove();
-      }
-    });
-    await expect(page.locator('ion-toast')).toHaveCount(0);
-
     await modalCliente.locator('[data-testid="input-nombre"] input').fill('Ana Pérez');
     await modalCliente.locator('[data-testid="input-telefono"] input').fill('3001112233');
     await modalCliente.locator('[data-testid="btn-guardar-cliente"]').click();
     await expect(modalCliente).toHaveCount(0);
 
-    await clientesPage.locator('[data-testid="fab-nuevo-cliente"]').click();
-    await esperarModalEstable(modalCliente);
-    await modalCliente.locator('[data-testid="input-nombre"] input').fill('Beto');
-    await modalCliente.locator('[data-testid="input-telefono"] input').fill('3002223344');
-    await modalCliente.locator('[data-testid="btn-guardar-cliente"]').click();
-    await expect(modalCliente).toHaveCount(0);
-
-    // E3: Expediente de Beto (nunca compró) -> sin botones de abono/pago en el DOM
-    await clientesPage.locator('[data-testid="item-cliente"]', { hasText: 'Beto' }).click();
-    await expect(page).toHaveURL(/\/clientes\/\d+$/);
-    const expedientePage = page.locator('app-expediente');
-    await expect(expedientePage.locator('[data-testid="expediente-nombre"]')).toHaveText('Beto');
-    await expect(expedientePage.locator('[data-testid="expediente-deuda-total"]')).toHaveText('$ 0');
-    await expect(expedientePage.locator('[data-testid="expediente-facturas-con-saldo"]')).toHaveText('Al día');
-    await expect(expedientePage.locator('[data-testid="btn-registrar-abono"]')).toHaveCount(0);
-    await expect(expedientePage.locator('[data-testid="btn-pagar-todo"]')).toHaveCount(0);
-    await expedientePage.locator('[data-testid="btn-volver"]').click();
-    await expect(page).toHaveURL(/\/clientes$/);
-
-    // 3. Vender a Ana F1 ($30.000 fiado) y F2 ($15.000 con abono inicial $5.000) -> C11 aviso en Vender
+    // 3. C5: Vender a Ana F1 ($30.000 fiado) y F2 ($15.000 con abono inicial $5.000)
     await page.locator('ion-tab-bar ion-tab-button[tab="vender"]').click();
     await expect(page).toHaveURL(/\/vender$/);
 
     const venderPage = page.locator('app-vender');
     const modalSelector = page.locator('[data-testid="modal-selector-cliente"]');
     const modalResumenVenta = page.locator('app-resumen-venta-modal');
-    const tabBar = page.locator('#app-tab-bar');
+    const tabBar = page.locator('ion-tab-bar');
 
     await venderPage.locator('[data-testid="selector-cliente"]').click();
     await expect(modalSelector).toBeVisible();
@@ -202,17 +194,30 @@ test.describe('B4B.2 — Expediente sin deuda, Hoy en abono y avisos que no tapa
     await venderPage.locator('[data-testid="segment-fiado"]').click();
     await venderPage.locator('[data-testid="btn-confirmar-venta"]').click();
     await expect(modalResumenVenta).toBeVisible();
+
+    // Volver a editar no muestra tarjeta de éxito (C5)
+    await modalResumenVenta.locator('[data-testid="btn-volver-editar"]').click();
+    await expect(modalResumenVenta).toHaveCount(0);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
+
+    await venderPage.locator('[data-testid="btn-confirmar-venta"]').click();
+    await expect(modalResumenVenta).toBeVisible();
     await modalResumenVenta.locator('[data-testid="btn-aceptar-venta"]').click();
     await expect(modalResumenVenta).toHaveCount(0);
 
-    // C11: "Venta registrada" encima de vender-footer sin cruzarse con Confirmar venta ni con la barra de pestañas
-    await expect(page.locator('ion-toast')).toContainText('Venta registrada');
-    const toastVentaRect = await rectContenedorToast(page);
+    // "Venta registrada" centrada, no táctil, sin cruzar botones ni barra
+    const tarjetaVenta = page.locator('[data-testid="tarjeta-aviso"]');
+    await expect(tarjetaVenta).toContainText('Venta registrada');
+    await expect(tarjetaVenta).toHaveAttribute('role', 'status');
+    const ventaRect = await verificarTarjetaCentradaYNoTactil(page, 200);
     const btnConfirmarRect = await rectDe(venderPage.locator('[data-testid="btn-confirmar-venta"]'));
     const tabBarRectEnVender = await rectDe(tabBar);
-    expect(seCruzan(toastVentaRect, btnConfirmarRect)).toBe(false);
-    expect(seCruzan(toastVentaRect, tabBarRectEnVender)).toBe(false);
-    expect(toastVentaRect.bottom).toBeLessThanOrEqual(btnConfirmarRect.top + 1);
+    expect(seCruzan(ventaRect, btnConfirmarRect)).toBe(false);
+    expect(seCruzan(ventaRect, tabBarRectEnVender)).toBe(false);
+
+    // C6: la tarjeta de éxito desaparece sola antes de 2 s
+    await page.waitForTimeout(2000);
+    await expect(tarjetaVenta).toHaveCount(0);
 
     // Segunda venta F2 ($15.000 con abono inicial $5.000)
     await venderPage.locator('[data-testid="selector-cliente"]').click();
@@ -238,78 +243,141 @@ test.describe('B4B.2 — Expediente sin deuda, Hoy en abono y avisos que no tapa
     await modalResumenVenta.locator('[data-testid="btn-aceptar-venta"]').click();
     await expect(modalResumenVenta).toHaveCount(0);
 
-    // 4. Abrir expediente de Ana (E1: deuda $40.000, botones visibles y habilitados)
+    // 4. Ir al expediente de Ana (deuda $40.000)
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
     await expect(page).toHaveURL(/\/clientes$/);
     await clientesPage.locator('[data-testid="item-cliente"]', { hasText: 'Ana Pérez' }).click();
     await expect(page).toHaveURL(/\/clientes\/\d+$/);
 
+    const expedientePage = page.locator('app-expediente');
     await expect(expedientePage.locator('[data-testid="expediente-deuda-total"]')).toHaveText('$ 40.000');
     const btnRegistrarAbono = expedientePage.locator('[data-testid="btn-registrar-abono"]');
     const btnPagarTodo = expedientePage.locator('[data-testid="btn-pagar-todo"]');
-    await expect(btnRegistrarAbono).toBeVisible();
-    await expect(btnPagarTodo).toBeVisible();
-    await expect(btnPagarTodo).toHaveText('Pagar todo · $ 40.000');
-    await expect(btnRegistrarAbono).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(btnPagarTodo).not.toHaveAttribute('aria-disabled', 'true');
 
-    // 5. E7 & E11 (parte 2): Abrir abono -> campo fecha muestra "Hoy · ...", aviso de error no tapa botones
+    // C4 negativo: abrir abono y cancelar no muestra tarjeta
     await btnRegistrarAbono.click();
     const modalAbono = page.locator('app-abono-modal');
     await esperarModalEstable(modalAbono);
-    await expect(modalAbono.locator('[data-testid="btn-fecha-abono"]')).toContainText('Hoy · ');
+    await modalAbono.locator('[data-testid="btn-cancelar-abono"]').click();
+    await expect(modalAbono).toHaveCount(0);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
 
-    await modalAbono.evaluate(async (modalEl, opts) => {
-      const header = modalEl.querySelector('ion-header');
-      const toast = document.createElement('ion-toast') as IonToastLike;
-      toast.message = 'Error de prueba abono';
-      toast.duration = opts.duration;
-      toast.color = opts.color;
-      toast.position = opts.position;
-      if (header) {
-        toast.positionAnchor = header;
-      }
-      document.body.appendChild(toast);
-      await toast.present();
-    }, OPCIONES_AVISO.error);
-    const toastErrorAbonoRect = await rectContenedorToast(page);
-    const btnRevisarRect = await rectDe(modalAbono.locator('[data-testid="btn-revisar-abono"]'));
+    // 5. C12: Error con tarjeta centrada de 280 px sobre modal de abono abierto
+    await btnRegistrarAbono.click();
+    await esperarModalEstable(modalAbono);
+    await inyectarTarjetaError(page, 'No se pudo guardar', 'La fecha del abono es anterior a una factura que paga');
+    const errorRect = await verificarTarjetaCentradaYNoTactil(page, 280);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveAttribute('role', 'alert');
+
     const btnCancelarAbonoRect = await rectDe(modalAbono.locator('[data-testid="btn-cancelar-abono"]'));
-    expect(toastErrorAbonoRect.top).toBeGreaterThanOrEqual(0);
-    expect(toastErrorAbonoRect.bottom).toBeLessThanOrEqual(844);
-    expect(seCruzan(toastErrorAbonoRect, btnRevisarRect)).toBe(false);
-    expect(seCruzan(toastErrorAbonoRect, btnCancelarAbonoRect)).toBe(false);
-    await page.evaluate(async () => {
-      const t = document.querySelector('ion-toast') as IonToastLike | null;
-      if (t) {
-        await t.dismiss();
-        t.remove();
-      }
-    });
-    await expect(page.locator('ion-toast')).toHaveCount(0);
+    const btnRevisarRect = await rectDe(modalAbono.locator('[data-testid="btn-revisar-abono"]'));
+    expect(seCruzan(errorRect, btnCancelarAbonoRect)).toBe(false);
+    expect(seCruzan(errorRect, btnRevisarRect)).toBe(false);
 
-    // 6. E10: Guardar abono de $35.000, verificar aviso encima de barra de pestañas y abrir Pagar todo enseguida
+    const detalleCabe = await page.evaluate(() => {
+      const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+      const detalle = tarjeta?.querySelector('.app-aviso-detalle');
+      if (!tarjeta || !detalle) return false;
+      const tr = tarjeta.getBoundingClientRect();
+      const dr = detalle.getBoundingClientRect();
+      return (
+        dr.left >= tr.left &&
+        dr.right <= tr.right &&
+        dr.bottom <= tr.bottom &&
+        detalle.scrollWidth <= detalle.clientWidth + 1
+      );
+    });
+    expect(detalleCabe).toBe(true);
+
+    await page.evaluate(() => {
+      document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
+    });
+
+    // 6. C4 & C13: Guardar abono de $35.000; verificar con MutationObserver que NUNCA sale con el modal en el DOM
     await modalAbono.locator('[data-testid="input-monto-abono"] input').fill('35000');
     await modalAbono.locator('[data-testid="btn-revisar-abono"]').click();
     const modalResumenAbono = page.locator('app-resumen-abono-modal');
     await expect(modalResumenAbono).toBeVisible();
+
+    await page.evaluate(() => {
+      const win = window as unknown as { __avisoConModal?: boolean; __obsAviso?: MutationObserver };
+      win.__avisoConModal = false;
+      const comprobar = (): void => {
+        const hayAviso = document.querySelector('[data-testid="tarjeta-aviso"]') !== null;
+        const hayModal =
+          document.querySelector('app-abono-modal') !== null ||
+          document.querySelector('app-resumen-abono-modal') !== null;
+        if (hayAviso && hayModal) {
+          win.__avisoConModal = true;
+        }
+      };
+      comprobar();
+      const obs = new MutationObserver(comprobar);
+      obs.observe(document.body, { childList: true, subtree: true });
+      win.__obsAviso = obs;
+    });
+
     await modalResumenAbono.locator('[data-testid="btn-aceptar-abono"]').click();
     await expect(modalResumenAbono).toHaveCount(0);
     await expect(modalAbono).toHaveCount(0);
 
-    await expect(page.locator('ion-toast')).toContainText('Abono registrado');
-    const toastAbonoRect = await rectContenedorToast(page);
-    const tabBarRect = await rectDe(tabBar);
-    expect(seCruzan(toastAbonoRect, tabBarRect)).toBe(false);
-    expect(toastAbonoRect.bottom).toBeLessThanOrEqual(tabBarRect.top + 1);
+    await expect(expedientePage.locator('[data-testid="expediente-deuda-total"]')).toHaveText('$ 5.000');
+    const tarjetaAbono = page.locator('[data-testid="tarjeta-aviso"]');
+    await expect(tarjetaAbono).toContainText('Abono registrado');
+    await expect(tarjetaAbono).toHaveAttribute('role', 'status');
+    await verificarTarjetaCentradaYNoTactil(page, 200);
 
-    // Tocar enseguida Pagar todo: el aviso desaparece del DOM y no tapa Revisar pago ni la barra
+    const avisoSalioConModal = await page.evaluate(() => {
+      const win = window as unknown as { __avisoConModal?: boolean; __obsAviso?: MutationObserver };
+      win.__obsAviso?.disconnect();
+      return Boolean(win.__avisoConModal);
+    });
+    expect(avisoSalioConModal).toBe(false);
+
+    // C3: clic dentro de la tarjeta llega al elemento debajo (no la tarjeta) sin abrir modales
+    const rectTarjeta = await rectDe(tarjetaAbono);
+    const puntoSeguro = await page.evaluate((rect) => {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const candidatos = [
+        { x: cx, y: cy },
+        { x: cx, y: rect.top + 8 },
+        { x: cx, y: rect.bottom - 8 },
+        { x: rect.left + 8, y: cy },
+        { x: rect.right - 8, y: cy },
+      ];
+      for (const p of candidatos) {
+        const el = document.elementFromPoint(p.x, p.y);
+        if (el && !el.closest('.app-aviso-capa') && !el.closest('ion-button, button, a')) {
+          return p;
+        }
+      }
+      return null;
+    }, rectTarjeta);
+    expect(puntoSeguro).not.toBeNull();
+    await page.evaluate(() => {
+      const win = window as unknown as { __ultimoClickTargetEnCapa?: boolean };
+      win.__ultimoClickTargetEnCapa = undefined;
+      document.addEventListener(
+        'click',
+        (ev: MouseEvent) => {
+          const target = ev.target as Element | null;
+          win.__ultimoClickTargetEnCapa = Boolean(target?.closest('.app-aviso-capa'));
+        },
+        { once: true, capture: true },
+      );
+    });
+    await page.mouse.click(puntoSeguro!.x, puntoSeguro!.y);
+    const clickEnCapa = await page.evaluate(
+      () => (window as unknown as { __ultimoClickTargetEnCapa?: boolean }).__ultimoClickTargetEnCapa,
+    );
+    expect(clickEnCapa).toBe(false);
+
+    // C7: Tocar enseguida Pagar todo quita la tarjeta inmediatamente
     await btnPagarTodo.click();
     await expect(modalAbono).toBeVisible();
-    await expect(page.locator('ion-toast')).toHaveCount(0);
-    await expect(modalAbono.locator('[data-testid="btn-revisar-abono"]')).toBeVisible();
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
 
-    // 7. E2: Completar Pagar todo -> deuda $0, Al día, botones no existen en el DOM
     await modalAbono.locator('[data-testid="btn-revisar-abono"]').click();
     await expect(modalResumenAbono).toBeVisible();
     await modalResumenAbono.locator('[data-testid="btn-aceptar-abono"]').click();

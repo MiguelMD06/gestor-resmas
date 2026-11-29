@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConsultarCartera } from '../../app/cartera/application/consultar-cartera';
@@ -32,7 +32,6 @@ describe('Verificacion independiente B4.1-directorio-deuda', () => {
   let fixture: ComponentFixture<ClientesPage>;
   let page: ClientesPage;
   let mockModalCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
   let mockRouter: { navigate: ReturnType<typeof vi.fn> };
 
   let idAna: number;
@@ -117,9 +116,6 @@ describe('Verificacion independiente B4.1-directorio-deuda', () => {
         onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: 'cancel' }),
       }),
     };
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-    };
     mockRouter = {
       navigate: vi.fn().mockResolvedValue(true),
     };
@@ -139,7 +135,6 @@ describe('Verificacion independiente B4.1-directorio-deuda', () => {
         { provide: CLOCK, useValue: { ahora: () => ahora } },
         { provide: Router, useValue: mockRouter },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 

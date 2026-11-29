@@ -9,7 +9,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline } from 'ionicons/icons';
@@ -17,7 +16,6 @@ import { alertCircleOutline } from 'ionicons/icons';
 import type { Cliente } from '../../clientes/domain/cliente';
 import { formatearPesos, pesos, restarPesos, sumarPesos, type FechaHora, type Pesos } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
-import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { mensajeDeError } from '../../shared/ui/mensajes-error';
 import { RegistrarAbono, type SolicitudRegistrarAbono } from '../application/registrar-abono';
@@ -292,7 +290,6 @@ export interface LineaResumenAbono {
 export class ResumenAbonoModalComponent {
   private readonly registrarAbono = inject(RegistrarAbono);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
 
   private readonly _lineas = signal<readonly LineaResumenAbono[]>([]);
   private readonly _montoTotal = signal<Pesos>(pesos(0));
@@ -388,8 +385,6 @@ export class ResumenAbonoModalComponent {
       this.alGuardar?.();
       this.guardando.set(false);
       this.alCambiarGuardando?.(false);
-
-      await mostrarAviso(this.toastCtrl, 'Abono registrado', 'exito', 'app-tab-bar');
 
       try {
         await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);

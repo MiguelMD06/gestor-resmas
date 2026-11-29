@@ -1,7 +1,7 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RegistrarAbono } from '../../app/cartera/application/registrar-abono';
@@ -16,7 +16,6 @@ import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR } from '../../app/shared/ui/mens
 
 describe('Verificacion independiente B4.2-modal-abono', () => {
   let mockRegistrarAbono: { registrar: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
   let horaSimulada = '2026-11-20 12:00:00';
 
   const ana: Cliente = {
@@ -101,9 +100,6 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
     mockRegistrarAbono = {
       registrar: vi.fn().mockResolvedValue({ idAbono: 101, aplicaciones: [] }),
     };
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-    };
     ultimoModalResumenMock = {
       present: vi.fn().mockResolvedValue(undefined),
       onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
@@ -122,7 +118,6 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
         { provide: CLOCK, useValue: { ahora: () => fechaHora(horaSimulada) } },
         { provide: RegistrarAbono, useValue: mockRegistrarAbono },
         { provide: ModalController, useValue: modalCtrlMock },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
   });

@@ -1,7 +1,7 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BuscarClientes } from '../../clientes/application/buscar-clientes';
@@ -24,8 +24,6 @@ describe('VenderPage', () => {
   let mockConsultarInventario: { activos: ReturnType<typeof vi.fn> };
   let mockBuscarClientes: { buscar: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastPresent: ReturnType<typeof vi.fn>;
   let mockClock: { ahora: ReturnType<typeof vi.fn> };
 
   const ahoraFija = fechaHora('2026-11-15 14:30:00');
@@ -86,10 +84,6 @@ describe('VenderPage', () => {
         onDidDismiss: vi.fn().mockResolvedValue({ data: ana, role: ROL_GUARDADO }),
       }),
     };
-    mockToastPresent = vi.fn().mockResolvedValue(undefined);
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: mockToastPresent }),
-    };
     mockClock = {
       ahora: vi.fn().mockReturnValue(ahoraFija),
     };
@@ -100,7 +94,6 @@ describe('VenderPage', () => {
         { provide: ConsultarInventario, useValue: mockConsultarInventario },
         { provide: BuscarClientes, useValue: mockBuscarClientes },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
         { provide: CLOCK, useValue: mockClock },
       ],
     }).compileComponents();
@@ -500,13 +493,11 @@ describe('VenderPage', () => {
     await expect(component.abrirResumen()).resolves.toBeUndefined();
     fixture.detectChanges();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: MENSAJE_ERROR_GENERICO,
-        color: 'danger',
-      }),
-    );
-    expect(mockToastPresent).toHaveBeenCalled();
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
     expect(estaDeshabilitado(botonConfirmar())).toBe(false);
   });
 
@@ -766,13 +757,11 @@ describe('VenderPage', () => {
     await expect(component.abrirResumen()).resolves.toBeUndefined();
     fixture.detectChanges();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: MENSAJE_ERROR_GENERICO,
-        color: 'danger',
-      }),
-    );
-    expect(mockToastPresent).toHaveBeenCalled();
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
     expect(component.abriendoResumen()).toBe(false);
     expect(estaDeshabilitado(botonConfirmar())).toBe(false);
   });
@@ -908,16 +897,11 @@ describe('VenderPage', () => {
     mockModalCtrl.create.mockRejectedValueOnce(new Error('Modal create failed'));
     await expect(component.crearNuevoCliente()).resolves.toBeUndefined();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: MENSAJE_ERROR_GENERICO,
-        duration: 3000,
-        color: 'danger',
-        position: 'top',
-        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
-      }),
-    );
-    expect(mockToastPresent).toHaveBeenCalled();
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
 
     // Guard was released so a new attempt succeeds
     mockModalCtrl.create.mockResolvedValueOnce({
@@ -1121,5 +1105,62 @@ describe('VenderPage', () => {
     const subtitulo2 = filas[2].query(By.css('p.cliente-subtitulo'));
     expect(subtitulo2).toBeTruthy();
     expect(subtitulo2.nativeElement.textContent.trim()).toBe('Sin celular');
+  });
+
+  it('shows Venta registrada only after modal dismiss and data reload, and not on cancel or reload error', async () => {
+    await component.ionViewWillEnter();
+    component.agregarLote(loteCartaA);
+    component.actualizarCantidad(loteCartaA.idLote, '1');
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+    fixture.detectChanges();
+
+    // Case 1: Cancelled -> no confirmation card
+    document.querySelector('[data-testid="tarjeta-aviso"]')?.parentElement?.remove();
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
+    });
+    await component.abrirResumen();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+
+    // Case 2: Saved -> card appears only AFTER reload finishes
+    let resolverRecarga!: (val: { CARTA: Lote[]; OFICIO: Lote[] }) => void;
+    mockConsultarInventario.activos.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverRecarga = resolve;
+      }),
+    );
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: { guardado: true }, role: ROL_GUARDADO }),
+    });
+
+    const resumenPromise = component.abrirResumen();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+
+    resolverRecarga({ CARTA: [loteCartaA], OFICIO: [] });
+    await resumenPromise;
+
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('status');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('Venta registrada');
+
+    // Case 3: Reload fails -> view error shown, no confirmation card
+    tarjeta?.parentElement?.remove();
+    component.agregarLote(loteCartaA);
+    component.actualizarCantidad(loteCartaA.idLote, '1');
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+    mockConsultarInventario.activos.mockRejectedValueOnce(new Error('Reload failed'));
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: { guardado: true }, role: ROL_GUARDADO }),
+    });
+
+    await component.abrirResumen();
+    expect(component.errorCarga()).toBe(MENSAJE_ERROR_GENERICO);
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
   });
 });

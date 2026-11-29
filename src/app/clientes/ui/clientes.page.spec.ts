@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConsultarCartera, type ResumenCartera } from '../../cartera/application/consultar-cartera';
@@ -22,8 +22,6 @@ describe('ClientesPage', () => {
   let mockConsultarCartera: { consultar: ReturnType<typeof vi.fn> };
   let mockRouter: { navigate: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastPresent: ReturnType<typeof vi.fn>;
 
   const ana: Cliente = {
     idCliente: 1,
@@ -77,11 +75,6 @@ describe('ClientesPage', () => {
       }),
     };
 
-    mockToastPresent = vi.fn().mockResolvedValue(undefined);
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: mockToastPresent }),
-    };
-
     await TestBed.configureTestingModule({
       imports: [ClientesPage],
       providers: [
@@ -89,7 +82,6 @@ describe('ClientesPage', () => {
         { provide: ConsultarCartera, useValue: mockConsultarCartera },
         { provide: Router, useValue: mockRouter },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -229,16 +221,11 @@ describe('ClientesPage', () => {
     mockModalCtrl.create.mockRejectedValueOnce(new Error('Modal create failed'));
     await expect(component.abrirModalNuevo()).resolves.toBeUndefined();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: MENSAJE_ERROR_GENERICO,
-        duration: 3000,
-        color: 'danger',
-        position: 'top',
-        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
-      }),
-    );
-    expect(mockToastPresent).toHaveBeenCalled();
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
 
     // Guard was released so a new attempt succeeds
     mockModalCtrl.create.mockResolvedValueOnce({

@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonButton,
@@ -11,7 +11,6 @@ import {
   IonSkeletonText,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -34,7 +33,7 @@ import { formatearPesos, ReglaNegocioError } from '../../shared/domain';
 import { descartarAviso, mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { iniciales } from '../../shared/ui/iniciales';
-import { mensajeDeError, MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
+import { mensajeDeError, MENSAJES_ERROR, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import { etiquetaPapel } from '../../ventas/ui/venta-ui.helpers';
 
 import { ClienteModalComponent } from './cliente.modal';
@@ -531,8 +530,6 @@ export class ExpedientePage {
   private readonly router = inject(Router);
   private readonly consultarExpediente = inject(ConsultarExpediente);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private peticionActual = 0;
   private abriendoModal = false;
@@ -697,6 +694,9 @@ export class ExpedientePage {
       const { role } = await modal.onDidDismiss();
       if (role === ROL_GUARDADO) {
         await this.cargarExpediente(exp.cliente.idCliente);
+        if (this.errorCarga() === null) {
+          await mostrarAviso({ tipo: 'exito', mensaje: 'Abono registrado' });
+        }
       }
     } catch (error: unknown) {
       await this.mostrarToastError(error);
@@ -723,11 +723,10 @@ export class ExpedientePage {
   }
 
   private async mostrarToastError(error: unknown): Promise<void> {
-    await mostrarAviso(
-      this.toastCtrl,
-      mensajeDeError(error),
-      'error',
-      this.elementRef.nativeElement.querySelector('ion-header'),
-    );
+    await mostrarAviso({
+      tipo: 'error',
+      titulo: TITULOS_ERROR.abrirModal,
+      mensaje: mensajeDeError(error),
+    });
   }
 }

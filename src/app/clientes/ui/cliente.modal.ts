@@ -1,5 +1,5 @@
 import type { OnInit } from '@angular/core';
-import { Component, computed, ElementRef, inject, Input, signal } from '@angular/core';
+import { Component, computed, inject, Input, signal } from '@angular/core';
 import {
   IonButton,
   IonButtons,
@@ -11,7 +11,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline } from 'ionicons/icons';
@@ -19,7 +18,7 @@ import { alertCircleOutline } from 'ionicons/icons';
 import { ReglaNegocioError } from '../../shared/domain';
 import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
-import { mensajeDeError } from '../../shared/ui/mensajes-error';
+import { mensajeDeError, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import { EditarCliente } from '../application/editar-cliente';
 import { RegistrarCliente } from '../application/registrar-cliente';
 import { validarNombre, validarTelefono, type Cliente } from '../domain/cliente';
@@ -194,8 +193,6 @@ export class ClienteModalComponent implements OnInit {
   private readonly registrarCliente = inject(RegistrarCliente);
   private readonly editarCliente = inject(EditarCliente);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   @Input() cliente?: Cliente;
 
@@ -306,12 +303,11 @@ export class ClienteModalComponent implements OnInit {
       ) {
         this.errorTelefonoServidor.set(mensajeDeError(error));
       } else {
-        await mostrarAviso(
-          this.toastCtrl,
-          mensajeDeError(error),
-          'error',
-          this.elementRef.nativeElement.querySelector('ion-header'),
-        );
+        await mostrarAviso({
+          tipo: 'error',
+          titulo: TITULOS_ERROR.guardarCliente,
+          mensaje: mensajeDeError(error),
+        });
       }
       return;
     } finally {

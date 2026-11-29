@@ -2,12 +2,13 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModalController } from '@ionic/angular';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fechaHora, pesos, ReglaNegocioError } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
-import { MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
+import { descartarAviso } from '../../shared/ui/aviso';
+import { MENSAJES_ERROR, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarAporte } from '../application/registrar-aporte';
 
 import { AporteModalComponent } from './aporte.modal';
@@ -17,10 +18,10 @@ describe('AporteModalComponent', () => {
   let component: AporteModalComponent;
   let mockRegistrarAporte: { registrar: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { dismiss: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
   let horaSimulada = '2026-11-10 09:00:00';
 
   beforeEach(async () => {
+    descartarAviso();
     horaSimulada = '2026-11-10 09:00:00';
     mockRegistrarAporte = {
       registrar: vi.fn().mockResolvedValue(1),
@@ -30,23 +31,22 @@ describe('AporteModalComponent', () => {
       dismiss: vi.fn().mockResolvedValue(true),
     };
 
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn() }),
-    };
-
     await TestBed.configureTestingModule({
       imports: [AporteModalComponent, FormsModule],
       providers: [
         { provide: RegistrarAporte, useValue: mockRegistrarAporte },
         { provide: CLOCK, useValue: { ahora: () => fechaHora(horaSimulada) } },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AporteModalComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   it('initializes with default simulated date (YYYY-MM-DD) and cash payment method', () => {
@@ -115,14 +115,11 @@ describe('AporteModalComponent', () => {
 
     await component.guardar();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: 'Ocurrió un error inesperado',
-        color: 'danger',
-        position: 'top',
-        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
-      }),
-    );
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe(TITULOS_ERROR.guardarAporte);
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe('Ocurrió un error inesperado');
     expect(component.puedeGuardar()).toBe(true);
   });
 
@@ -208,11 +205,11 @@ describe('AporteModalComponent', () => {
     component.monto.set(100000);
     await component.guardar();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: expect.stringContaining('El monto debe ser un número entero mayor a cero'),
-      }),
-    );
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe(TITULOS_ERROR.guardarAporte);
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJES_ERROR.MONTO_INVALIDO);
     expect(mockModalCtrl.dismiss).not.toHaveBeenCalled();
   });
 

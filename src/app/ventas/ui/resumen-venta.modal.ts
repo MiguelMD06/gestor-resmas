@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, Input, signal } from '@angular/core';
+import { Component, inject, Input, signal } from '@angular/core';
 import {
   IonButton,
   IonContent,
@@ -9,7 +9,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 
 import type { Cliente } from '../../clientes/domain/cliente';
@@ -24,7 +23,7 @@ import {
 } from '../../shared/domain';
 import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
-import { mensajeDeError } from '../../shared/ui/mensajes-error';
+import { mensajeDeError, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarVenta } from '../application/registrar-venta';
 import type { PagoVenta } from '../domain/venta';
 
@@ -252,8 +251,6 @@ export interface LineaResumenVenta {
 export class ResumenVentaModalComponent {
   private readonly registrarVenta = inject(RegistrarVenta);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   @Input({ required: true }) cliente!: Cliente;
   @Input({ required: true }) lineas!: readonly LineaResumenVenta[];
@@ -320,12 +317,11 @@ export class ResumenVentaModalComponent {
       this.guardado.set(true);
       this.alGuardar?.();
     } catch (error: unknown) {
-      await mostrarAviso(
-        this.toastCtrl,
-        mensajeDeError(error),
-        'error',
-        this.elementRef.nativeElement.querySelector('ion-header'),
-      );
+      await mostrarAviso({
+        tipo: 'error',
+        titulo: TITULOS_ERROR.registrarVenta,
+        mensaje: mensajeDeError(error),
+      });
       try {
         await this.modalCtrl.dismiss({ error: true }, ROL_ERROR);
       } catch {
@@ -338,7 +334,6 @@ export class ResumenVentaModalComponent {
     }
 
     try {
-      await mostrarAviso(this.toastCtrl, 'Venta registrada', 'exito', 'vender-footer');
       await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
     } catch {
       // Ignore dismiss errors

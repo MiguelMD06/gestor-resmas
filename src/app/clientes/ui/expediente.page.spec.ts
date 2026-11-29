@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExpedienteCliente } from '../../cartera/application/consultar-expediente';
@@ -23,7 +23,6 @@ describe('ExpedientePage', () => {
   let mockRouter: { navigate: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { create: ReturnType<typeof vi.fn> };
   let mockModal: { present: ReturnType<typeof vi.fn>; onDidDismiss: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
   let paramId = '7';
 
   const ana = {
@@ -86,9 +85,6 @@ describe('ExpedientePage', () => {
     mockModalCtrl = {
       create: vi.fn().mockResolvedValue(mockModal),
     };
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-    };
 
     await TestBed.configureTestingModule({
       imports: [ExpedientePage],
@@ -96,7 +92,6 @@ describe('ExpedientePage', () => {
         { provide: ConsultarExpediente, useValue: mockConsultarExpediente },
         { provide: Router, useValue: mockRouter },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -515,5 +510,65 @@ describe('ExpedientePage', () => {
       expect(component.expediente()).toBeNull();
       expect(textoDe('[data-testid="mensaje-error-carga"]')).toBe(MENSAJES_ERROR.CLIENTE_INEXISTENTE);
     }
+  });
+
+  it('shows Abono registrado only after abono modal dismiss and reload, not before, not on cancel, and not on reload error', async () => {
+    await component.ionViewWillEnter();
+    fixture.detectChanges();
+
+    // Case 1: Cancelled -> no confirmation card
+    document.querySelector('[data-testid="tarjeta-aviso"]')?.parentElement?.remove();
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
+    });
+    await component.abrirAbono('CASCADA_GLOBAL');
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+
+    // Case 2: Saved -> card appears only AFTER reload finishes
+    let resolverRecarga!: (val: ExpedienteCliente) => void;
+    mockConsultarExpediente.consultar.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverRecarga = resolve;
+      }),
+    );
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: { guardado: true }, role: ROL_GUARDADO }),
+    });
+
+    const abonoPromise = component.abrirAbono('CASCADA_GLOBAL');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+
+    resolverRecarga(expedienteBase);
+    await abonoPromise;
+
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('status');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('Abono registrado');
+
+    // Case 3: Reload fails -> view error shown, no confirmation card
+    tarjeta?.parentElement?.remove();
+    mockConsultarExpediente.consultar.mockRejectedValueOnce(new Error('Reload failed'));
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: { guardado: true }, role: ROL_GUARDADO }),
+    });
+
+    await component.abrirAbono('CASCADA_GLOBAL');
+    expect(component.errorCarga()?.mensaje).toBe(MENSAJE_ERROR_GENERICO);
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+
+    // Case 4: Modal open fails -> shows error card with "No se pudo abrir"
+    mockModalCtrl.create.mockRejectedValueOnce(new Error('Modal boom'));
+    await component.abrirAbono('CASCADA_GLOBAL');
+    const tarjetaError = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjetaError).not.toBeNull();
+    expect(tarjetaError?.getAttribute('role')).toBe('alert');
+    expect(tarjetaError?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir');
+    expect(tarjetaError?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
   });
 });

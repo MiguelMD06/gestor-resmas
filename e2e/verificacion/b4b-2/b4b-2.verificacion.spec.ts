@@ -1,17 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { OPCIONES_AVISO } from '../../../src/app/shared/ui/aviso-opciones';
 import { capturarErroresConsola } from '../../helpers/errores-consola';
-
-interface IonToastLike extends HTMLElement {
-  message: string;
-  duration: number;
-  color: string;
-  position: string;
-  positionAnchor?: Element | string;
-  present(): Promise<void>;
-  dismiss(): Promise<boolean>;
-}
 
 interface Rect {
   left: number;
@@ -37,21 +26,10 @@ async function rectDe(locator: Locator): Promise<Rect> {
   });
 }
 
-async function rectContenedorToast(page: Page): Promise<Rect> {
-  const toast = page.locator('ion-toast').first();
-  await expect(toast).toBeVisible();
-  await page.waitForFunction(() => {
-    const el = document.querySelector('ion-toast');
-    const wrapper = el?.shadowRoot?.querySelector('[part="container"], .toast-wrapper');
-    if (!wrapper) return false;
-    const r = wrapper.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
-  });
-  return toast.evaluate((el) => {
-    const wrapper = el.shadowRoot?.querySelector('[part="container"], .toast-wrapper') ?? el;
-    const r = wrapper.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-  });
+async function rectContenedorAviso(page: Page): Promise<Rect> {
+  const tarjeta = page.locator('[data-testid="tarjeta-aviso"]').first();
+  await expect(tarjeta).toBeVisible();
+  return rectDe(tarjeta);
 }
 
 async function esperarModalEstable(modal: Locator): Promise<void> {
@@ -88,20 +66,26 @@ async function inyectarToastErrorYVerificarSinCruce(
   btnCancelar: Locator,
 ): Promise<void> {
   await esperarModalEstable(modal);
-  await modal.evaluate(async (modalEl, opts) => {
-    const header = modalEl.querySelector('ion-header');
-    const toast = document.createElement('ion-toast') as IonToastLike;
-    toast.message = 'Error de verificación';
-    toast.duration = opts.duration;
-    toast.color = opts.color;
-    toast.position = opts.position;
-    if (header) {
-      toast.positionAnchor = header;
-    }
-    document.body.appendChild(toast);
-    await toast.present();
-  }, OPCIONES_AVISO.error);
-  const toastRect = await rectContenedorToast(page);
+  await page.evaluate(() => {
+    document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
+    const capa = document.createElement('div');
+    capa.className = 'app-aviso-capa';
+    const tarjeta = document.createElement('div');
+    tarjeta.className = 'app-aviso-tarjeta app-aviso-tarjeta--error';
+    tarjeta.setAttribute('data-testid', 'tarjeta-aviso');
+    tarjeta.setAttribute('role', 'alert');
+    const titulo = document.createElement('p');
+    titulo.className = 'app-aviso-titulo';
+    titulo.textContent = 'No se pudo guardar';
+    const detalle = document.createElement('p');
+    detalle.className = 'app-aviso-detalle';
+    detalle.textContent = 'Error de verificación';
+    tarjeta.appendChild(titulo);
+    tarjeta.appendChild(detalle);
+    capa.appendChild(tarjeta);
+    document.body.appendChild(capa);
+  });
+  const toastRect = await rectContenedorAviso(page);
   const principalRect = await rectDe(btnPrincipal);
   const cancelarRect = await rectDe(btnCancelar);
 
@@ -112,14 +96,10 @@ async function inyectarToastErrorYVerificarSinCruce(
   expect(seCruzan(toastRect, principalRect)).toBe(false);
   expect(seCruzan(toastRect, cancelarRect)).toBe(false);
 
-  await page.evaluate(async () => {
-    const t = document.querySelector('ion-toast') as IonToastLike | null;
-    if (t) {
-      await t.dismiss();
-      t.remove();
-    }
+  await page.evaluate(() => {
+    document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
   });
-  await expect(page.locator('ion-toast')).toHaveCount(0);
+  await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
 }
 
 async function seleccionarDiaRelativoEnHoja(
@@ -214,7 +194,7 @@ test.describe('Verificación independiente B4B.2', () => {
     const venderPage = page.locator('app-vender');
     const modalSelector = page.locator('[data-testid="modal-selector-cliente"]');
     const modalResumenVenta = page.locator('app-resumen-venta-modal');
-    const tabBar = page.locator('#app-tab-bar');
+    const tabBar = page.locator('ion-tab-bar');
 
     await venderPage.locator('[data-testid="selector-cliente"]').click();
     await expect(modalSelector).toBeVisible();
@@ -239,8 +219,8 @@ test.describe('Verificación independiente B4B.2', () => {
     await expect(modalResumenVenta).toHaveCount(0);
 
     // C11: Venta registrada sin cruce con Confirmar venta ni barra de pestañas
-    await expect(page.locator('ion-toast')).toContainText('Venta registrada');
-    const toastVentaRect = await rectContenedorToast(page);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toContainText('Venta registrada');
+    const toastVentaRect = await rectContenedorAviso(page);
     const btnConfirmarRect = await rectDe(venderPage.locator('[data-testid="btn-confirmar-venta"]'));
     const tabBarRect = await rectDe(tabBar);
     expect(seCruzan(toastVentaRect, btnConfirmarRect)).toBe(false);
@@ -353,26 +333,26 @@ test.describe('Verificación independiente B4B.2', () => {
     await modalResumenAbono.locator('[data-testid="btn-aceptar-abono"]').click();
     await expect(modalResumenAbono).toHaveCount(0);
     await expect(modalAbono).toHaveCount(0);
-    await expect(page.locator('ion-toast')).toHaveCount(1);
-    await expect(page.locator('ion-toast')).toContainText('Abono registrado');
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toContainText('Abono registrado');
 
     // C10 repetir acción: segundo abono seguido sin que queden dos avisos a la vez
     await btnRegistrarAbono.click();
     await expect(modalAbono).toBeVisible();
-    await expect(page.locator('ion-toast')).toHaveCount(0);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
     await modalAbono.locator('[data-testid="input-monto-abono"] input').fill('5000');
     await modalAbono.locator('[data-testid="btn-revisar-abono"]').click();
     await expect(modalResumenAbono).toBeVisible();
     await modalResumenAbono.locator('[data-testid="btn-aceptar-abono"]').click();
     await expect(modalResumenAbono).toHaveCount(0);
     await expect(modalAbono).toHaveCount(0);
-    await expect(page.locator('ion-toast')).toHaveCount(1);
-    await expect(page.locator('ion-toast')).toContainText('Abono registrado');
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toContainText('Abono registrado');
 
-    // C8 & C10: abrir Editar cliente enseguida descarta el aviso y el toast de error en modo edición tampoco se cruza
+    // C8 & C10: abrir Editar cliente enseguida descarta el aviso y el aviso de error en modo edición tampoco se cruza
     await expedientePage.locator('[data-testid="btn-editar-cliente"]').click();
     await expect(modalCliente).toBeVisible();
-    await expect(page.locator('ion-toast')).toHaveCount(0);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
     await inyectarToastErrorYVerificarSinCruce(
       page,
       modalCliente,

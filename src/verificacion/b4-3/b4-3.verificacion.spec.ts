@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConsultarExpediente, type ExpedienteCliente } from '../../app/cartera/application/consultar-expediente';
@@ -27,8 +27,9 @@ import { CLOCK } from '../../app/shared/infrastructure/clock/clock.token';
 import { MIGRACIONES } from '../../app/shared/infrastructure/sqlite/migrations';
 import { migrar } from '../../app/shared/infrastructure/sqlite/migrations/migration-runner';
 import { SQL_DATABASE } from '../../app/shared/infrastructure/sqlite/sql-database.token';
+import { descartarAviso } from '../../app/shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO, soloCierreExplicito } from '../../app/shared/ui/formulario';
-import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR } from '../../app/shared/ui/mensajes-error';
+import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR, TITULOS_ERROR } from '../../app/shared/ui/mensajes-error';
 import { SqlJsDatabase } from '../../testing/sqljs-sql-database.adapter';
 
 describe('Verificacion independiente B4.3-expediente', () => {
@@ -41,8 +42,6 @@ describe('Verificacion independiente B4.3-expediente', () => {
   let mockRouter: { navigate: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { create: ReturnType<typeof vi.fn> };
   let mockModal: { present: ReturnType<typeof vi.fn>; onDidDismiss: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastPresent: ReturnType<typeof vi.fn>;
   let paramId: string | null;
 
   let idAna: number;
@@ -140,10 +139,6 @@ describe('Verificacion independiente B4.3-expediente', () => {
     mockModalCtrl = {
       create: vi.fn().mockResolvedValue(mockModal),
     };
-    mockToastPresent = vi.fn().mockResolvedValue(undefined);
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: mockToastPresent }),
-    };
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
@@ -159,7 +154,6 @@ describe('Verificacion independiente B4.3-expediente', () => {
         { provide: CLOCK, useValue: { ahora: () => ahora } },
         { provide: Router, useValue: mockRouter },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -334,13 +328,16 @@ describe('Verificacion independiente B4.3-expediente', () => {
     );
     expect(spyConsultar).not.toHaveBeenCalled();
 
-    // Error al abrir modal -> toast y libera guarda
+    // Error al abrir modal -> aviso y libera guarda
+    descartarAviso();
     mockModalCtrl.create.mockRejectedValueOnce(new Error('Modal boom'));
     await page.abrirEditar();
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({ message: MENSAJE_ERROR_GENERICO, color: 'danger' }),
-    );
-    expect(mockToastPresent).toHaveBeenCalled();
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe(TITULOS_ERROR.abrirModal);
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
+    descartarAviso();
 
     // Reintentar funciona despues del error
     mockModalCtrl.create.mockResolvedValueOnce(mockModal);
@@ -432,7 +429,6 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
 
   it('C10 borde: con una sola factura abierta e idVentaInicial inexistente, NO autoselecciona esa factura y deshabilita Revisar', async () => {
     const mockModalCtrl = { create: vi.fn(), dismiss: vi.fn().mockResolvedValue(true) };
-    const mockToastCtrl = { create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }) };
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
@@ -440,7 +436,6 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
       providers: [
         { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -470,10 +465,6 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
       create: vi.fn().mockResolvedValue(mockResumen),
       dismiss: vi.fn().mockRejectedValueOnce(new Error('Dismiss boom')),
     };
-    const mockToastPresent = vi.fn().mockResolvedValue(undefined);
-    const mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: mockToastPresent }),
-    };
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
@@ -481,7 +472,6 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
       providers: [
         { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -492,21 +482,23 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
     comp.monto.set(5000);
     fixture.detectChanges();
 
-    // Falla present() antes de guardar -> toast con mensajeDeError y abriendoResumen vuelve a false
+    // Falla present() antes de guardar -> aviso con mensajeDeError y abriendoResumen vuelve a false
+    descartarAviso();
     await comp.abrirResumen();
     fixture.detectChanges();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({ message: MENSAJE_ERROR_GENERICO, color: 'danger' }),
-    );
-    expect(mockToastPresent).toHaveBeenCalledTimes(1);
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe(TITULOS_ERROR.abrirResumen);
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
     expect(comp.abriendoResumen()).toBe(false);
     expect(
       Boolean(fixture.debugElement.query(By.css('[data-testid="btn-cancelar-abono"]')).nativeElement.disabled),
     ).toBe(false);
 
-    // Ahora alGuardar() se dispara, luego dismiss del padre falla -> NO toast
-    mockToastCtrl.create.mockClear();
+    // Ahora alGuardar() se dispara, luego dismiss del padre falla -> NO aviso
+    descartarAviso();
     mockResumen.present.mockResolvedValueOnce(undefined);
     mockResumen.onDidDismiss.mockImplementationOnce(async () => {
       const props = mockModalCtrl.create.mock.calls[1][0].componentProps;
@@ -515,14 +507,13 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
     });
 
     await comp.abrirResumen();
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(comp.abriendoResumen()).toBe(false);
   });
 
   it('C22: volverAEditar tras dismiss fallido permite reintentar y ejecutar una sola llamada concurrente', async () => {
     const mockRegistrar = { registrar: vi.fn().mockResolvedValue({ idAbono: 1, aplicaciones: [] }) };
     const mockModalCtrl = { dismiss: vi.fn().mockRejectedValueOnce(new Error('Dismiss error')) };
-    const mockToastCtrl = { create: vi.fn().mockResolvedValue({ present: vi.fn() }) };
 
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
@@ -530,7 +521,6 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
       providers: [
         { provide: RegistrarAbono, useValue: mockRegistrar },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 

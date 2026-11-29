@@ -18,7 +18,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, calendarOutline, chevronForwardOutline, warningOutline } from 'ionicons/icons';
@@ -38,7 +37,7 @@ import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { esVacio, soloCierreExplicito } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
-import { MENSAJES_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
+import { MENSAJES_ERROR, TITULOS_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
 import { RegistrarCompra } from '../application/registrar-compra';
 
 interface VistaPreviaCompra {
@@ -452,7 +451,6 @@ export class NuevaCompraModalComponent implements OnInit {
   private readonly clock = inject(CLOCK);
   private readonly registrarCompra = inject(RegistrarCompra);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -688,12 +686,11 @@ export class NuevaCompraModalComponent implements OnInit {
 
       await this.modalCtrl.dismiss({ idLote: res.idLote, guardado: true }, 'guardado');
     } catch (error: unknown) {
-      await mostrarAviso(
-        this.toastCtrl,
-        mensajeDeError(error),
-        'error',
-        this.hostRef.nativeElement.querySelector('ion-header'),
-      );
+      await mostrarAviso({
+        tipo: 'error',
+        titulo: TITULOS_ERROR.guardarCompra,
+        mensaje: mensajeDeError(error),
+      });
     } finally {
       this.guardando.set(false);
     }

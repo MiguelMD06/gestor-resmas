@@ -1,0 +1,114 @@
+{
+  "bloque": "B4B.3-confirmacion-centro",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 1,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "git grep -n -E \"ToastController|ion-toast|app-tab-bar|vender-footer|OPCIONES_AVISO|toastCtrl\" -- src/ e2e/ en src/app solo devolvio la clase CSS .vender-footer en vender.page.ts:437 y :608; aviso-opciones.ts fue eliminado; todas las exportaciones de src/app/shared/ui/aviso.ts y mensajes-error.ts tienen uso verificado y npm run lint termino con codigo 0."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts en Chromium (390x844) verifico con getComputedStyle tarjeta de exito (width 200px, background rgb(23, 24, 27), border 1px rgb(42, 44, 49), radius 22px, icono 60px x 60px border 2px rgb(52, 211, 153) aria-hidden=\"true\", titulo 17px peso 600, role=\"status\", aria-live=\"polite\") y tarjeta de error (width 280px, mismo fondo/borde/radio, icono 60px x 60px border 2px rgb(255, 107, 107) aria-hidden=\"true\", titulo 17px peso 600, detalle 14px rgb(161, 161, 170), role=\"alert\") dentro de npx playwright test --workers=1 (34/34)."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "e2e/expediente-avisos.spec.ts y e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts (390x844) verificaron centro a +-2 px de (195, 422), fondo transparente rgba(0, 0, 0, 0), z-index de .app-aviso-capa (99999) mayor que ion-modal, document.elementFromPoint en su centro devolviendo el elemento debajo, y page.mouse.click en el centro llegando al elemento debajo sin activar .app-aviso-capa."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "src/app/clientes/ui/expediente.page.spec.ts (npm run test:unit) y e2e/expediente-avisos.spec.ts + e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts con MutationObserver verificaron que \"Abono registrado\" aparece tras salir app-abono-modal y app-resumen-abono-modal del DOM y con deuda $ 5.000 visible, y no aparece al cerrar con Cancelar."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "src/app/ventas/ui/vender.page.spec.ts (npm run test:unit) y e2e/expediente-avisos.spec.ts + e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts con MutationObserver verificaron que \"Venta registrada\" aparece tras salir app-resumen-venta-modal del DOM y recargar lotes (10 a 8 resmas), y no aparece al cerrar con Volver a editar."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "src/app/shared/ui/aviso.spec.ts con vi.useFakeTimers() verifico que la tarjeta de exito inicia salida a 1200 ms y sale del DOM a 1400 ms (1200 + 200), y la de error inicia salida a 3000 ms y sale a 3200 ms (3000 + 200); en e2e/expediente-avisos.spec.ts y e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts a los 2000 ms no queda ninguna tarjeta en el DOM."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "src/app/shared/ui/aviso.spec.ts verifico reemplazo (1 tarjeta en DOM), cierre inmediato por ionModalWillPresent y por descartarAviso(); en e2e/expediente-avisos.spec.ts abrir Pagar todo tras \"Abono registrado\" y en e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts abrir selector-cliente tras \"Venta registrada\" quitaron la tarjeta antes de terminar de abrir el modal (conteo 0)."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "src/app/shared/ui/mensajes-error.ts y mensajes-error.spec.ts definen los 6 titulos en TITULOS_ERROR sin modificar MENSAJES_ERROR; las unitarias con toBe cubren cliente.modal.spec.ts, aporte.modal.spec.ts, nueva-compra.modal.spec.ts, resumen-venta.modal.spec.ts, abono.modal.spec.ts, clientes.page.spec.ts, expediente.page.spec.ts y vender.page.spec.ts (en Vender, si la recarga falla tras guardar, cargarDatos() fija errorCarga() y muestra el error de carga de la vista sin confirmacion, cubierto en vender.page.spec.ts:1163)."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "Las pruebas unitarias en npm run test:unit verifican boton principal habilitado tras error en cliente.modal.spec.ts, aporte.modal.spec.ts, nueva-compra.modal.spec.ts, resumen-venta.modal.spec.ts, abono.modal.spec.ts y vender.page.spec.ts, manteniendo modal/vista listos para reintentar."
+    },
+    {
+      "id": "C10",
+      "cumple": true,
+      "evidencia": "src/app/shared/ui/aviso.spec.ts:120-126 fuerza Error(\"DOM append boom\") en document.body.appendChild y comprueba que mostrarAviso resuelve a undefined; ademas src/app/ventas/ui/resumen-venta.modal.spec.ts:179-192 espia document.body.appendChild lanzando Error(\"DOM failed\") durante aceptar() y verifica que aun asi cierra con ROL_ERROR y libera guardando."
+    },
+    {
+      "id": "C11",
+      "cumple": true,
+      "evidencia": "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts con page.emulateMedia({ reducedMotion: \"reduce\" }) verifico en tarjeta-aviso animationName === \"app-aviso-entrar-reducido\" (solo fundido) y transform === \"none\". Paso en npx playwright test --workers=1."
+    },
+    {
+      "id": "C12",
+      "cumple": true,
+      "evidencia": "e2e/expediente-avisos.spec.ts y e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts sobre app-abono-modal abierto verificaron ancho 280 px, cero cruce con btn-cancelar-abono y btn-revisar-abono, y que \"La fecha del abono es anterior a una factura que paga\" cabe sin desbordar (dr.right <= tr.right y scrollWidth <= clientWidth + 1)."
+    },
+    {
+      "id": "C13",
+      "cumple": true,
+      "evidencia": "En la ronda 2 se volvio a mover temporalmente mostrarAviso de \"Abono registrado\" a resumen-abono.modal.ts antes del dismiss (y se deshabilito en expediente.page.ts): npx playwright test e2e/expediente-avisos.spec.ts --workers=1 fallo en e2e/expediente-avisos.spec.ts:335 (expect(avisoSalioConModal).toBe(false), Received: true). Se revirtieron ambos archivos y en la corrida final paso dentro de las 34/34 E2E."
+    },
+    {
+      "id": "C14",
+      "cumple": true,
+      "evidencia": "npm run test:unit completo 73 archivos y 585 pruebas en verde; resumen-venta.modal.spec.ts:179 ahora espia document.body.appendChild con Error(\"DOM failed\") para ejercitar efectivamente el fallo de la tarjeta de error, cumpliendo la regla 4, y las demas modificaciones de pruebas solo migran de ion-toast/ToastController a tarjeta-aviso/mostrarAviso."
+    },
+    {
+      "id": "C15",
+      "cumple": true,
+      "evidencia": "git status --short confirma solo rutas permitidas (PLAN.md modificado antes por el coordinador). La corrida final completo con codigo 0: npm run lint (codigo 0), npm run test:unit (73 archivos, 585 pruebas, codigo 0), npm run build (codigo 0, sin advertencias) y npx playwright test --workers=1 (34/34 pruebas en 3.9m, codigo 0)."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "Se corrigio el hallazgo de src/app/ventas/ui/resumen-venta.modal.spec.ts:179 y se reverificaron todos los criterios C1-C15 (incluyendo la mutacion de C13 y la corrida completa de lint, 585 unitarias, build sin advertencias y 34 E2E en verde), sin hallazgos bloqueantes pendientes.",
+  "archivosImplementador": [
+    "e2e/expediente-avisos.spec.ts",
+    "src/app/cartera/ui/abono.modal.spec.ts",
+    "src/app/clientes/ui/clientes.page.spec.ts",
+    "src/app/clientes/ui/expediente.page.spec.ts",
+    "src/app/inventario/ui/nueva-compra.modal.spec.ts",
+    "src/app/ventas/ui/resumen-venta.modal.spec.ts",
+    "src/app/ventas/ui/vender.page.spec.ts",
+    "src/verificacion/b4-1/b4-1.verificacion.spec.ts",
+    "src/verificacion/b4-2/b4-2.verificacion.spec.ts",
+    "src/verificacion/b4-3/b4-3.verificacion.spec.ts",
+    "src/verificacion/b4-4/b4-4.verificacion.spec.ts",
+    "src/verificacion/b4-5/b4-5.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+    "codigo": 0,
+    "log": "logs/r1-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "82aee255-3f0f-4a36-8ec0-a4f73a097b21",
+    "verificador": "4d42b7ef-073d-4353-8db3-66339d9ab6ae"
+  },
+  "duracionSegundos": 1869
+}

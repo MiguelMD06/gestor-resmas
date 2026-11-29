@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AporteModalComponent } from '../../finanzas/ui/aporte.modal';
@@ -22,9 +22,6 @@ describe('NuevaCompraModalComponent', () => {
   };
   let mockModalCtrl: {
     dismiss: ReturnType<typeof vi.fn>;
-    create: ReturnType<typeof vi.fn>;
-  };
-  let mockToastCtrl: {
     create: ReturnType<typeof vi.fn>;
   };
   let horaSimulada = '2026-11-10 10:00:00';
@@ -50,17 +47,12 @@ describe('NuevaCompraModalComponent', () => {
       }),
     };
 
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn() }),
-    };
-
     await TestBed.configureTestingModule({
       imports: [NuevaCompraModalComponent, FormsModule],
       providers: [
         { provide: RegistrarCompra, useValue: mockRegistrarCompra },
         { provide: CLOCK, useValue: { ahora: () => fechaHora(horaSimulada) } },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -227,14 +219,11 @@ describe('NuevaCompraModalComponent', () => {
 
     await component.guardar();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: 'Ocurrió un error inesperado',
-        color: 'danger',
-        position: 'top',
-        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
-      }),
-    );
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo guardar la compra');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe('Ocurrió un error inesperado');
     expect(component.puedeGuardar()).toBe(true);
   });
 

@@ -31,6 +31,15 @@ export const MENSAJE_ERROR_GENERICO = 'Ocurrió un error inesperado';
 export const MENSAJE_MONTO_SIN_DECIMALES = 'Escribe el monto en pesos, sin decimales';
 export const MENSAJE_MONTO_DEMASIADO_GRANDE = 'El monto es demasiado grande';
 
+export const TITULOS_ERROR = {
+  guardarCliente: 'No se pudo guardar el cliente',
+  guardarAporte: 'No se pudo guardar el aporte',
+  guardarCompra: 'No se pudo guardar la compra',
+  registrarVenta: 'No se pudo registrar la venta',
+  abrirResumen: 'No se pudo abrir el resumen',
+  abrirModal: 'No se pudo abrir',
+} as const;
+
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ReglaNegocioError) {
     return MENSAJES_ERROR[error.codigo] ?? MENSAJE_ERROR_GENERICO;

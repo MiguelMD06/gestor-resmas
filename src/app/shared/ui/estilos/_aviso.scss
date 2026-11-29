@@ -1,0 +1,125 @@
+@keyframes app-aviso-entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes app-aviso-entrar-reducido {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-aviso-salir {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.app-aviso-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.app-aviso-tarjeta {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: calc(100vw - 32px);
+  padding: 24px 20px;
+  background: #17181b;
+  border: 1px solid #2a2c31;
+  border-radius: 22px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  animation: app-aviso-entrar 150ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.app-aviso-tarjeta--exito {
+  width: 200px;
+}
+
+.app-aviso-tarjeta--error {
+  width: 280px;
+}
+
+.app-aviso-tarjeta--saliendo {
+  animation: app-aviso-salir 200ms ease-out forwards;
+}
+
+.app-aviso-icono {
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  pointer-events: none;
+}
+
+.app-aviso-tarjeta--exito .app-aviso-icono {
+  background: rgba(52, 211, 153, 0.14);
+  border: 2px solid #34d399;
+  color: #34d399;
+}
+
+.app-aviso-tarjeta--error .app-aviso-icono {
+  background: rgba(255, 107, 107, 0.14);
+  border: 2px solid #ff6b6b;
+  color: #ff6b6b;
+}
+
+.app-aviso-titulo {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.app-aviso-detalle {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #a1a1aa;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-aviso-tarjeta {
+    animation: app-aviso-entrar-reducido 150ms ease-out forwards;
+  }
+
+  .app-aviso-tarjeta--saliendo {
+    animation: app-aviso-salir 200ms ease-out forwards;
+  }
+}

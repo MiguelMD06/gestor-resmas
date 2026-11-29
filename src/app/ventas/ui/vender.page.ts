@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {
   IonButton,
   IonContent,
@@ -16,7 +16,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -54,7 +53,7 @@ import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
-import { MENSAJES_ERROR, MENSAJE_ERROR_GENERICO, mensajeDeError } from '../../shared/ui/mensajes-error';
+import { MENSAJES_ERROR, MENSAJE_ERROR_GENERICO, TITULOS_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
 import { evaluarLinea, perdida } from '../domain/margen';
 import { ultimaFechaCompra, type PagoVenta } from '../domain/venta';
 
@@ -435,7 +434,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
       </div>
     </ion-content>
 
-    <ion-footer id="vender-footer" class="vender-footer ion-no-border">
+    <ion-footer class="vender-footer ion-no-border">
       <ion-button
         expand="block"
         color="primary"
@@ -675,9 +674,7 @@ export class VenderPage {
   private readonly consultarInventario = inject(ConsultarInventario);
   private readonly buscarClientes = inject(BuscarClientes);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
   private readonly clock = inject(CLOCK);
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private peticionActual = 0;
   private peticionClientes = 0;
@@ -1149,6 +1146,9 @@ export class VenderPage {
         } else if (recargaPendiente) {
           await recargaPendiente;
         }
+        if (this.errorCarga() === null) {
+          await mostrarAviso({ tipo: 'exito', mensaje: 'Venta registrada' });
+        }
       } else if (role === ROL_ERROR) {
         await this.cargarDatos();
       }
@@ -1161,12 +1161,11 @@ export class VenderPage {
   }
 
   private async mostrarToastError(error: unknown): Promise<void> {
-    await mostrarAviso(
-      this.toastCtrl,
-      mensajeDeError(error),
-      'error',
-      this.elementRef.nativeElement.querySelector('ion-header'),
-    );
+    await mostrarAviso({
+      tipo: 'error',
+      titulo: TITULOS_ERROR.abrirModal,
+      mensaje: mensajeDeError(error),
+    });
   }
 
   private construirPago(): PagoVenta | null {

@@ -6,6 +6,26 @@ ion-button[color='primary'] {
   font-weight: 600;
   text-transform: none;
   letter-spacing: normal;
+
+  // Separa el deshabilitado (gris) del guardando (lima atenuado) usando aria-busy (issue #24)
+  &.button-disabled:not([aria-busy='true']) {
+    --ion-color-base: #2a2c31;
+    --ion-color-contrast: #8a8e96;
+    --background: #2a2c31;
+    --color: #8a8e96;
+    --opacity: 1;
+    opacity: 1;
+
+    &::part(native) {
+      background: #2a2c31;
+      color: #8a8e96;
+    }
+  }
+
+  &.button-disabled[aria-busy='true'] {
+    --opacity: 1;
+    opacity: 0.6;
+  }
 }
 
 ion-button[fill='outline'][color='secondary'] {
@@ -18,4 +38,18 @@ ion-button[fill='outline'][color='secondary'] {
   font-weight: 600;
   text-transform: none;
   letter-spacing: normal;
+
+  &.button-disabled:not([aria-busy='true']) {
+    --ion-color-base: #3a3d44;
+    --background: transparent;
+    --border-color: #3a3d44;
+    --color: #6b6f78;
+    --opacity: 1;
+    opacity: 1;
+
+    &::part(native) {
+      border-color: #3a3d44;
+      color: #6b6f78;
+    }
+  }
 }

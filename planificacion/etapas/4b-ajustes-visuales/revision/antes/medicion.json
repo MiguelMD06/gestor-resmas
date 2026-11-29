@@ -1,0 +1,674 @@
+[
+  {
+    "vista": "inventario",
+    "indice": 0,
+    "botones": [
+      "Carta0",
+      "Oficio0"
+    ],
+    "contenedor": {
+      "x": 16,
+      "y": 112,
+      "w": 358,
+      "h": 58
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 20,
+      "y": 116,
+      "w": 175,
+      "h": 50
+    },
+    "alturaBotonCss": "50px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 20,
+      "y": 164,
+      "w": 175,
+      "h": 2
+    },
+    "relleno": {
+      "x": 20,
+      "y": 116,
+      "w": 175,
+      "h": 50
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 116,
+        "h": 50,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 164,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 20,
+      "y": 164,
+      "w": 175,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 52,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 179
+    }
+  },
+  {
+    "vista": "aporte",
+    "indice": 0,
+    "botones": [
+      "Efectivo",
+      "Transferencia"
+    ],
+    "contenedor": {
+      "x": 16,
+      "y": 497.5,
+      "w": 358,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 20,
+      "y": 501.5,
+      "w": 175,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 20,
+      "y": 545.5,
+      "w": 175,
+      "h": 2
+    },
+    "relleno": {
+      "x": 20,
+      "y": 501.5,
+      "w": 175,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 501.5,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 545.5,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 20,
+      "y": 545.5,
+      "w": 175,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 179
+    }
+  },
+  {
+    "vista": "compra",
+    "indice": 0,
+    "botones": [
+      "Carta",
+      "Oficio"
+    ],
+    "contenedor": {
+      "x": 16,
+      "y": 170.7,
+      "w": 358,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 20,
+      "y": 174.7,
+      "w": 175,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 20,
+      "y": 218.7,
+      "w": 175,
+      "h": 2
+    },
+    "relleno": {
+      "x": 20,
+      "y": 174.7,
+      "w": 175,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 174.7,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 218.7,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 20,
+      "y": 218.7,
+      "w": 175,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 179
+    }
+  },
+  {
+    "vista": "compra",
+    "indice": 1,
+    "botones": [
+      "Efectivo",
+      "Transferencia"
+    ],
+    "contenedor": {
+      "x": 16,
+      "y": 444.7,
+      "w": 358,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 20,
+      "y": 448.7,
+      "w": 175,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 20,
+      "y": 492.7,
+      "w": 175,
+      "h": 2
+    },
+    "relleno": {
+      "x": 20,
+      "y": 448.7,
+      "w": 175,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 448.7,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 492.7,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 20,
+      "y": 492.7,
+      "w": 175,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 179
+    }
+  },
+  {
+    "vista": "vender",
+    "indice": 0,
+    "botones": [
+      "Contado",
+      "Fiado",
+      "Abono inicial"
+    ],
+    "contenedor": {
+      "x": 41,
+      "y": 715,
+      "w": 308,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 45,
+      "y": 719,
+      "w": 100,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 45,
+      "y": 763,
+      "w": 100,
+      "h": 2
+    },
+    "relleno": {
+      "x": 45,
+      "y": 719,
+      "w": 100,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 719,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 763,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 45,
+      "y": 763,
+      "w": 100,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 204
+    }
+  },
+  {
+    "vista": "vender",
+    "indice": 1,
+    "botones": [
+      "Efectivo",
+      "Transferencia"
+    ],
+    "contenedor": {
+      "x": 41,
+      "y": 811,
+      "w": 308,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 45,
+      "y": 815,
+      "w": 150,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 45,
+      "y": 859,
+      "w": 150,
+      "h": 2
+    },
+    "relleno": {
+      "x": 45,
+      "y": 815,
+      "w": 150,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 815,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 859,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 45,
+      "y": 859,
+      "w": 150,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 154
+    }
+  },
+  {
+    "vista": "clientes",
+    "indice": 0,
+    "botones": [
+      "Todos · 1",
+      "Con deuda · 1"
+    ],
+    "contenedor": {
+      "x": 16,
+      "y": 296,
+      "w": 358,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 20,
+      "y": 300,
+      "w": 175,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 20,
+      "y": 344,
+      "w": 175,
+      "h": 2
+    },
+    "relleno": {
+      "x": 20,
+      "y": 300,
+      "w": 175,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 300,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 344,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 20,
+      "y": 344,
+      "w": 175,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 179
+    }
+  },
+  {
+    "vista": "expediente",
+    "indice": 0,
+    "botones": [
+      "Facturas · 1",
+      "Abonos · 0"
+    ],
+    "contenedor": {
+      "x": 16,
+      "y": 479,
+      "w": 358,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 20,
+      "y": 483,
+      "w": 175,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 20,
+      "y": 527,
+      "w": 175,
+      "h": 2
+    },
+    "relleno": {
+      "x": 20,
+      "y": 483,
+      "w": 175,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 483,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 527,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 20,
+      "y": 527,
+      "w": 175,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 179
+    }
+  },
+  {
+    "vista": "abono",
+    "indice": 0,
+    "botones": [
+      "A la deuda",
+      "A una factura",
+      "Pagar todo"
+    ],
+    "contenedor": {
+      "x": 20,
+      "y": 94,
+      "w": 350,
+      "h": 54
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 24,
+      "y": 98,
+      "w": 114,
+      "h": 46
+    },
+    "alturaBotonCss": "46px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 24,
+      "y": 142,
+      "w": 114,
+      "h": 2
+    },
+    "relleno": {
+      "x": 24,
+      "y": 98,
+      "w": 114,
+      "h": 46
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 98,
+        "h": 46,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 142,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 24,
+      "y": 142,
+      "w": 114,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 48,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 232
+    }
+  },
+  {
+    "vista": "abono",
+    "indice": 1,
+    "botones": [
+      "Efectivo",
+      "Transferencia"
+    ],
+    "contenedor": {
+      "x": 20,
+      "y": 288,
+      "w": 350,
+      "h": 48
+    },
+    "paddingContenedor": "4px",
+    "boton": {
+      "x": 24,
+      "y": 292,
+      "w": 171,
+      "h": 40
+    },
+    "alturaBotonCss": "40px",
+    "minHeightBoton": "40px",
+    "indicador": {
+      "x": 24,
+      "y": 330,
+      "w": 171,
+      "h": 2
+    },
+    "relleno": {
+      "x": 24,
+      "y": 292,
+      "w": 171,
+      "h": 40
+    },
+    "fondoRelleno": "rgba(0, 0, 0, 0)",
+    "conFondo": [
+      {
+        "el": "host",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 292,
+        "h": 40,
+        "radio": "9px",
+        "transform": "none"
+      },
+      {
+        "el": "div.segment-button-indicator-background",
+        "fondo": "rgb(42, 44, 49)",
+        "y": 330,
+        "h": 2,
+        "radio": "9px",
+        "transform": "none"
+      }
+    ],
+    "modo": "md",
+    "indicadorPadre": {
+      "x": 24,
+      "y": 330,
+      "w": 171,
+      "h": 2
+    },
+    "separacion": {
+      "arriba": 42,
+      "abajo": 4,
+      "izquierda": 4,
+      "derecha": 175
+    }
+  }
+]

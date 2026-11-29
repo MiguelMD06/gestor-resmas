@@ -544,4 +544,49 @@ describe('AbonoModalComponent', () => {
     crearModal([f1, f2], 'LIQUIDACION_TOTAL');
     expect(botonRevisar().textContent?.trim()).toBe('Revisar pago · $ 40.000');
   });
+
+  it('sets aria-busy="true" on Revisar abono only while abriendoResumen() is true and clears it on success or failure (C6)', async () => {
+    let resolverCreate: (val: typeof mockResumenModal) => void = () => undefined;
+    mockModalCtrl.create.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverCreate = resolve;
+      }),
+    );
+
+    component.monto.set(5000);
+    fixture.detectChanges();
+    expect(botonRevisar().getAttribute('aria-busy')).toBeNull();
+    expect(Boolean(botonRevisar().disabled)).toBe(false);
+
+    const apertura = component.abrirResumen();
+    fixture.detectChanges();
+    expect(botonRevisar().getAttribute('aria-busy')).toBe('true');
+    expect(Boolean(botonRevisar().disabled)).toBe(true);
+
+    resolverCreate(mockResumenModal);
+    await apertura;
+    fixture.detectChanges();
+    expect(botonRevisar().getAttribute('aria-busy')).toBeNull();
+    expect(Boolean(botonRevisar().disabled)).toBe(false);
+
+    // Failure path: aria-busy is cleared and button is re-enabled
+    let rejectCreate: (err: unknown) => void = () => undefined;
+    mockModalCtrl.create.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectCreate = reject;
+      }),
+    );
+
+    const aperturaFallida = component.abrirResumen();
+    fixture.detectChanges();
+    expect(botonRevisar().getAttribute('aria-busy')).toBe('true');
+    expect(Boolean(botonRevisar().disabled)).toBe(true);
+
+    rejectCreate(new Error('Modal failed'));
+    await aperturaFallida;
+    fixture.detectChanges();
+    expect(botonRevisar().getAttribute('aria-busy')).toBeNull();
+    expect(Boolean(botonRevisar().disabled)).toBe(false);
+    expect(botonRevisar().getAttribute('aria-disabled')).toBeNull();
+  });
 });

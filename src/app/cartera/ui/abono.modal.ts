@@ -268,6 +268,7 @@ interface PreviewAplicacion {
         color="primary"
         [disabled]="!puedeRevisar()"
         [attr.aria-disabled]="!puedeRevisar() ? 'true' : null"
+        [attr.aria-busy]="abriendoResumen() ? 'true' : null"
         (click)="abrirResumen()"
         data-testid="btn-revisar-abono"
       >

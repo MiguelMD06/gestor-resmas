@@ -291,4 +291,60 @@ describe('ClienteModalComponent', () => {
     expect(estaDeshabilitado(botonGuardar())).toBe(true);
     expect(fixture.nativeElement.textContent).not.toContain('Corrige los campos marcados para continuar');
   });
+
+  it('sets aria-busy="true" on Guardar cliente only while guardando() is true and clears it on success or failure (C5)', async () => {
+    let resolver: (val: { idCliente: number }) => void = () => undefined;
+    mockRegistrar.registrar.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolver = resolve;
+      }),
+    );
+
+    component.nombre.set('Ana Pérez');
+    fixture.detectChanges();
+    const btn = botonGuardar().nativeElement as HTMLElement;
+    expect(btn.getAttribute('aria-busy')).toBeNull();
+    expect(estaDeshabilitado(botonGuardar())).toBe(false);
+
+    const p1 = component.guardar();
+    fixture.detectChanges();
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+    expect(estaDeshabilitado(botonGuardar())).toBe(true);
+
+    resolver({ idCliente: 11 });
+    await p1;
+    fixture.detectChanges();
+    expect(btn.getAttribute('aria-busy')).toBeNull();
+
+    // Error path: aria-busy is cleared, button is re-enabled and aria-disabled is not "true"
+    const editFixture = TestBed.createComponent(ClienteModalComponent);
+    const editComp = editFixture.componentInstance;
+    editComp.nombre.set('Luis Gómez');
+    editFixture.detectChanges();
+
+    const editBtn = editFixture.debugElement.query(By.css('[data-testid="btn-guardar-cliente"]'))
+      .nativeElement as HTMLElement & {
+      disabled?: boolean;
+    };
+    expect(editBtn.getAttribute('aria-busy')).toBeNull();
+
+    let rejectGuardar: (err: unknown) => void = () => undefined;
+    mockRegistrar.registrar.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectGuardar = reject;
+      }),
+    );
+
+    const p2 = editComp.guardar();
+    editFixture.detectChanges();
+    expect(editBtn.getAttribute('aria-busy')).toBe('true');
+    expect(Boolean(editBtn.disabled)).toBe(true);
+
+    rejectGuardar(new Error('DB failure'));
+    await p2;
+    editFixture.detectChanges();
+    expect(editBtn.getAttribute('aria-busy')).toBeNull();
+    expect(Boolean(editBtn.disabled)).toBe(false);
+    expect(editBtn.getAttribute('aria-disabled')).not.toBe('true');
+  });
 });

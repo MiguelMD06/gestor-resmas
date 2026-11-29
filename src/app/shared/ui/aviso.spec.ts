@@ -1,118 +1,127 @@
-import type { ToastController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { descartarAviso, mostrarAviso, OPCIONES_AVISO } from './aviso';
+import { descartarAviso, DURACION_ERROR_MS, DURACION_EXITO_MS, DURACION_SALIDA_MS, mostrarAviso } from './aviso';
 
 describe('aviso', () => {
-  beforeEach(async () => {
-    await descartarAviso();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    descartarAviso();
   });
 
-  it('presents a success toast with exact options and anchor', async () => {
-    const present = vi.fn().mockResolvedValue(undefined);
-    const onDidDismiss = vi.fn().mockResolvedValue(undefined);
-    const dismiss = vi.fn().mockResolvedValue(true);
-    const create = vi.fn().mockResolvedValue({ present, onDidDismiss, dismiss });
-    const toastCtrl = { create } as unknown as ToastController;
-
-    await mostrarAviso(toastCtrl, 'Abono registrado', 'exito', 'app-tab-bar');
-
-    expect(create).toHaveBeenCalledWith({
-      message: 'Abono registrado',
-      duration: 2500,
-      color: 'success',
-      position: 'bottom',
-      positionAnchor: 'app-tab-bar',
-    });
-    expect(OPCIONES_AVISO.exito).toEqual({
-      duration: 2500,
-      color: 'success',
-      position: 'bottom',
-    });
-    expect(present).toHaveBeenCalledTimes(1);
+  afterEach(() => {
+    descartarAviso();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
-  it('presents an error toast with top position and header anchor', async () => {
-    const header = document.createElement('ion-header');
-    const present = vi.fn().mockResolvedValue(undefined);
-    const onDidDismiss = vi.fn().mockResolvedValue(undefined);
-    const dismiss = vi.fn().mockResolvedValue(true);
-    const create = vi.fn().mockResolvedValue({ present, onDidDismiss, dismiss });
-    const toastCtrl = { create } as unknown as ToastController;
+  it('renders a centered success card with role="status", aria-live="polite", decorative icon, and exact text', async () => {
+    await mostrarAviso({ tipo: 'exito', mensaje: 'Abono registrado' });
 
-    await mostrarAviso(toastCtrl, 'Error de red', 'error', header);
+    const capa = document.querySelector('.app-aviso-capa');
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]') as HTMLElement | null;
+    expect(capa).not.toBeNull();
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('status');
+    expect(tarjeta?.getAttribute('aria-live')).toBe('polite');
+    expect(tarjeta?.classList.contains('app-aviso-tarjeta--exito')).toBe(true);
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('Abono registrado');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')).toBeNull();
 
-    expect(create).toHaveBeenCalledWith({
-      message: 'Error de red',
-      duration: 3000,
-      color: 'danger',
-      position: 'top',
-      positionAnchor: header,
-    });
-    expect(OPCIONES_AVISO.error).toEqual({
-      duration: 3000,
-      color: 'danger',
-      position: 'top',
-    });
-    expect(present).toHaveBeenCalledTimes(1);
+    const icono = tarjeta?.querySelector('.app-aviso-icono');
+    expect(icono).not.toBeNull();
+    expect(icono?.getAttribute('aria-hidden')).toBe('true');
+    expect(icono?.querySelector('svg')).not.toBeNull();
   });
 
-  it('does not throw when ToastController.create or toast.present rejects', async () => {
-    const createReject = vi.fn().mockRejectedValue(new Error('Toast create boom'));
-    const toastCtrlCreateFails = { create: createReject } as unknown as ToastController;
-
-    await expect(mostrarAviso(toastCtrlCreateFails, 'Error', 'error', null)).resolves.toBeUndefined();
-
-    const presentReject = vi.fn().mockRejectedValue(new Error('Toast present boom'));
-    const createPresentFails = vi.fn().mockResolvedValue({
-      present: presentReject,
-      onDidDismiss: vi.fn().mockResolvedValue(undefined),
-      dismiss: vi.fn().mockResolvedValue(true),
+  it('renders a centered error card with role="alert", decorative icon, title, and message', async () => {
+    await mostrarAviso({
+      tipo: 'error',
+      titulo: 'No se pudo guardar',
+      mensaje: 'La fecha del abono es anterior a una factura que paga',
     });
-    const toastCtrlPresentFails = { create: createPresentFails } as unknown as ToastController;
 
-    await expect(mostrarAviso(toastCtrlPresentFails, 'Error', 'error', null)).resolves.toBeUndefined();
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]') as HTMLElement | null;
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.classList.contains('app-aviso-tarjeta--error')).toBe(true);
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo guardar');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(
+      'La fecha del abono es anterior a una factura que paga',
+    );
+
+    const icono = tarjeta?.querySelector('.app-aviso-icono');
+    expect(icono).not.toBeNull();
+    expect(icono?.getAttribute('aria-hidden')).toBe('true');
+    expect(icono?.querySelector('svg')).not.toBeNull();
   });
 
-  it('dismisses the visible toast when another modal opens or descartarAviso is called', async () => {
-    const dismissPrimero = vi.fn().mockResolvedValue(true);
-    const create = vi.fn().mockResolvedValue({
-      present: vi.fn().mockResolvedValue(undefined),
-      onDidDismiss: vi.fn().mockReturnValue(new Promise(() => undefined)),
-      dismiss: dismissPrimero,
-    });
-    const toastCtrl = { create } as unknown as ToastController;
+  it('replaces the previous card so only one card is in the DOM at a time', async () => {
+    await mostrarAviso({ tipo: 'exito', mensaje: 'Abono registrado' });
+    await mostrarAviso({ tipo: 'exito', mensaje: 'Venta registrada' });
 
-    await mostrarAviso(toastCtrl, 'Abono registrado', 'exito', 'app-tab-bar');
-    expect(dismissPrimero).not.toHaveBeenCalled();
+    const tarjetas = document.querySelectorAll('[data-testid="tarjeta-aviso"]');
+    expect(tarjetas).toHaveLength(1);
+    expect(tarjetas[0]?.querySelector('.app-aviso-titulo')?.textContent).toBe('Venta registrada');
+  });
+
+  it('removes the card immediately when ionModalWillPresent is dispatched or descartarAviso is called', async () => {
+    await mostrarAviso({ tipo: 'exito', mensaje: 'Abono registrado' });
+    expect(document.querySelectorAll('[data-testid="tarjeta-aviso"]')).toHaveLength(1);
 
     document.dispatchEvent(new CustomEvent('ionModalWillPresent'));
-    await Promise.resolve();
+    expect(document.querySelectorAll('[data-testid="tarjeta-aviso"]')).toHaveLength(0);
 
-    expect(dismissPrimero).toHaveBeenCalledTimes(1);
+    await mostrarAviso({ tipo: 'error', titulo: 'No se pudo guardar', mensaje: 'Detalle' });
+    expect(document.querySelectorAll('[data-testid="tarjeta-aviso"]')).toHaveLength(1);
+
+    descartarAviso();
+    expect(document.querySelectorAll('[data-testid="tarjeta-aviso"]')).toHaveLength(0);
   });
 
-  it('dismisses the previous toast when showing a new one consecutively', async () => {
-    const dismissPrimero = vi.fn().mockResolvedValue(true);
-    const dismissSegundo = vi.fn().mockResolvedValue(true);
-    const create = vi
-      .fn()
-      .mockResolvedValueOnce({
-        present: vi.fn().mockResolvedValue(undefined),
-        onDidDismiss: vi.fn().mockReturnValue(new Promise(() => undefined)),
-        dismiss: dismissPrimero,
-      })
-      .mockResolvedValueOnce({
-        present: vi.fn().mockResolvedValue(undefined),
-        onDidDismiss: vi.fn().mockReturnValue(new Promise(() => undefined)),
-        dismiss: dismissSegundo,
-      });
-    const toastCtrl = { create } as unknown as ToastController;
+  it('removes the success card from the DOM after 1200 ms plus 200 ms fade-out', async () => {
+    expect(DURACION_EXITO_MS).toBe(1200);
+    expect(DURACION_SALIDA_MS).toBe(200);
 
-    await mostrarAviso(toastCtrl, 'Abono registrado', 'exito', 'app-tab-bar');
-    await mostrarAviso(toastCtrl, 'Abono registrado', 'exito', 'app-tab-bar');
+    await mostrarAviso({ tipo: 'exito', mensaje: 'Venta registrada' });
 
-    expect(dismissPrimero).toHaveBeenCalledTimes(1);
-    expect(dismissSegundo).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1199);
+    const tarjetaAntes = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjetaAntes).not.toBeNull();
+    expect(tarjetaAntes?.classList.contains('app-aviso-tarjeta--saliendo')).toBe(false);
+
+    vi.advanceTimersByTime(1);
+    expect(tarjetaAntes?.classList.contains('app-aviso-tarjeta--saliendo')).toBe(true);
+
+    vi.advanceTimersByTime(199);
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).not.toBeNull();
+
+    vi.advanceTimersByTime(1);
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+    expect(document.querySelector('.app-aviso-capa')).toBeNull();
+  });
+
+  it('removes the error card from the DOM after 3000 ms plus 200 ms fade-out', async () => {
+    expect(DURACION_ERROR_MS).toBe(3000);
+
+    await mostrarAviso({ tipo: 'error', titulo: 'No se pudo guardar', mensaje: 'Error inesperado' });
+
+    vi.advanceTimersByTime(2999);
+    const tarjetaAntes = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjetaAntes).not.toBeNull();
+    expect(tarjetaAntes?.classList.contains('app-aviso-tarjeta--saliendo')).toBe(false);
+
+    vi.advanceTimersByTime(1);
+    expect(tarjetaAntes?.classList.contains('app-aviso-tarjeta--saliendo')).toBe(true);
+
+    vi.advanceTimersByTime(200);
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+  });
+
+  it('does not throw when DOM appendChild fails', async () => {
+    vi.spyOn(document.body, 'appendChild').mockImplementation(() => {
+      throw new Error('DOM append boom');
+    });
+
+    await expect(mostrarAviso({ tipo: 'exito', mensaje: 'Abono registrado' })).resolves.toBeUndefined();
   });
 });

@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConsultarCartera, type ResumenCartera } from '../../app/cartera/application/consultar-cartera';
@@ -46,7 +46,6 @@ describe('Verificacion independiente B4.5-detalles-cierre', () => {
       create: ReturnType<typeof vi.fn>;
       dismiss: ReturnType<typeof vi.fn>;
     };
-    let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
 
     function crearModalAbono(
       facturas: readonly FacturaAbierta[] = [f1, f2],
@@ -101,16 +100,12 @@ describe('Verificacion independiente B4.5-detalles-cierre', () => {
         }),
         dismiss: vi.fn().mockResolvedValue(true),
       };
-      mockToastCtrl = {
-        create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-      };
 
       await TestBed.configureTestingModule({
         imports: [AbonoModalComponent],
         providers: [
           { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
           { provide: ModalController, useValue: mockModalCtrl },
-          { provide: ToastController, useValue: mockToastCtrl },
         ],
       }).compileComponents();
     });
@@ -237,7 +232,6 @@ describe('Verificacion independiente B4.5-detalles-cierre', () => {
           { provide: ConsultarCartera, useValue: mockConsultarCartera },
           { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
           { provide: ModalController, useValue: { create: vi.fn() } },
-          { provide: ToastController, useValue: { create: vi.fn() } },
         ],
       }).compileComponents();
     });

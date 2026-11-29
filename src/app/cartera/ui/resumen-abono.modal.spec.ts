@@ -1,12 +1,13 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModalController } from '@ionic/angular';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Cliente } from '../../clientes/domain/cliente';
 import { fechaHora, pesos, ReglaNegocioError } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarAbono } from '../application/registrar-abono';
@@ -18,8 +19,6 @@ describe('ResumenAbonoModalComponent', () => {
   let component: ResumenAbonoModalComponent;
   let mockRegistrarAbono: { registrar: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { dismiss: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastPresent: ReturnType<typeof vi.fn>;
 
   const ana: Cliente = {
     idCliente: 7,
@@ -48,15 +47,12 @@ describe('ResumenAbonoModalComponent', () => {
   ];
 
   beforeEach(async () => {
+    descartarAviso();
     mockRegistrarAbono = {
       registrar: vi.fn().mockResolvedValue({ idAbono: 101, aplicaciones: [] }),
     };
     mockModalCtrl = {
       dismiss: vi.fn().mockResolvedValue(true),
-    };
-    mockToastPresent = vi.fn().mockResolvedValue(undefined);
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: mockToastPresent }),
     };
 
     await TestBed.configureTestingModule({
@@ -65,7 +61,6 @@ describe('ResumenAbonoModalComponent', () => {
         { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
         { provide: RegistrarAbono, useValue: mockRegistrarAbono },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -83,6 +78,10 @@ describe('ResumenAbonoModalComponent', () => {
     component.deudaAnterior = pesos(40000);
     component.lineas = lineasCascada35k;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   it('C9: displays exact summary for A la deuda ($35.000 Efectivo) and Pagar todo ($40.000)', () => {
@@ -202,15 +201,7 @@ describe('ResumenAbonoModalComponent', () => {
       monto: 35000,
     });
     expect(alGuardar).toHaveBeenCalledTimes(1);
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: 'Abono registrado',
-        duration: 2500,
-        color: 'success',
-        position: 'bottom',
-        positionAnchor: 'app-tab-bar',
-      }),
-    );
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, ROL_GUARDADO);
 
     // Volver a editar

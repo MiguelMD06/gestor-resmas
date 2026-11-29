@@ -15,7 +15,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { calendarOutline, cashOutline, chevronForwardOutline, swapHorizontalOutline } from 'ionicons/icons';
@@ -35,7 +34,7 @@ import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
-import { mensajeDeError, MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
+import { mensajeDeError, MENSAJES_ERROR, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import type { SolicitudRegistrarAbono } from '../application/registrar-abono';
 import {
   abonarFactura,
@@ -466,7 +465,6 @@ interface PreviewAplicacion {
 export class AbonoModalComponent implements OnInit {
   private readonly clock = inject(CLOCK);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private readonly _cliente = signal<Cliente>({ idCliente: 0, nombre: '', telefono: null, esMostrador: false });
@@ -809,12 +807,11 @@ export class AbonoModalComponent implements OnInit {
         this.abonoRegistrado.set(true);
         return;
       }
-      await mostrarAviso(
-        this.toastCtrl,
-        mensajeDeError(error),
-        'error',
-        this.elementRef.nativeElement.querySelector('ion-header'),
-      );
+      await mostrarAviso({
+        tipo: 'error',
+        titulo: TITULOS_ERROR.abrirResumen,
+        mensaje: mensajeDeError(error),
+      });
     } finally {
       this.guardando.set(false);
       this.abriendoResumen.set(false);

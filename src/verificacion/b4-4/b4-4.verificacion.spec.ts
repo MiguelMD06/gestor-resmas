@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExpedienteCliente } from '../../app/cartera/application/consultar-expediente';
@@ -15,6 +15,7 @@ import type { Cliente } from '../../app/clientes/domain/cliente';
 import { ExpedientePage } from '../../app/clientes/ui/expediente.page';
 import { fechaHora, pesos, resmas } from '../../app/shared/domain';
 import { CLOCK } from '../../app/shared/infrastructure/clock/clock.token';
+import { descartarAviso } from '../../app/shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../app/shared/ui/formulario';
 import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR } from '../../app/shared/ui/mensajes-error';
 
@@ -30,7 +31,6 @@ describe('Verificacion B4.4 - ResumenAbonoModalComponent (C1-C3)', () => {
   let component: ResumenAbonoModalComponent;
   let mockRegistrarAbono: { registrar: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { dismiss: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
 
   const lineas: readonly LineaResumenAbono[] = [
     {
@@ -50,16 +50,12 @@ describe('Verificacion B4.4 - ResumenAbonoModalComponent (C1-C3)', () => {
     mockModalCtrl = {
       dismiss: vi.fn().mockResolvedValue(true),
     };
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-    };
 
     await TestBed.configureTestingModule({
       imports: [ResumenAbonoModalComponent],
       providers: [
         { provide: RegistrarAbono, useValue: mockRegistrarAbono },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -161,7 +157,6 @@ describe('Verificacion B4.4 - AbonoModalComponent (C4-C6)', () => {
     present: ReturnType<typeof vi.fn>;
     onDidDismiss: ReturnType<typeof vi.fn>;
   };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
 
   const f1: FacturaAbierta = {
     idVenta: 1,
@@ -188,16 +183,13 @@ describe('Verificacion B4.4 - AbonoModalComponent (C4-C6)', () => {
       create: vi.fn().mockResolvedValue(mockResumenModal),
       dismiss: vi.fn().mockResolvedValue(true),
     };
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-    };
+    descartarAviso();
 
     await TestBed.configureTestingModule({
       imports: [AbonoModalComponent],
       providers: [
         { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -245,13 +237,13 @@ describe('Verificacion B4.4 - AbonoModalComponent (C4-C6)', () => {
     // Even if cancelar()'s first dismiss also fails, no error toast and next cancelar() still uses ROL_GUARDADO
     mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Second dismiss failed'));
     await component.cancelar();
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(component.puedeRevisar()).toBe(false);
 
     mockModalCtrl.dismiss.mockResolvedValueOnce(true);
     await component.cancelar();
     expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
   });
 
   it('C4 & C5 edge: if alGuardar fires and summary onDidDismiss rejects, locks review and cancelar() dismisses with ROL_GUARDADO', async () => {
@@ -269,7 +261,7 @@ describe('Verificacion B4.4 - AbonoModalComponent (C4-C6)', () => {
 
     expect(component.puedeRevisar()).toBe(false);
     expect(Boolean(btnRevisar().disabled)).toBe(true);
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
 
     mockModalCtrl.create.mockClear();
     await component.abrirResumen();
@@ -342,10 +334,6 @@ describe('Verificacion B4.4 - ExpedientePage (C7-C8)', () => {
               onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
             }),
           },
-        },
-        {
-          provide: ToastController,
-          useValue: { create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }) },
         },
         {
           provide: ActivatedRoute,

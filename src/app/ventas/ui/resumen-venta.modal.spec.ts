@@ -1,11 +1,12 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModalController } from '@ionic/angular';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Cliente } from '../../clientes/domain/cliente';
 import { fechaHora, pesos, ReglaNegocioError } from '../../shared/domain';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarVenta } from '../application/registrar-venta';
@@ -17,8 +18,6 @@ describe('ResumenVentaModalComponent', () => {
   let component: ResumenVentaModalComponent;
   let mockRegistrarVenta: { registrar: ReturnType<typeof vi.fn> };
   let mockModalCtrl: { dismiss: ReturnType<typeof vi.fn> };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
-  let mockToastPresent: ReturnType<typeof vi.fn>;
 
   const ana: Cliente = {
     idCliente: 2,
@@ -28,15 +27,12 @@ describe('ResumenVentaModalComponent', () => {
   };
 
   beforeEach(async () => {
+    descartarAviso();
     mockRegistrarVenta = {
       registrar: vi.fn().mockResolvedValue({ idVenta: 99 }),
     };
     mockModalCtrl = {
       dismiss: vi.fn().mockResolvedValue(true),
-    };
-    mockToastPresent = vi.fn().mockResolvedValue(undefined);
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: mockToastPresent }),
     };
 
     await TestBed.configureTestingModule({
@@ -44,7 +40,6 @@ describe('ResumenVentaModalComponent', () => {
       providers: [
         { provide: RegistrarVenta, useValue: mockRegistrarVenta },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -88,6 +83,10 @@ describe('ResumenVentaModalComponent', () => {
     expect(mockRegistrarVenta.registrar).not.toHaveBeenCalled();
   });
 
+  afterEach(() => {
+    descartarAviso();
+  });
+
   it('prevents double submission on Aceptar, disables buttons while saving, and shows exact error toast on failure (E17)', async () => {
     let rechazar: (err: unknown) => void = () => undefined;
     mockRegistrarVenta.registrar.mockReturnValueOnce(
@@ -120,15 +119,11 @@ describe('ResumenVentaModalComponent', () => {
     fixture.detectChanges();
 
     expect(component.guardando()).toBe(false);
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: MENSAJES_ERROR.STOCK_INSUFICIENTE,
-        color: 'danger',
-        position: 'top',
-        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
-      }),
-    );
-    expect(mockToastPresent).toHaveBeenCalled();
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo registrar la venta');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJES_ERROR.STOCK_INSUFICIENTE);
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ error: true }, ROL_ERROR);
     expect(ROL_ERROR).not.toBe(ROL_CANCELAR);
     expect(
@@ -136,7 +131,7 @@ describe('ResumenVentaModalComponent', () => {
     ).toBe(false);
   });
 
-  it('shows Venta registrada toast and dismisses with ROL_GUARDADO on success', async () => {
+  it('dismisses with ROL_GUARDADO on success without showing confirmation inside the modal', async () => {
     await component.aceptar();
 
     expect(mockRegistrarVenta.registrar).toHaveBeenCalledWith({
@@ -145,15 +140,7 @@ describe('ResumenVentaModalComponent', () => {
       lineas: [{ idLote: 10, cantidad: 5, precioUnitario: 15000 }],
       pago: { modalidad: 'CONTADO', medio: 'EFECTIVO' },
     });
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: 'Venta registrada',
-        color: 'success',
-        position: 'bottom',
-        positionAnchor: 'vender-footer',
-      }),
-    );
-    expect(mockToastPresent).toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, ROL_GUARDADO);
   });
 
@@ -179,35 +166,27 @@ describe('ResumenVentaModalComponent', () => {
     expect(alCambiarGuardando).toHaveBeenLastCalledWith(false);
   });
 
-  it('dismisses with ROL_GUARDADO and never shows save error if toast.present fails after registrar resolves (F5)', async () => {
-    mockToastPresent.mockRejectedValueOnce(new Error('Toast failed'));
-
-    await expect(component.aceptar()).resolves.toBeUndefined();
-
-    expect(mockRegistrarVenta.registrar).toHaveBeenCalledTimes(1);
-    expect(mockToastCtrl.create).toHaveBeenCalledTimes(1);
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }));
-    expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, ROL_GUARDADO);
-    expect(component.guardando()).toBe(false);
-  });
-
   it('releases guardando without unhandled rejection if dismiss fails after registrar resolves (F5)', async () => {
     mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Dismiss failed'));
 
     await expect(component.aceptar()).resolves.toBeUndefined();
 
     expect(mockRegistrarVenta.registrar).toHaveBeenCalledTimes(1);
-    expect(mockToastCtrl.create).toHaveBeenCalledTimes(1);
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, ROL_GUARDADO);
     expect(component.guardando()).toBe(false);
   });
 
-  it('still dismisses with ROL_ERROR if error toast fails when registrar rejects (F5)', async () => {
+  it('still dismisses with ROL_ERROR if error card fails when registrar rejects (F5)', async () => {
     mockRegistrarVenta.registrar.mockRejectedValueOnce(new ReglaNegocioError('STOCK_INSUFICIENTE', 'No stock'));
-    mockToastPresent.mockRejectedValueOnce(new Error('Toast failed'));
+    const appendSpy = vi.spyOn(document.body, 'appendChild').mockImplementationOnce(() => {
+      throw new Error('DOM failed');
+    });
 
     await expect(component.aceptar()).resolves.toBeUndefined();
 
+    expect(appendSpy).toHaveBeenCalledTimes(1);
+    appendSpy.mockRestore();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ error: true }, ROL_ERROR);
     expect(component.guardando()).toBe(false);
   });

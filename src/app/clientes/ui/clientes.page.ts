@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   IonButton,
@@ -17,7 +17,6 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-  ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { add, alertCircleOutline, checkmarkOutline, peopleOutline } from 'ionicons/icons';
@@ -28,7 +27,7 @@ import { formatearPesos, pesos, type Pesos } from '../../shared/domain';
 import { mostrarAviso } from '../../shared/ui/aviso';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { iniciales } from '../../shared/ui/iniciales';
-import { mensajeDeError } from '../../shared/ui/mensajes-error';
+import { mensajeDeError, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import { BuscarClientes } from '../application/buscar-clientes';
 import type { Cliente } from '../domain/cliente';
 
@@ -368,8 +367,6 @@ export class ClientesPage {
   private readonly consultarCartera = inject(ConsultarCartera);
   private readonly router = inject(Router);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private peticionActual = 0;
   private abriendoModal = false;
@@ -506,12 +503,11 @@ export class ClientesPage {
         await this.cargarClientes();
       }
     } catch (error: unknown) {
-      await mostrarAviso(
-        this.toastCtrl,
-        mensajeDeError(error),
-        'error',
-        this.elementRef.nativeElement.querySelector('ion-header'),
-      );
+      await mostrarAviso({
+        tipo: 'error',
+        titulo: TITULOS_ERROR.abrirModal,
+        mensaje: mensajeDeError(error),
+      });
     } finally {
       this.abriendoModal = false;
     }

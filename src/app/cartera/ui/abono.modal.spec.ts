@@ -1,7 +1,7 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ModalController, ToastController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Cliente } from '../../clientes/domain/cliente';
@@ -25,7 +25,6 @@ describe('AbonoModalComponent', () => {
     present: ReturnType<typeof vi.fn>;
     onDidDismiss: ReturnType<typeof vi.fn>;
   };
-  let mockToastCtrl: { create: ReturnType<typeof vi.fn> };
   let horaSimulada = '2026-11-20 12:00:00';
 
   const ana: Cliente = {
@@ -83,16 +82,12 @@ describe('AbonoModalComponent', () => {
       create: vi.fn().mockResolvedValue(mockResumenModal),
       dismiss: vi.fn().mockResolvedValue(true),
     };
-    mockToastCtrl = {
-      create: vi.fn().mockResolvedValue({ present: vi.fn().mockResolvedValue(undefined) }),
-    };
 
     await TestBed.configureTestingModule({
       imports: [AbonoModalComponent],
       providers: [
         { provide: CLOCK, useValue: { ahora: () => fechaHora(horaSimulada) } },
         { provide: ModalController, useValue: mockModalCtrl },
-        { provide: ToastController, useValue: mockToastCtrl },
       ],
     }).compileComponents();
 
@@ -443,24 +438,22 @@ describe('AbonoModalComponent', () => {
     await component.abrirResumen();
     fixture.detectChanges();
 
-    expect(mockToastCtrl.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: MENSAJE_ERROR_GENERICO,
-        color: 'danger',
-        position: 'top',
-        positionAnchor: fixture.debugElement.query(By.css('ion-header')).nativeElement,
-      }),
-    );
+    const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjeta).not.toBeNull();
+    expect(tarjeta?.getAttribute('role')).toBe('alert');
+    expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir el resumen');
+    expect(tarjeta?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
     expect(component.abriendoResumen()).toBe(false);
     expect(component.puedeRevisar()).toBe(true);
 
-    // Path 2: summary saved (ROL_GUARDADO), then parent dismiss rejects -> no error toast shown
-    mockToastCtrl.create.mockClear();
+    // Path 2: summary saved (ROL_GUARDADO), then parent dismiss rejects -> no error card shown
+    const tarjetaAnterior = document.querySelector('[data-testid="tarjeta-aviso"]');
+    tarjetaAnterior?.parentElement?.remove();
     mockResumenModal.onDidDismiss.mockResolvedValueOnce({ data: { guardado: true }, role: ROL_GUARDADO });
     mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Dismiss failed'));
 
     await component.abrirResumen();
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
     expect(component.abriendoResumen()).toBe(false);
   });
 
@@ -486,7 +479,7 @@ describe('AbonoModalComponent', () => {
     mockModalCtrl.dismiss.mockResolvedValueOnce(true);
     await component.cancelar();
     expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
-    expect(mockToastCtrl.create).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
   });
 
   it('B4.5 C1: keeps Revisar abono without amount and disabled in FACTURA_INDIVIDUAL when no invoice is selected', () => {

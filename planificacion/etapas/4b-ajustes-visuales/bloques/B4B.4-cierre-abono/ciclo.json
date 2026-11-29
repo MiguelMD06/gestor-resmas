@@ -1,0 +1,29 @@
+{
+  "repo": "C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas",
+  "implementador": "gemini-4-hydrogen-medium",
+  "verificador": "gemini-4-hydrogen-high",
+  "permitidos": [
+    "src/app/cartera/ui/abono.modal.ts",
+    "src/app/cartera/ui/abono.modal.spec.ts",
+    "src/app/cartera/ui/resumen-abono.modal.ts",
+    "src/app/cartera/ui/resumen-abono.modal.spec.ts",
+    "src/app/clientes/ui/expediente.page.ts",
+    "src/app/clientes/ui/expediente.page.spec.ts",
+    "src/verificacion/b4-2/b4-2.verificacion.spec.ts",
+    "src/verificacion/b4-3/b4-3.verificacion.spec.ts",
+    "src/verificacion/b4-4/b4-4.verificacion.spec.ts",
+    "e2e/expediente-avisos.spec.ts",
+    "e2e/etapa-4.acceptance.spec.ts",
+    "e2e/cierre-abono.spec.ts"
+  ],
+  "pruebasVerificador": "e2e/verificacion/b4b-4",
+  "comandoPrueba": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+  "ignorar": [
+    "planificacion/etapas/4b-ajustes-visuales/**",
+    "test-results/**",
+    "playwright-report/**",
+    "www/**"
+  ],
+  "maxCorrecciones": 2,
+  "timeoutMinutos": 60
+}

@@ -732,6 +732,7 @@ export class AbonoModalComponent implements OnInit {
       return;
     }
     if (this.abonoRegistrado()) {
+      this.ocultarModalParaCierre();
       try {
         await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
       } catch {
@@ -785,6 +786,8 @@ export class AbonoModalComponent implements OnInit {
           },
           alGuardar: () => {
             abonoGuardado = true;
+            this.abonoRegistrado.set(true);
+            this.ocultarModalParaCierre();
           },
         },
         canDismiss: async (_data: unknown, role?: string) =>
@@ -796,6 +799,7 @@ export class AbonoModalComponent implements OnInit {
       if (role === ROL_GUARDADO || abonoGuardado) {
         abonoGuardado = true;
         this.abonoRegistrado.set(true);
+        this.ocultarModalParaCierre();
         try {
           await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
         } catch {
@@ -849,5 +853,17 @@ export class AbonoModalComponent implements OnInit {
       idVenta: fac.idVenta,
       monto: pesos(val),
     };
+  }
+
+  private ocultarModalParaCierre(): void {
+    const host = this.elementRef.nativeElement as HTMLElement;
+    const ionModal = host.closest('ion-modal') as (HTMLElement & { animated?: boolean }) | null;
+    if (!ionModal) {
+      return;
+    }
+    ionModal.animated = false;
+    ionModal.style.visibility = 'hidden';
+    ionModal.style.opacity = '0';
+    ionModal.style.pointerEvents = 'none';
   }
 }

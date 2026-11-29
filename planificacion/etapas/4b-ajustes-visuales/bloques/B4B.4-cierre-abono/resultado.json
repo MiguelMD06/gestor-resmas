@@ -1,0 +1,75 @@
+{
+  "bloque": "B4B.4-cierre-abono",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Comprobado en `npx playwright test e2e/cierre-abono.spec.ts --workers=1` (1 passed) y en `e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts` (1 passed, caso límite $1 en modo `CASCADA_GLOBAL`), muestreando cada 30 ms desde el toque en **Aceptar**: `resumenTop` avanza progresivamente en múltiples cuadros (animación normal de bajada) y ningún cuadro durante el cierre muestra `app-abono-modal` sin tapar; `ocultarModalParaCierre()` fija `visibility: hidden`, `opacity: 0`, `pointerEvents: none` y `animated = false` al invocarse `alGuardar`."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Comprobado en `e2e/cierre-abono.spec.ts` (1 passed) y en `e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts` (1 passed) para \"A una factura\" (primera, segunda `.nth(1)` con saldo exacto $15.000 y última `.last()` con $4.999) y \"Pagar todo\" ($20.000 y $35.000): el resumen baja con animación y el modal de abono nunca reaparece."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "Comprobado en `e2e/cierre-abono.spec.ts` y `e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts`: al insertarse `[data-testid=\"tarjeta-aviso\"]` (\"Abono registrado\"), no queda ningún modal en overlay ni activo (`ion-app > ion-modal, ion-modal.show-modal, app-abono-modal, app-resumen-abono-modal` = 0); en el primer `requestAnimationFrame` de la tarjeta el expediente ya muestra la deuda nueva ($54.999, $39.999, $35.000, $0) y la tarjeta desaparece sola tras ~1,2 s."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Comprobado en pruebas unitarias (`npm run test:unit`: 73 archivos, 587 pruebas en verde): `resumen-abono.modal.spec.ts` (C13) verifica que al fallar `RegistrarAbono.registrar` no se cierra el resumen, muestra el error exacto y deja **Aceptar** y **Volver a editar** habilitados; `abono.modal.spec.ts` verifica que ante error sin `alGuardar` y tras `ROL_CANCELAR` (**Volver a editar**) el `ion-modal` padre sigue visible (`visibility !== 'hidden'`, `opacity !== '0'`) y animado (`animated === true`), y preserva `modo`, `medio` y `fechaSeleccionada`."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Comprobado en `abono.modal.spec.ts` y en `e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts` muestreando cada 30 ms: al tocar **Volver a editar**, `app-resumen-abono-modal` anima su bajada (`top` creciente en >=2 cuadros) mientras `app-abono-modal` sigue `visibility: visible`, `opacity > 0`, `animated !== false` y conserva `$ 12.345`; al tocar **Cancelar**, `app-abono-modal` anima su bajada sin ocultarse por estilo, no sale tarjeta de aviso y la deuda sigue en `$ 55.000`."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "Comprobado en `resumen-abono.modal.spec.ts` (C11 & C12, doble llamada concurrente a `aceptar()` produce una sola llamada a `registrar`, deshabilita botones y bloquea `volverAEditar()`), en código (`abono.modal.ts` fija `canDismiss` en ambos modales bloqueando cierre mientras `resumenGuardando`/`guardando()`/`abriendoResumen()` es true) y en `e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts` donde dos clics sincrónicos sobre `[data-testid=\"btn-aceptar-abono\"]` registran un único abono de $1 (deuda $55.000 -> $54.999 y `tarjeta-abono` total = 4)."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "`e2e/cierre-abono.spec.ts` cubre C1, C2 (\"A la deuda\", \"A una factura\" y \"Pagar todo\") y C3. Al desactivar temporalmente `ocultarModalParaCierre()` en `src/app/cartera/ui/abono.modal.ts` y correr `npx playwright test e2e/cierre-abono.spec.ts --workers=1`, la prueba falló en `verificarMuestreoUnSoloMovimiento` detectando 13 cuadros (t=90 ms a t=451 ms) con `abonoVisibleSinTapar: true`; tras restaurar la función volvió a pasar."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "Tras restaurar el código original y añadir la verificación en `e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts`, `npm run test:unit` pasó 73 archivos / 587 pruebas y `npx playwright test --workers=1` pasó las 36 pruebas e2e sin fallos; solo se agregó `e2e/cierre-abono.spec.ts` sin alterar pruebas unitarias existentes salvo las nuevas de B4B.4 en `abono.modal.spec.ts`."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "`git status --short` confirma que en código/pruebas solo se modificaron/agregaron rutas permitidas (`src/app/cartera/ui/abono.modal.ts`, `src/app/cartera/ui/abono.modal.spec.ts`, `e2e/cierre-abono.spec.ts`, más `e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts` de verificación; los archivos en `planificacion/` pertenecen a la planificación del bloque). El comando `npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1` terminó con código 0: lint limpio (eslint, typecheck:e2e, prettier), 587 unit tests en verde, `ng build` sin advertencias y 36 e2e en verde."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "El bloque B4B.4 cumple todos los criterios de aceptación (C1–C9) sin hallazgos bloqueantes: al guardar un abono en cualquiera de los tres modos, el modal de abono se oculta al instante y cierra sin animación dejando un único deslizamiento del resumen, la tarjeta \"Abono registrado\" aparece sin modales activos y con la deuda actualizada, y la suite completa (`lint`, `test:unit`, `build` y `playwright`) pasa con código 0.",
+  "archivosImplementador": [
+    "e2e/cierre-abono.spec.ts",
+    "src/app/cartera/ui/abono.modal.spec.ts",
+    "src/app/cartera/ui/abono.modal.ts"
+  ],
+  "archivosVerificador": [
+    "e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "3a59a0ec-fe11-492c-9eaa-609685bec2b8",
+    "verificador": "ab228812-339d-4434-bf78-177836f790b2"
+  },
+  "duracionSegundos": 1746
+}

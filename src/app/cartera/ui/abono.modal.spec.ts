@@ -587,4 +587,90 @@ describe('AbonoModalComponent', () => {
     expect(Boolean(botonRevisar().disabled)).toBe(false);
     expect(botonRevisar().getAttribute('aria-disabled')).toBeNull();
   });
+
+  function envolverEnIonModal(): HTMLElement & { animated?: boolean } {
+    const ionModal = document.createElement('ion-modal') as HTMLElement & { animated?: boolean };
+    ionModal.animated = true;
+    const host = fixture.nativeElement as HTMLElement;
+    host.parentNode?.insertBefore(ionModal, host);
+    ionModal.appendChild(host);
+    return ionModal;
+  }
+
+  it('B4B.4: hides parent ion-modal immediately when summary saves and dismisses without animation with ROL_GUARDADO', async () => {
+    const ionModal = envolverEnIonModal();
+    component.monto.set(35000);
+    fixture.detectChanges();
+
+    let resolverDismiss: (val: { data: unknown; role: string }) => void = () => undefined;
+    mockResumenModal.onDidDismiss.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverDismiss = resolve;
+      }),
+    );
+
+    const abrirPromesa = component.abrirResumen();
+    await Promise.resolve();
+
+    expect(ionModal.style.visibility).not.toBe('hidden');
+    expect(ionModal.style.opacity).not.toBe('0');
+    expect(ionModal.animated).toBe(true);
+
+    const callArg = mockModalCtrl.create.mock.calls[0][0];
+    callArg.componentProps.alGuardar();
+
+    // Before summary finishes dismissing, parent ion-modal is already hidden and non-animated
+    expect(ionModal.style.visibility).toBe('hidden');
+    expect(ionModal.style.opacity).toBe('0');
+    expect(ionModal.animated).toBe(false);
+    expect(mockModalCtrl.dismiss).not.toHaveBeenCalled();
+
+    resolverDismiss({ data: { guardado: true }, role: ROL_GUARDADO });
+    await abrirPromesa;
+
+    expect(ionModal.animated).toBe(false);
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, ROL_GUARDADO);
+  });
+
+  it('B4B.4: keeps parent ion-modal visible and animated on save error, Volver a editar, and Cancelar', async () => {
+    const ionModal = envolverEnIonModal();
+    component.monto.set(35000);
+    fixture.detectChanges();
+
+    let resolverDismiss: (val: { data: unknown; role: string }) => void = () => undefined;
+    mockResumenModal.onDidDismiss.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverDismiss = resolve;
+      }),
+    );
+
+    const abrirPromesa = component.abrirResumen();
+    await Promise.resolve();
+
+    const callArg = mockModalCtrl.create.mock.calls[0][0];
+    // Simulate save attempt that fails (alCambiarGuardando true -> false without alGuardar)
+    callArg.componentProps.alCambiarGuardando(true);
+    callArg.componentProps.alCambiarGuardando(false);
+
+    expect(ionModal.style.visibility).not.toBe('hidden');
+    expect(ionModal.style.opacity).not.toBe('0');
+    expect(ionModal.animated).toBe(true);
+
+    // User taps Volver a editar
+    resolverDismiss({ data: null, role: ROL_CANCELAR });
+    await abrirPromesa;
+
+    expect(ionModal.style.visibility).not.toBe('hidden');
+    expect(ionModal.style.opacity).not.toBe('0');
+    expect(ionModal.animated).toBe(true);
+    expect(mockModalCtrl.dismiss).not.toHaveBeenCalled();
+
+    // User taps Cancelar
+    await component.cancelar();
+
+    expect(ionModal.style.visibility).not.toBe('hidden');
+    expect(ionModal.style.opacity).not.toBe('0');
+    expect(ionModal.animated).toBe(true);
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledWith(null, ROL_CANCELAR);
+  });
 });

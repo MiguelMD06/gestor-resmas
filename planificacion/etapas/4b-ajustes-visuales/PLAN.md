@@ -1,6 +1,6 @@
 # Etapa 4B — Ajustes visuales de la Etapa 4
 
-**Estado:** ✅ plan aprobado · **Rama del plan:** `docs/plan-etapa-4b` · **Rama de implementación:** `fix/etapa-4b-ajustes-visuales` (sale del `main` actual, con el plan ya integrado) · **Entrega:** un PR a `main` · **Pruebas:** Vitest (`ng test`) + Playwright (`e2e/`)
+**Estado:** ✅ hecha (B4B.1–B4B.4), integrada con el PR #32 · **Rama del plan:** `docs/plan-etapa-4b` · **Rama de implementación:** `fix/etapa-4b-ajustes-visuales` (sale del `main` actual, con el plan ya integrado) · **Entrega:** un PR a `main` · **Pruebas:** Vitest (`ng test`) + Playwright (`e2e/`)
 **Objetivo:** cerrar las observaciones visuales que quedaron de la revisión de la Etapa 4 (issues #24, #25, #26, #27 y #28) antes de empezar la Etapa 5.
 
 ## Qué hay hoy
@@ -96,6 +96,19 @@ Además del caso feliz, los criterios de cada bloque cubren:
 4. `fix: confirmaciones y errores con tarjeta al centro (#26)` (B4B.3)
 5. `fix: cierre del abono en un solo movimiento (#26)` (B4B.4)
 6. `docs: cierre de la Etapa 4B`
+
+## Resultado
+
+| Bloque | Commit | Ciclo | Qué quedó |
+|--------|--------|-------|-----------|
+| B4B.1 | `924e61d` | aprobado, 0 correcciones (13/13) | botón deshabilitado gris y guardando lima 0,6 (#24); el gris del segmento activo a 4 px en los cuatro lados en los diez segmentos (#28) |
+| B4B.2 | `0c499b1` | aprobado, 0 correcciones (15/15) | sin deuda no aparecen **Registrar abono** ni **Pagar todo** (#27); "Hoy · …" en el campo y el resumen del abono (#25); `mostrarAviso` compartido para los diez avisos (#26) |
+| B4B.3 | `3b8ab21` | aprobado, 1 corrección (15/15) | confirmaciones y errores con tarjeta al centro (D9); los éxitos salen desde el expediente y Vender después de cerrar el modal y recargar |
+| B4B.4 | `b104a2f` | aprobado, 0 correcciones (9/9) | el abono cierra en un solo movimiento (L8) |
+
+- Pruebas al cierre: `npm run lint`, 587 pruebas unitarias, `npm run build` sin advertencias y todas las e2e en verde (prueba final del ciclo del B4B.4).
+- Probado por Miguel en el teléfono con la APK de debug: #24, #25, #27 y #28 (L5, L7) y la tarjeta al centro (L8). El cierre del abono del B4B.4 se verificó con cuadros cada 60 ms (`revision/b4b4-cierre-abono-antes.png` y `-despues.png`).
+- Fuera de la etapa: #30 (íconos del medio de pago en toda la app), para la Etapa 5.
 
 ## Aprobado
 

@@ -1,0 +1,92 @@
+{
+  "bloque": "B4B.1-estilos-compartidos",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Ejecutados `e2e/estilos-compartidos.spec.ts`, `e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts` y `e2e/verificacion/b4b-1/b4b-1.adversarial.spec.ts` (a 390x844, Chromium md). En Guardar aporte vacío, Guardar compra vacío y Revisar abono con monto > deuda (20000 y límite 15001) se midió `backgroundColor: \"rgb(42, 44, 49)\"`, `color: \"rgb(138, 142, 150)\"` y `opacidadEfectiva: 1`."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Ejecutados `e2e/estilos-compartidos.spec.ts` y `b4b-1.verificacion.spec.ts`: en Aceptar del resumen de venta, habilitado dio `backgroundColor: \"rgb(203, 255, 61)\"` y `opacidadEfectiva: 1`; forzado a `disabled = true` y `aria-busy=\"true\"` mantuvo `backgroundColor: \"rgb(203, 255, 61)\"` con `hostOpacity: 0.6`, `nativeOpacity: 1`, `opacidadEfectiva: 0.6`."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "Ejecutados `e2e/estilos-compartidos.spec.ts` y `b4b-1.verificacion.spec.ts`: en Volver a editar del resumen de venta forzado a `disabled = true` se midió `borderColor: \"rgb(58, 61, 68)\"`, `color: \"rgb(107, 111, 120)\"`, `backgroundColor: \"rgba(0, 0, 0, 0)\"` y `opacidadEfectiva: 1`."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Ejecutados `e2e/estilos-compartidos.spec.ts` y `b4b-1.verificacion.spec.ts`: Guardar aporte válido midió `rgb(203, 255, 61)`, texto `rgb(10, 10, 10)`, `opacidadEfectiva: 1`; Volver a editar habilitado midió borde/texto `rgb(94, 200, 242)`, fondo `rgba(0, 0, 0, 0)`, `opacidadEfectiva: 1`; botones `fill=\"clear\"` (Cancelar) midieron fondo `rgba(0, 0, 0, 0)`, texto `rgb(94, 200, 242)`, opacidad `1` habilitado y `0.5` deshabilitado."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Inspeccionados `src/app/clientes/ui/cliente.modal.ts` (línea 111) y `src/app/clientes/ui/cliente.modal.spec.ts` (líneas 295-349) y ejecutado `npm.cmd run test:unit` (71 archivos, 572 tests en verde). La prueba verifica `getAttribute('aria-busy')` en el DOM (`null` antes/después, `'true'` mientras guarda, y en fallo `null`, `disabled: false` y `aria-disabled !== 'true'`)."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "Inspeccionados `src/app/cartera/ui/abono.modal.ts` (línea 271) y `src/app/cartera/ui/abono.modal.spec.ts` (líneas 548-591) y ejecutado `npm.cmd run test:unit` (71 archivos, 572 tests en verde). La prueba verifica `getAttribute('aria-busy')` en el DOM (`null` antes/después, `'true'` mientras `abriendoResumen()` es true, y en fallo `null`, `disabled: false` y `aria-disabled: null`)."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "Verificado con `git diff` y lectura de `aporte.modal.ts`, `nueva-compra.modal.ts`, `resumen-venta.modal.ts`, `resumen-abono.modal.ts`, `cliente.modal.ts` y `abono.modal.ts`: ninguno de los 4 modales previos fue modificado y ningún `[disabled]` ni `[attr.aria-disabled]` cambió en los 6 modales."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "Ejecutados `e2e/estilos-compartidos.spec.ts` y `b4b-1.verificacion.spec.ts` sobre los 10 segmentos de la app: en todos se encontró exactamente 1 elemento no transparente (`div[part=\"indicator-background\"]`) con alto igual al botón (40, 46 o 50 px, delta 0) y `deltaTop`, `deltaBottom` y lado exterior iguales a 4 px."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "Ejecutados `e2e/estilos-compartidos.spec.ts`, `b4b-1.verificacion.spec.ts` y `b4b-1.adversarial.spec.ts`: tras tocar la 2.ª opción (Inventario Oficio, Clientes Con deuda, Expediente Abonos, Abono Transferencia) y la última de 3 opciones (Vender Abono inicial, Abono Pagar todo) esperando 450 ms, se mantuvo fondo `rgb(42, 44, 49)`, texto `rgb(245, 245, 245)` y separación de 4 px."
+    },
+    {
+      "id": "C10",
+      "cumple": true,
+      "evidencia": "Ejecutado `e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts`: los 10 segmentos conservaron `padding: 4px` en los 4 lados, `borderRadius: \"12px\"`, `backgroundColor: \"rgb(23, 24, 27)\"`, `botonFontSize: \"13px\"` y `borderRadius: \"9px\"` en el botón/indicador."
+    },
+    {
+      "id": "C11",
+      "cumple": true,
+      "evidencia": "Revisado `e2e/estilos-compartidos.spec.ts` (aserciones exactas `toBe` y `toBeCloseTo(0.6, 2)` en C2). Al quitar temporalmente las reglas nuevas de `_botones.scss`, `npx.cmd playwright test e2e/estilos-compartidos.spec.ts --workers=1` falló en línea 163 (`Expected: \"rgb(42, 44, 49)\"`, `Received: \"rgb(203, 255, 61)\"`); tras restaurarlo y quitar las reglas nuevas de `_segmento.scss`, falló en línea 128 (`Expected: <= 1`, `Received: 48`). Se restauraron ambos archivos exactamente y volvió a pasar."
+    },
+    {
+      "id": "C12",
+      "cumple": true,
+      "evidencia": "Ejecutados `npm.cmd run test:unit` (71 archivos, 572 pruebas pasaron, código 0) y `npx.cmd playwright test --workers=1` (30/30 pruebas E2E pasaron en 3.6m, código 0) con los archivos finales sin cambios fuera de las rutas permitidas."
+    },
+    {
+      "id": "C13",
+      "cumple": true,
+      "evidencia": "`git status --short` confirma solo las 7 rutas permitidas del bloque (más `e2e/verificacion/b4b-1/` y `planificacion/`). Tras restaurar las pruebas de C11: `npm.cmd run lint` salió con código 0, `npm.cmd run test:unit` pasó 71 archivos / 572 tests (código 0), `npm.cmd run build` salió con código 0 y 0 advertencias, y `npx.cmd playwright test --workers=1` pasó 30/30 tests (código 0)."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "El bloque B4B.1 cumple los 13 criterios de aceptación (C1 a C13) sin hallazgos bloqueantes, validado con pruebas unitarias, E2E reales a 390x844, mutación negativa de estilos y compilación limpia sin advertencias.",
+  "archivosImplementador": [
+    "src/app/shared/ui/estilos/_botones.scss",
+    "src/app/shared/ui/estilos/_segmento.scss"
+  ],
+  "archivosVerificador": [],
+  "pruebaFinal": {
+    "comando": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "98170fe4-4d80-42ee-ae2d-fdad1d16ac6f",
+    "verificador": "741ae2a7-084b-48a7-b88b-a74949ef423e"
+  },
+  "duracionSegundos": 1287
+}

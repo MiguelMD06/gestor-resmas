@@ -1,0 +1,24 @@
+{
+  "repo": "C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas",
+  "implementador": "gemini-4-hydrogen-medium",
+  "verificador": "gemini-4-hydrogen-high",
+  "permitidos": [
+    "src/app/shared/ui/estilos/_botones.scss",
+    "src/app/shared/ui/estilos/_segmento.scss",
+    "src/app/clientes/ui/cliente.modal.ts",
+    "src/app/clientes/ui/cliente.modal.spec.ts",
+    "src/app/cartera/ui/abono.modal.ts",
+    "src/app/cartera/ui/abono.modal.spec.ts",
+    "e2e/estilos-compartidos.spec.ts"
+  ],
+  "pruebasVerificador": "e2e/verificacion/b4b-1",
+  "comandoPrueba": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+  "ignorar": [
+    "planificacion/etapas/4b-ajustes-visuales/**",
+    "test-results/**",
+    "playwright-report/**",
+    "www/**"
+  ],
+  "maxCorrecciones": 2,
+  "timeoutMinutos": 60
+}

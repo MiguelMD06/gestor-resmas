@@ -108,6 +108,7 @@ import { validarNombre, validarTelefono, type Cliente } from '../domain/cliente'
             expand="block"
             [disabled]="!puedeGuardar()"
             [attr.aria-disabled]="!puedeGuardar()"
+            [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="guardar()"
             data-testid="btn-guardar-cliente"
           >

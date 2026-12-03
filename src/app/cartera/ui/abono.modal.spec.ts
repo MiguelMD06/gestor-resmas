@@ -365,6 +365,18 @@ describe('AbonoModalComponent', () => {
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith(null, ROL_CANCELAR);
   });
 
+  it('cancelar() without a saved payment handles a rejected dismiss and lets the user retry', async () => {
+    mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Dismiss failed'));
+
+    await expect(component.cancelar()).resolves.toBeUndefined();
+    expect(component.cerrando()).toBe(false);
+
+    mockModalCtrl.dismiss.mockResolvedValueOnce(true);
+    await component.cancelar();
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
+    expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith(null, ROL_CANCELAR);
+  });
+
   it('C10: sends FACTURA_INDIVIDUAL with idVenta and monto when opening summary', async () => {
     crearModal([f1, f2], 'FACTURA_INDIVIDUAL');
     component.seleccionarFactura(2);
@@ -650,10 +662,15 @@ describe('AbonoModalComponent', () => {
     return ionModal;
   }
 
-  it('R3: restores parent ion-modal when the summary saved but its onDidDismiss rejects, and cancelar() retries closing', async () => {
+  it('R3: restores parent ion-modal when the summary saved but its onDidDismiss rejects, shows Abono registrado and Cerrar with locked controls, and cancelar() retries closing', async () => {
     const ionModal = envolverEnIonModal();
     component.monto.set(35000);
     fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'))).toBeNull();
+    const btnCancelarInicial = fixture.debugElement.query(By.css('[data-testid="btn-cancelar-abono"]'))
+      .nativeElement as HTMLButtonElement;
+    expect(btnCancelarInicial.textContent?.trim()).toBe('Cancelar');
 
     let rechazarDismiss: (motivo: Error) => void = () => undefined;
     mockResumenModal.onDidDismiss.mockReturnValueOnce(
@@ -669,6 +686,7 @@ describe('AbonoModalComponent', () => {
 
     rechazarDismiss(new Error('onDidDismiss failed'));
     await abrirPromesa;
+    fixture.detectChanges();
 
     expect(ionModal.animated).toBe(true);
     expect(ionModal.style.visibility).toBe('');
@@ -676,9 +694,152 @@ describe('AbonoModalComponent', () => {
     expect(ionModal.style.pointerEvents).toBe('');
     expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
 
+    const nota = fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'));
+    expect(nota).not.toBeNull();
+    expect(nota.nativeElement.getAttribute('role')).toBe('status');
+    expect(nota.nativeElement.textContent.trim()).toBe('Abono registrado');
+    expect(btnCancelarInicial.textContent?.trim()).toBe('Cerrar');
+    expect(Boolean(btnCancelarInicial.disabled)).toBe(false);
+    expect(Boolean(botonRevisar().disabled)).toBe(true);
+    expect(botonRevisar().getAttribute('aria-disabled')).toBe('true');
+
     mockModalCtrl.dismiss.mockResolvedValueOnce(true);
     await component.cancelar();
     expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+  });
+
+  it('B4B.6 Q2: locks all controls in all three modes (first, second, last invoice), blocks handlers, closes date picker on alGuardar, guards cancelar() double-tap, enforces canDismiss, and restores on dismiss false', async () => {
+    const f3: FacturaAbierta = {
+      idVenta: 3,
+      fecha: fechaHora('2026-11-15 10:00:00'),
+      total: pesos(20000),
+      costoBase: pesos(12000),
+      pagado: pesos(0),
+    };
+    crearModal([f1, f2, f3]);
+    const ionModal = envolverEnIonModal() as HTMLElement & {
+      animated?: boolean;
+      canDismiss?: (data?: unknown, role?: string) => Promise<boolean>;
+    };
+    component.ngOnInit();
+
+    // Without abonoRegistrado: no note, "Cancelar", controls enabled, canDismiss allows ROL_CANCELAR
+    expect(fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'))).toBeNull();
+    const btnCancelar = fixture.debugElement.query(By.css('[data-testid="btn-cancelar-abono"]'))
+      .nativeElement as HTMLButtonElement;
+    expect(btnCancelar.textContent?.trim()).toBe('Cancelar');
+    expect(await ionModal.canDismiss?.(null, ROL_CANCELAR)).toBe(true);
+
+    // Open date picker and set amount before saving
+    component.abrirSelectorFecha();
+    expect(component.selectorFechaAbierto()).toBe(true);
+    component.monto.set(10000);
+    fixture.detectChanges();
+
+    // Summary saves but parent dismiss resolves false -> restores modal
+    mockModalCtrl.dismiss.mockResolvedValueOnce(false);
+    mockResumenModal.onDidDismiss.mockResolvedValueOnce({ data: { guardado: true }, role: ROL_GUARDADO });
+
+    const abrirPromesa = component.abrirResumen();
+    await Promise.resolve();
+    const props = mockModalCtrl.create.mock.calls[0][0].componentProps;
+    props.alGuardar();
+    expect(component.selectorFechaAbierto()).toBe(false);
+    await abrirPromesa;
+    fixture.detectChanges();
+
+    expect(ionModal.style.visibility).toBe('');
+    expect(component.abonoRegistrado()).toBe(true);
+    expect(component.formularioBloqueado()).toBe(true);
+    expect(btnCancelar.textContent?.trim()).toBe('Cerrar');
+
+    const nota = fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'));
+    expect(nota).not.toBeNull();
+    expect(nota.nativeElement.getAttribute('role')).toBe('status');
+    expect(nota.nativeElement.textContent.trim()).toBe('Abono registrado');
+
+    // canDismiss rejects ROL_CANCELAR and accepts ROL_GUARDADO when abonoRegistrado is true
+    expect(await ionModal.canDismiss?.(null, ROL_CANCELAR)).toBe(false);
+    expect(await ionModal.canDismiss?.({ guardado: true }, ROL_GUARDADO)).toBe(true);
+
+    // Handlers have no effect when formularioBloqueado is true
+    component.onModoChange(new CustomEvent('ionChange', { detail: { value: 'FACTURA_INDIVIDUAL' } }));
+    expect(component.modo()).toBe('CASCADA_GLOBAL');
+    component.seleccionarFactura(f2.idVenta);
+    expect(component.idVentaSeleccionada()).toBeNull();
+    component.onMedioChange(new CustomEvent('ionChange', { detail: { value: 'TRANSFERENCIA' } }));
+    expect(component.medio()).toBe('EFECTIVO');
+    component.abrirSelectorFecha();
+    expect(component.selectorFechaAbierto()).toBe(false);
+    const fechaPrevia = component.fechaSeleccionada();
+    component.onFechaSeleccionada('2026-11-19T10:00:00');
+    expect(component.fechaSeleccionada()).toBe(fechaPrevia);
+
+    // Check locked controls in CASCADA_GLOBAL
+    const segModo = fixture.debugElement.query(By.css('[data-testid="segment-modo"]')).nativeElement;
+    const segMedio = fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement;
+    const btnFecha = fixture.debugElement.query(By.css('[data-testid="btn-fecha-abono"]'))
+      .nativeElement as HTMLButtonElement;
+    const campoPesos = fixture.debugElement.query(By.css('[data-testid="input-monto-abono"]')).componentInstance;
+    expect(Boolean(segModo.disabled)).toBe(true);
+    expect(segModo.getAttribute('aria-disabled')).toBe('true');
+    expect(Boolean(segMedio.disabled)).toBe(true);
+    expect(segMedio.getAttribute('aria-disabled')).toBe('true');
+    expect(Boolean(btnFecha.disabled)).toBe(true);
+    expect(btnFecha.getAttribute('aria-disabled')).toBe('true');
+    expect(campoPesos.disabled()).toBe(true);
+    expect(Boolean(botonRevisar().disabled)).toBe(true);
+    expect(botonRevisar().getAttribute('aria-disabled')).toBe('true');
+
+    // Check locked controls in FACTURA_INDIVIDUAL (first, second, and last radio)
+    component.modo.set('FACTURA_INDIVIDUAL');
+    fixture.detectChanges();
+    const fieldset = fixture.debugElement.query(By.css('fieldset.grupo-facturas')).nativeElement as HTMLFieldSetElement;
+    expect(fieldset.disabled).toBe(true);
+    expect(fieldset.getAttribute('aria-disabled')).toBe('true');
+    const radios = fixture.debugElement.queryAll(By.css('fieldset.grupo-facturas input[type="radio"]'));
+    expect(radios).toHaveLength(3);
+    for (const radio of radios) {
+      expect(Boolean(radio.nativeElement.disabled)).toBe(true);
+      expect(radio.nativeElement.getAttribute('aria-disabled')).toBe('true');
+    }
+
+    // Check locked controls in LIQUIDACION_TOTAL
+    component.modo.set('LIQUIDACION_TOTAL');
+    fixture.detectChanges();
+    const inputPagarTodo = fixture.debugElement.query(By.css('[data-testid="input-monto-pagar-todo"]')).nativeElement;
+    expect(Boolean(inputPagarTodo.disabled)).toBe(true);
+    expect(inputPagarTodo.getAttribute('aria-disabled')).toBe('true');
+
+    // Double-tap cancelar(): single dismiss, disabled + aria-busy while closing, restores if dismiss returns false
+    let resolverCierre!: (val: boolean) => void;
+    mockModalCtrl.dismiss.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverCierre = resolve;
+      }),
+    );
+
+    const c1 = component.cancelar();
+    const c2 = component.cancelar();
+    fixture.detectChanges();
+
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
+    expect(Boolean(btnCancelar.disabled)).toBe(true);
+    expect(btnCancelar.getAttribute('aria-disabled')).toBe('true');
+    expect(btnCancelar.getAttribute('aria-busy')).toBe('true');
+
+    resolverCierre(false);
+    await Promise.all([c1, c2]);
+    fixture.detectChanges();
+
+    expect(ionModal.style.visibility).toBe('');
+    expect(Boolean(btnCancelar.disabled)).toBe(false);
+    expect(btnCancelar.getAttribute('aria-busy')).toBeNull();
+
+    // Successful close keeps modal hidden (does not restore)
+    mockModalCtrl.dismiss.mockResolvedValueOnce(true);
+    await component.cancelar();
+    expect(ionModal.style.visibility).toBe('hidden');
   });
 
   it('B4B.4: hides parent ion-modal immediately when summary saves and dismisses without animation with ROL_GUARDADO', async () => {

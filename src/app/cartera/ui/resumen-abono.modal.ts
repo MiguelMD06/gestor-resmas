@@ -103,8 +103,8 @@ export interface LineaResumenAbono {
         }
 
         <div class="resumen-acciones">
-          @if (guardado()) {
-            <ion-note color="success" class="ion-text-center" data-testid="mensaje-abono-registrado">
+          @if (falloCierre()) {
+            <ion-note color="success" class="ion-text-center" role="status" data-testid="mensaje-abono-registrado">
               Abono registrado
             </ion-note>
             <ion-button
@@ -337,6 +337,7 @@ export class ResumenAbonoModalComponent {
 
   readonly guardando = signal(false);
   readonly guardado = signal(false);
+  readonly falloCierre = signal(false);
   readonly errorGuardar = signal<string | null>(null);
   readonly volviendo = signal(false);
   readonly cerrando = signal(false);
@@ -389,7 +390,7 @@ export class ResumenAbonoModalComponent {
   }
 
   async cerrarTrasGuardar(): Promise<void> {
-    if (!this.guardado() || this.cerrando()) {
+    if (!this.falloCierre() || this.cerrando()) {
       return;
     }
     this.cerrando.set(true);
@@ -419,9 +420,12 @@ export class ResumenAbonoModalComponent {
       this.alCambiarGuardando?.(false);
 
       try {
-        await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+        const cerrado = await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+        if (cerrado === false) {
+          this.falloCierre.set(true);
+        }
       } catch {
-        // Ignore dismiss errors
+        this.falloCierre.set(true);
       }
     } catch (error: unknown) {
       this.errorGuardar.set(mensajeDeError(error));

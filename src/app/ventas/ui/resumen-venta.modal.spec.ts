@@ -133,6 +133,7 @@ describe('ResumenVentaModalComponent', () => {
 
   it('dismisses with ROL_GUARDADO on success without showing confirmation inside the modal', async () => {
     await component.aceptar();
+    fixture.detectChanges();
 
     expect(mockRegistrarVenta.registrar).toHaveBeenCalledWith({
       idCliente: ana.idCliente,
@@ -141,6 +142,9 @@ describe('ResumenVentaModalComponent', () => {
       pago: { modalidad: 'CONTADO', medio: 'EFECTIVO' },
     });
     expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+    expect(component.falloCierre()).toBe(false);
+    expect(fixture.debugElement.query(By.css('[data-testid="mensaje-venta-registrada"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-venta"]'))).toBeNull();
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, ROL_GUARDADO);
   });
 
@@ -217,7 +221,11 @@ describe('ResumenVentaModalComponent', () => {
     );
   });
 
-  it('locks Aceptar and Volver a editar permanently, shows Venta registrada, notifies alGuardar and ignores second aceptar() if dismiss rejects after registrar resolves (H1)', async () => {
+  it('locks Aceptar and Volver a editar permanently, shows Venta registrada and Cerrar on dismiss reject, guards Cerrar double-tap, and retries dismiss without re-registering (H1, B4B.6)', async () => {
+    expect(component.falloCierre()).toBe(false);
+    expect(fixture.debugElement.query(By.css('[data-testid="mensaje-venta-registrada"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-venta"]'))).toBeNull();
+
     mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Dismiss failed'));
     const alGuardar = vi.fn();
     component.alGuardar = alGuardar;
@@ -227,21 +235,117 @@ describe('ResumenVentaModalComponent', () => {
 
     expect(mockRegistrarVenta.registrar).toHaveBeenCalledTimes(1);
     expect(alGuardar).toHaveBeenCalledTimes(1);
+    expect(component.falloCierre()).toBe(true);
     expect(
       Boolean(fixture.debugElement.query(By.css('[data-testid="btn-aceptar-venta"]')).nativeElement.disabled),
     ).toBe(true);
     expect(
       Boolean(fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]')).nativeElement.disabled),
     ).toBe(true);
-    expect(
-      fixture.debugElement.query(By.css('[data-testid="mensaje-venta-registrada"]')).nativeElement.textContent.trim(),
-    ).toBe('Venta registrada');
+
+    const nota = fixture.debugElement.query(By.css('[data-testid="mensaje-venta-registrada"]'));
+    expect(nota).not.toBeNull();
+    expect(nota.nativeElement.getAttribute('role')).toBe('status');
+    expect(nota.nativeElement.textContent.trim()).toBe('Venta registrada');
+
+    const btnCerrar = fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-venta"]'))
+      .nativeElement as HTMLButtonElement;
+    expect(Boolean(btnCerrar.disabled)).toBe(false);
+    expect(btnCerrar.textContent?.trim()).toBe('Cerrar');
 
     await component.aceptar();
     await component.volverAEditar();
-
     expect(mockRegistrarVenta.registrar).toHaveBeenCalledTimes(1);
     expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(1);
+
+    let rechazarSegundo!: (err: Error) => void;
+    mockModalCtrl.dismiss.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        rechazarSegundo = reject;
+      }),
+    );
+
+    const p1 = component.cerrarTrasGuardar();
+    const p2 = component.cerrarTrasGuardar();
+    fixture.detectChanges();
+
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
+    expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+    expect(Boolean(btnCerrar.disabled)).toBe(true);
+    expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
+    expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
+
+    rechazarSegundo(new Error('Second dismiss failed'));
+    await Promise.all([p1, p2]);
+    fixture.detectChanges();
+
+    expect(Boolean(btnCerrar.disabled)).toBe(false);
+    expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
+    expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
+
+    // Retry returning false also leaves Cerrar enabled
+    mockModalCtrl.dismiss.mockResolvedValueOnce(false);
+    await component.cerrarTrasGuardar();
+    fixture.detectChanges();
+    expect(component.falloCierre()).toBe(true);
+    expect(Boolean(btnCerrar.disabled)).toBe(false);
+
+    mockModalCtrl.dismiss.mockResolvedValueOnce(true);
+    await component.cerrarTrasGuardar();
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(4);
+    expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+    expect(mockRegistrarVenta.registrar).toHaveBeenCalledTimes(1);
+  });
+
+  it('B4B.6 Q4: keeps falloCierre false and hides note and Cerrar while dismiss is pending and when it resolves true, and cerrarTrasGuardar does nothing', async () => {
+    let resolverDismiss!: (val: boolean) => void;
+    mockModalCtrl.dismiss.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverDismiss = resolve;
+      }),
+    );
+
+    const pAceptar = component.aceptar();
+    await Promise.resolve();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(component.guardado()).toBe(true);
+    expect(component.falloCierre()).toBe(false);
+    expect(fixture.debugElement.query(By.css('[data-testid="mensaje-venta-registrada"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-venta"]'))).toBeNull();
+
+    await component.cerrarTrasGuardar();
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(1);
+
+    resolverDismiss(true);
+    await pAceptar;
+    fixture.detectChanges();
+
+    expect(component.falloCierre()).toBe(false);
+    expect(fixture.debugElement.query(By.css('[data-testid="mensaje-venta-registrada"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-venta"]'))).toBeNull();
+
+    await component.cerrarTrasGuardar();
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('B4B.6 Q4: sets falloCierre true and shows note and Cerrar when dismiss resolves false', async () => {
+    mockModalCtrl.dismiss.mockResolvedValueOnce(false);
+
+    await component.aceptar();
+    fixture.detectChanges();
+
+    expect(component.falloCierre()).toBe(true);
+    const nota = fixture.debugElement.query(By.css('[data-testid="mensaje-venta-registrada"]'));
+    expect(nota).not.toBeNull();
+    expect(nota.nativeElement.getAttribute('role')).toBe('status');
+    expect(nota.nativeElement.textContent.trim()).toBe('Venta registrada');
+
+    const btnCerrar = fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-venta"]'))
+      .nativeElement as HTMLButtonElement;
+    expect(Boolean(btnCerrar.disabled)).toBe(false);
+    expect(btnCerrar.textContent?.trim()).toBe('Cerrar');
   });
 
   it('shows Queda debiendo for Fiado and Abono inicial, and hides it for Contado', () => {

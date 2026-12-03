@@ -14,6 +14,8 @@ describe('formatearFechaHoraRelativa', () => {
   it('E9: formats midnight today as Hoy · 12:00 a. m. and 23:59 yesterday with full date', () => {
     expect(formatearFechaHoraRelativa(fechaHora('2026-11-20 00:00:00'), ahora)).toBe('Hoy · 12:00 a. m.');
     expect(formatearFechaHoraRelativa(fechaHora('2026-11-19 23:59:00'), ahora)).toBe('19 nov 2026 · 11:59 p. m.');
+    expect(formatearFechaHoraRelativa(fechaHora('2026-11-20 23:59:59'), ahora)).toBe('Hoy · 11:59 p. m.');
+    expect(formatearFechaHoraRelativa(fechaHora('2026-11-21 00:00:00'), ahora)).toBe('21 nov 2026 · 12:00 a. m.');
   });
 
   it('E8: formats yesterday and same day of another year with full date', () => {

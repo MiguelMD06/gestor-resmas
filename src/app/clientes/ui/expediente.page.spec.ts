@@ -3,13 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { ModalController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExpedienteCliente } from '../../cartera/application/consultar-expediente';
 import { ConsultarExpediente } from '../../cartera/application/consultar-expediente';
 import type { AbonoExpediente, FacturaExpediente } from '../../cartera/infrastructure/cartera.repository';
 import { AbonoModalComponent } from '../../cartera/ui/abono.modal';
 import { fechaHora, pesos, ReglaNegocioError, resmas } from '../../shared/domain';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
 
@@ -106,6 +107,10 @@ describe('ExpedientePage', () => {
     fixture = TestBed.createComponent(ExpedientePage);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   function textoDe(selector: string): string {
@@ -512,12 +517,11 @@ describe('ExpedientePage', () => {
     }
   });
 
-  it('shows Abono registrado only after abono modal dismiss and reload, not before, not on cancel, and not on reload error', async () => {
+  it('shows Abono registrado after abono modal dismiss and reload even when reload fails, not before and not on cancel', async () => {
     await component.ionViewWillEnter();
     fixture.detectChanges();
 
     // Case 1: Cancelled -> no confirmation card
-    document.querySelector('[data-testid="tarjeta-aviso"]')?.parentElement?.remove();
     mockModalCtrl.create.mockResolvedValueOnce({
       present: vi.fn().mockResolvedValue(undefined),
       onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
@@ -550,8 +554,8 @@ describe('ExpedientePage', () => {
     expect(tarjeta?.getAttribute('role')).toBe('status');
     expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('Abono registrado');
 
-    // Case 3: Reload fails -> view error shown, no confirmation card
-    tarjeta?.parentElement?.remove();
+    // Case 3: Reload fails -> view error with Retry shown AND confirmation card shown
+    descartarAviso();
     mockConsultarExpediente.consultar.mockRejectedValueOnce(new Error('Reload failed'));
     mockModalCtrl.create.mockResolvedValueOnce({
       present: vi.fn().mockResolvedValue(undefined),
@@ -559,8 +563,14 @@ describe('ExpedientePage', () => {
     });
 
     await component.abrirAbono('CASCADA_GLOBAL');
+    fixture.detectChanges();
     expect(component.errorCarga()?.mensaje).toBe(MENSAJE_ERROR_GENERICO);
-    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+    expect(textoDe('[data-testid="mensaje-error-carga"]')).toBe(MENSAJE_ERROR_GENERICO);
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-reintentar"]'))).not.toBeNull();
+    const tarjetaTrasFallo = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjetaTrasFallo).not.toBeNull();
+    expect(tarjetaTrasFallo?.getAttribute('role')).toBe('status');
+    expect(tarjetaTrasFallo?.querySelector('.app-aviso-titulo')?.textContent).toBe('Abono registrado');
 
     // Case 4: Modal open fails -> shows error card with "No se pudo abrir"
     mockModalCtrl.create.mockRejectedValueOnce(new Error('Modal boom'));

@@ -2,7 +2,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ModalController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BuscarClientes } from '../../clientes/application/buscar-clientes';
 import type { Cliente } from '../../clientes/domain/cliente';
@@ -11,6 +11,7 @@ import { ConsultarInventario } from '../../inventario/application/consultar-inve
 import type { Lote } from '../../inventario/domain/lote';
 import { cajas, fechaHora, pesos, resmas } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { MENSAJES_ERROR, MENSAJE_ERROR_GENERICO } from '../../shared/ui/mensajes-error';
 
@@ -100,6 +101,10 @@ describe('VenderPage', () => {
 
     fixture = TestBed.createComponent(VenderPage);
     component = fixture.componentInstance;
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   function botonConfirmar() {
@@ -1107,7 +1112,7 @@ describe('VenderPage', () => {
     expect(subtitulo2.nativeElement.textContent.trim()).toBe('Sin celular');
   });
 
-  it('shows Venta registrada only after modal dismiss and data reload, and not on cancel or reload error', async () => {
+  it('shows Venta registrada after modal dismiss and data reload even when reload fails, not on cancel', async () => {
     await component.ionViewWillEnter();
     component.agregarLote(loteCartaA);
     component.actualizarCantidad(loteCartaA.idLote, '1');
@@ -1115,7 +1120,6 @@ describe('VenderPage', () => {
     fixture.detectChanges();
 
     // Case 1: Cancelled -> no confirmation card
-    document.querySelector('[data-testid="tarjeta-aviso"]')?.parentElement?.remove();
     mockModalCtrl.create.mockResolvedValueOnce({
       present: vi.fn().mockResolvedValue(undefined),
       onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
@@ -1148,8 +1152,8 @@ describe('VenderPage', () => {
     expect(tarjeta?.getAttribute('role')).toBe('status');
     expect(tarjeta?.querySelector('.app-aviso-titulo')?.textContent).toBe('Venta registrada');
 
-    // Case 3: Reload fails -> view error shown, no confirmation card
-    tarjeta?.parentElement?.remove();
+    // Case 3: Reload fails -> view error with Retry shown AND confirmation card shown, form reset
+    descartarAviso();
     component.agregarLote(loteCartaA);
     component.actualizarCantidad(loteCartaA.idLote, '1');
     component.actualizarPrecio(loteCartaA.idLote, 15000);
@@ -1160,7 +1164,83 @@ describe('VenderPage', () => {
     });
 
     await component.abrirResumen();
+    fixture.detectChanges();
     expect(component.errorCarga()).toBe(MENSAJE_ERROR_GENERICO);
-    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-reintentar"]'))).not.toBeNull();
+    expect(component.lineas()).toHaveLength(0);
+    const tarjetaTrasFallo = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjetaTrasFallo).not.toBeNull();
+    expect(tarjetaTrasFallo?.getAttribute('role')).toBe('status');
+    expect(tarjetaTrasFallo?.querySelector('.app-aviso-titulo')?.textContent).toBe('Venta registrada');
+  });
+
+  it('shows Venta registrada when onDidDismiss rejects after alGuardar, and No se pudo abrir otherwise', async () => {
+    await component.ionViewWillEnter();
+    component.agregarLote(loteCartaA);
+    component.actualizarCantidad(loteCartaA.idLote, '1');
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+    fixture.detectChanges();
+
+    // Case 1: onDidDismiss rejects without ventaGuardada -> "No se pudo abrir"
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockRejectedValueOnce(new Error('Dismiss failed')),
+    });
+    await component.abrirResumen();
+    const tarjetaError = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjetaError).not.toBeNull();
+    expect(tarjetaError?.getAttribute('role')).toBe('alert');
+    expect(tarjetaError?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir');
+    expect(tarjetaError?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
+
+    // Case 2: onDidDismiss rejects after alGuardar (even if reload fails) -> "Venta registrada"
+    descartarAviso();
+    mockConsultarInventario.activos.mockRejectedValueOnce(new Error('Reload failed'));
+    mockModalCtrl.create.mockImplementationOnce(async (opts: { componentProps: { alGuardar: () => void } }) => {
+      return {
+        present: vi.fn().mockImplementation(async () => {
+          opts.componentProps.alGuardar();
+        }),
+        onDidDismiss: vi.fn().mockRejectedValueOnce(new Error('Dismiss failed after save')),
+      };
+    });
+    await component.abrirResumen();
+    const tarjetaExito = document.querySelector('[data-testid="tarjeta-aviso"]');
+    expect(tarjetaExito).not.toBeNull();
+    expect(tarjetaExito?.getAttribute('role')).toBe('status');
+    expect(tarjetaExito?.querySelector('.app-aviso-titulo')?.textContent).toBe('Venta registrada');
+    expect(tarjetaExito?.querySelector('.app-aviso-titulo')?.textContent).not.toBe('No se pudo abrir');
+  });
+
+  it('sets aria-busy="true" on Confirmar venta while opening summary and omits it at rest', async () => {
+    await component.ionViewWillEnter();
+    component.agregarLote(loteCartaA);
+    component.actualizarCantidad(loteCartaA.idLote, '1');
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+    fixture.detectChanges();
+
+    expect(botonConfirmar().nativeElement.getAttribute('aria-busy')).toBeNull();
+
+    let resolverCreate!: (modal: {
+      present: () => Promise<void>;
+      onDidDismiss: () => Promise<{ data: null; role: string }>;
+    }) => void;
+    mockModalCtrl.create.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverCreate = resolve;
+      }),
+    );
+
+    const abrirPromise = component.abrirResumen();
+    fixture.detectChanges();
+    expect(botonConfirmar().nativeElement.getAttribute('aria-busy')).toBe('true');
+
+    resolverCreate({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
+    });
+    await abrirPromise;
+    fixture.detectChanges();
+    expect(botonConfirmar().nativeElement.getAttribute('aria-busy')).toBeNull();
   });
 });

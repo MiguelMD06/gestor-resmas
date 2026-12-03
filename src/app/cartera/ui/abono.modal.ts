@@ -466,6 +466,8 @@ export class AbonoModalComponent implements OnInit {
   private readonly clock = inject(CLOCK);
   private readonly modalCtrl = inject(ModalController);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private animatedPrevio: boolean | undefined;
+  private modalOculto = false;
 
   private readonly _cliente = signal<Cliente>({ idCliente: 0, nombre: '', telefono: null, esMostrador: false });
   private readonly _facturas = signal<readonly FacturaAbierta[]>([]);
@@ -736,7 +738,8 @@ export class AbonoModalComponent implements OnInit {
       try {
         await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
       } catch {
-        // Payment already persisted; ignore modal dismiss failure
+        // Payment already persisted; restore modal so the user can retry closing it
+        this.restaurarModalVisible();
       }
       return;
     }
@@ -803,12 +806,15 @@ export class AbonoModalComponent implements OnInit {
         try {
           await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
         } catch {
-          // Payment already persisted; ignore modal dismiss failure
+          // Payment already persisted; restore modal so the user can retry closing it
+          this.restaurarModalVisible();
         }
       }
     } catch (error: unknown) {
       if (abonoGuardado) {
         this.abonoRegistrado.set(true);
+        // Payment already persisted; restore modal so Cancelar can retry closing it
+        this.restaurarModalVisible();
         return;
       }
       await mostrarAviso({
@@ -861,9 +867,30 @@ export class AbonoModalComponent implements OnInit {
     if (!ionModal) {
       return;
     }
+    if (!this.modalOculto) {
+      this.animatedPrevio = ionModal.animated;
+      this.modalOculto = true;
+    }
     ionModal.animated = false;
     ionModal.style.visibility = 'hidden';
     ionModal.style.opacity = '0';
     ionModal.style.pointerEvents = 'none';
+  }
+
+  private restaurarModalVisible(): void {
+    this.modalOculto = false;
+    const host = this.elementRef.nativeElement as HTMLElement;
+    const ionModal = host.closest('ion-modal') as (HTMLElement & { animated?: boolean }) | null;
+    if (!ionModal) {
+      return;
+    }
+    if (this.animatedPrevio === undefined) {
+      delete ionModal.animated;
+    } else {
+      ionModal.animated = this.animatedPrevio;
+    }
+    ionModal.style.removeProperty('visibility');
+    ionModal.style.removeProperty('opacity');
+    ionModal.style.removeProperty('pointer-events');
   }
 }

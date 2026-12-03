@@ -101,10 +101,10 @@ Además del caso feliz, los criterios de cada bloque cubren:
 
 | Bloque | Commit | Ciclo | Qué quedó |
 |--------|--------|-------|-----------|
-| B4B.1 | `924e61d` | aprobado, 0 correcciones (13/13) | botón deshabilitado gris y guardando lima 0,6 (#24); el gris del segmento activo a 4 px en los cuatro lados en los diez segmentos (#28) |
-| B4B.2 | `0c499b1` | aprobado, 0 correcciones (15/15) | sin deuda no aparecen **Registrar abono** ni **Pagar todo** (#27); "Hoy · …" en el campo y el resumen del abono (#25); `mostrarAviso` compartido para los diez avisos (#26) |
-| B4B.3 | `3b8ab21` | aprobado, 1 corrección (15/15) | confirmaciones y errores con tarjeta al centro (D9); los éxitos salen desde el expediente y Vender después de cerrar el modal y recargar |
-| B4B.4 | `b104a2f` | aprobado, 0 correcciones (9/9) | el abono cierra en un solo movimiento (L8) |
+| B4B.1 | `b60a69d` | aprobado, 0 correcciones (13/13) | botón deshabilitado gris y guardando lima 0,6 (#24); el gris del segmento activo a 4 px en los cuatro lados en los diez segmentos (#28) |
+| B4B.2 | `6cab7f2` | aprobado, 0 correcciones (15/15) | sin deuda no aparecen **Registrar abono** ni **Pagar todo** (#27); "Hoy · …" en el campo y el resumen del abono (#25); `mostrarAviso` compartido para los diez avisos (#26) |
+| B4B.3 | `89edc10` | aprobado, 1 corrección (15/15) | confirmaciones y errores con tarjeta al centro (D9); los éxitos salen desde el expediente y Vender después de cerrar el modal y recargar |
+| B4B.4 | `1573402` | aprobado, 0 correcciones (9/9) | el abono cierra en un solo movimiento (L8) |
 
 - Pruebas al cierre: `npm run lint`, 587 pruebas unitarias, `npm run build` sin advertencias y todas las e2e en verde (prueba final del ciclo del B4B.4).
 - Probado por Miguel en el teléfono con la APK de debug: #24, #25, #27 y #28 (L5, L7) y la tarjeta al centro (L8). El cierre del abono del B4B.4 se verificó con cuadros cada 60 ms (`revision/b4b4-cierre-abono-antes.png` y `-despues.png`).
@@ -217,3 +217,72 @@ Puntos de la revisión copiados textualmente (resumidos solo donde el texto es l
 - **L9** (2026-12-03): "Claude mi compañero Juan ya reviso nuestra PR, revisa sus comentarios" [Revisión leída y bloqueantes comprobados en el código.]
 - **L10** (2026-12-03): "sí, arregla del 1 al 10 y abre el issue"
 - **L11** (2026-12-03): "Sí" [Plan aprobado. R1 hecho: commits reescritos (`b60a69d`…`e47c189`), `git diff f2277c2 HEAD` vacío y ningún `Claude-Session` en los mensajes. Issue #33 abierta con R11 y R12 (milestone "Etapa 5", creado). B4B.5 lanzado con el ciclo.]
+
+---
+
+# Correcciones de la ronda 2 de la revisión del PR #32
+
+**Estado:** ✅ hecho (L13) · **Rama:** `fix/etapa-4b-ajustes-visuales` · **Revisión:** Juan, CHANGES_REQUESTED sobre `b74b413`, CI en verde. Los tres puntos se comprobaron en el código.
+
+## Specs
+
+| ID | Punto (texto de Juan) | Arreglo pedido |
+|----|-----------------------|----------------|
+| Q1 | "el bloque `@if (guardado())` se pinta apenas `registrar` guarda, antes de que termine el `dismiss` de `aceptar()` […] en cualquier abono normal, mientras el resumen baja, aparecen la nota y el botón lima **Cerrar** encima de **Aceptar** en gris. Eso rompe el cierre en un solo movimiento de #26." | "Agregar `readonly falloCierre = signal(false)` y activarlo solo en el `catch` del `dismiss` de `aceptar()`. Mostrar la nota y **Cerrar** con `@if (falloCierre())`, y usar `falloCierre()` en la guarda de `cerrarTrasGuardar()`. Ajustar la prueba R4 y el C4 de `b4b-5`, y agregar una que confirme que con el `dismiss` exitoso no aparece ninguno de los dos." |
+| Q2 | "cuando `restaurarModalVisible()` vuelve a mostrar el modal con `abonoRegistrado()` en `true` […] el formulario sigue editable con la deuda anterior y el botón de salida dice **Cancelar** […] no sabe si el abono quedó." | "Con `abonoRegistrado()` en `true`, mostrar la nota \"Abono registrado\", como en el resumen. Cambiar el texto de `btn-cancelar-abono` a **Cerrar**. Deshabilitar los campos y selectores con `guardando() \|\| abonoRegistrado()`. Cubrirlo en la prueba R3." |
+| Q3 | "La tabla de resultado de `PLAN.md:104-107` y la tabla \"Bloques\" de la descripción del PR citan `924e61d`, `0c499b1`, `3b8ab21` y `b104a2f`, que ya no están en la rama." | "Cambiarlos por `b60a69d`, `6cab7f2`, `89edc10` y `1573402`." |
+
+## Decisiones
+
+| # | Decisión | Por qué |
+|---|----------|---------|
+| D16 | **Q1 y Q2 en un bloque `B4B.6`** con el ciclo verificado y los mismos modelos de B4B.5 (Hydrogen medium · Hydrogen high; respaldo de D7). | Los dos tocan el abono y sus pruebas; son cortos y comparten archivos. |
+| D17 | **Q3 lo hace el coordinador** (solo docs: `PLAN.md` y descripción del PR). | No es código. |
+| D18 | **Commits:** `fix: avisos de abono registrado solo cuando falla el cierre (revisión del PR #32)` y `docs: hashes reescritos y ronda 2 de la revisión del PR #32`; push normal (sin reescribir historial). | Revisión incremental para Juan. |
+
+## Contraste con Carbon
+
+Carbon (`gemini-4-carbon-high`, solo lectura) armó un plan independiente sin ver este: `bloques/B4B.6-plan-carbon/plan-carbon.md`. El coordinador comprobó sus afirmaciones nuevas en el código y en los tipos de Ionic.
+
+| Tema | Plan del coordinador | Carbon | Se queda |
+|------|----------------------|--------|----------|
+| `falloCierre` en el resumen | solo en el `catch` (como Juan) | también si `dismiss` **resuelve `false`** (`modal.d.ts:346`: `dismiss(): Promise<boolean>`; `canDismiss` puede negarse sin lanzar) | Carbon |
+| Guarda de **Cerrar** en el modal de abono | `cerrando` en `cancelar()` | igual, más `aria-busy` y no restaurar si el primer cierre ya tuvo éxito | los dos (iguales) |
+| Bloqueo del formulario | campos con `guardando() \|\| abonoRegistrado()` | `computed formularioBloqueado()`, también guardas en los manejadores (`onModoChange`, `seleccionarFactura`, `onMedioChange`, selector de fecha), cerrar el selector de fecha al guardar y `campo-inactivo` | Carbon |
+| `canDismiss` del modal de abono (`:679`) | sin cambio | rechazar `ROL_CANCELAR` con `abonoRegistrado()` (defensivo: así nadie lo cierra sin que el expediente recargue y avise) | Carbon |
+| `role="status"` en las notas | sí | sí | los dos |
+| E2E del cierre en un solo movimiento | no | ampliar `e2e/cierre-abono.spec.ts` para que en los cierres normales nunca aparezcan la nota ni **Cerrar** (por eso Q1 pasó) | Carbon |
+| Hashes en `PLAN.md:148` | — | no tocar: es la cita textual de R1 | Carbon |
+| `resumen-venta.modal.ts:98` | — | tiene el mismo `@if (guardado())`; ya estaba en `main` antes del PR | por aprobar (P2) |
+
+## Criterios de aceptación de B4B.6
+
+- C1 (Q1): en el resumen del abono, mientras `registrar` está en curso, mientras el `dismiss` de `aceptar()` está pendiente y cuando resuelve `true`, `falloCierre()` es falso y no existen `mensaje-abono-registrado` ni `btn-cerrar-resumen-abono`.
+- C2 (Q1): si el `dismiss` de `aceptar()` rechaza **o resuelve `false`**, `falloCierre()` pasa a verdadero y se ven la nota "Abono registrado" (`role="status"`) y **Cerrar** habilitado; **Aceptar** y **Volver a editar** siguen deshabilitados con `aria-disabled="true"`.
+- C3 (Q1): `cerrarTrasGuardar()` con `falloCierre()` falso no llama `dismiss`; con verdadero, dos toques con el primero en curso → un solo `dismiss({ guardado: true }, ROL_GUARDADO)` (con `aria-busy` y `aria-disabled`); si vuelve a fallar, **Cerrar** queda habilitado; `registrar` se llama una sola vez.
+- C4 (Q2): con el modal de abono restaurado y `abonoRegistrado()` verdadero (por `dismiss` rechazado o `false` en `abrirResumen()`, por `onDidDismiss` rechazado tras `alGuardar()` y por `dismiss` rechazado en `cancelar()`) se ve `mensaje-abono-registrado` ("Abono registrado", `role="status"`) y `btn-cancelar-abono` dice "Cerrar".
+- C5 (Q2): con `abonoRegistrado()` verdadero quedan deshabilitados, con `aria-disabled="true"` o `campo-inactivo` donde aplique, en los tres modos: `segment-modo`, el grupo de facturas y sus radios (primera, segunda y última), `input-monto-abono`, `input-monto-pagar-todo`, `segment-medio`, `btn-fecha-abono` y `btn-revisar-abono`; llamar a los manejadores no cambia el estado ni abre el selector de fecha, y al guardar el selector de fecha queda cerrado.
+- C6 (Q2): dos llamadas seguidas a `cancelar()` con `abonoRegistrado()` verdadero → un solo `dismiss({ guardado: true }, ROL_GUARDADO)`; **Cerrar** deshabilitado y con `aria-busy` mientras cierra; si el cierre tuvo éxito no se restaura la visibilidad; `canDismiss` del `ion-modal` rechaza `ROL_CANCELAR` con `abonoRegistrado()` verdadero y sigue aceptando `ROL_GUARDADO`.
+- C7: sin abono registrado (estado inicial, error al guardar, **Volver a editar**), el modal de abono no muestra la nota, el botón dice "Cancelar" y los campos están habilitados, como antes.
+- C8 (#26): `e2e/cierre-abono.spec.ts` comprueba que en los cierres normales ("A la deuda" y "Pagar todo") nunca aparecen `mensaje-abono-registrado` ni `btn-cerrar-resumen-abono` en ningún cuadro, y el cierre sigue en un solo movimiento.
+- C9: `npm run lint`, `npm run test:unit`, `npm run build` y `npx playwright test --workers=1` pasan; solo cambian las pruebas que asertaban lo viejo de R3/R4 (incluida `src/verificacion/b4b-5/`).
+
+## Por aprobar
+
+1. **P1:** Q1 y Q2 en el bloque B4B.6 con el ciclo (D16) y los criterios C1–C9 de arriba; Q3 a mano sin tocar `PLAN.md:148` (D17); dos commits y push normal (D18).
+2. **P2:** el resumen de **venta** (`resumen-venta.modal.ts:98`) también muestra "Venta registrada" mientras baja, en toda venta normal. Ya estaba en `main` antes del PR y Juan no lo marcó. Opciones: (a) incluirlo en B4B.6 con el mismo patrón `falloCierre` (unas 10 líneas más sus pruebas); (b) abrir una issue aparte.
+
+## Resultado de la ronda 2
+
+| Bloque | Ciclo | Qué quedó |
+|--------|-------|-----------|
+| B4B.6 | intento 1 cortado por falta de memoria (trabajo a medias en el árbol); intento 2 con `retoma.md`: aprobado, 0 correcciones (10/10), 46 min. Implementador `gemini-4-hydrogen-medium`, verificador `gemini-4-carbon-high` acotado a los cambios | Q1, Q2 y Q4: la nota y **Cerrar** solo cuando el cierre falla (rechazo o `false`) en los resúmenes de abono y de venta; modal de abono restaurado con nota, botón **Cerrar**, formulario bloqueado y `canDismiss` que no deja cancelar un abono ya guardado; e2e del cierre en un solo movimiento vigilando la nota y **Cerrar**. Pruebas del verificador en `src/verificacion/b4b-6/` |
+
+- **Ajuste del coordinador:** `cancelar()` sin abono registrado no manejaba el rechazo del `dismiss` (regla 4; ya pasaba antes del PR). Ahora lo captura y deja reintentar; prueba nueva en `abono.modal.spec.ts` (RED observado).
+- Prueba final del ciclo (lint, unitarias, build y todas las e2e) con código 0. Tras el ajuste: lint, 618 pruebas unitarias y build en verde; las e2e quedan para el CI (el ajuste es una rama de error).
+- Q3: hashes corregidos en `PLAN.md:104-107` y en la descripción del PR; `PLAN.md:148` queda como cita.
+
+## Log de la ronda 2
+
+- **L12** (2026-12-03): "Juan ya reviso y dejo otras correcciones" [Ronda 2 leída; Q1–Q3 comprobados en el código.]
+- **L13** (2026-12-03): "Si Sí, apruebo el plan y de una vez comienza la implementación con los modelos de hidrógeno. Si puedes, pásales el trabajo a Hai y para el verificador pide a Carbón que revise pues solamente los cambios para que no se expanda otra vez en todos lados, sino que solamente revise lo que toca los cambios para evitar que pues haya cualquier otro error pues al momento de implementar la solución" [P1 aprobado; P2 opción (a): el resumen de venta entra en B4B.6 (Q4). Implementador `gemini-4-hydrogen-medium`; verificador `gemini-4-carbon-high`, acotado a los archivos que cambian y a lo que los usa directamente.]

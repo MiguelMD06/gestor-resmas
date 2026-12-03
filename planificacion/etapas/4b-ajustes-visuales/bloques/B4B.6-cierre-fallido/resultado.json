@@ -1,0 +1,79 @@
+{
+  "bloque": "B4B.6-cierre-fallido",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` (75 archivos, 617 pruebas en verde), incluyendo `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` (prueba C1) y `src/app/cartera/ui/resumen-abono.modal.spec.ts` (`B4B.6 Q1`): con promesas diferidas para `registrarAbono.registrar` y `modalCtrl.dismiss`, se verificó que mientras `registrar` está en curso, mientras `dismiss` de `aceptar()` está pendiente y cuando resuelve `true`, `falloCierre()` permanece en `false` y el DOM no contiene `mensaje-abono-registrado` ni `btn-cerrar-resumen-abono`."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` con las dos pruebas C2 en `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` y `R4`/`B4B.6 Q1` en `src/app/cartera/ui/resumen-abono.modal.spec.ts`: tanto al rechazar `dismiss` como al resolver `false`, `falloCierre()` pasa a `true`, se renderiza `mensaje-abono-registrado` con texto exacto \"Abono registrado\" y `role=\"status\"`, `btn-cerrar-resumen-abono` dice \"Cerrar\" y queda habilitado (`disabled === false`), mientras `btn-aceptar-abono` y `btn-volver-editar` permanecen deshabilitados con `aria-disabled=\"true\"`."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` con la prueba C3 en `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` y `R4` en `src/app/cartera/ui/resumen-abono.modal.spec.ts`: con `falloCierre()` falso (antes de guardar, durante `registrar`, con `dismiss` pendiente y tras resolver `true`) `cerrarTrasGuardar()` no invoca `dismiss`; con `falloCierre()` verdadero, dos llamadas concurrentes emiten un único `dismiss({ guardado: true }, ROL_GUARDADO)` con `disabled === true`, `aria-disabled=\"true\"` y `aria-busy=\"true\"` en `btn-cerrar-resumen-abono`; al fallar por rechazo o `false`, **Cerrar** vuelve a habilitarse y `registrar` solo se ejecutó una vez para el guardado exitoso."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` con la prueba C4 en `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` y `R3`/`B4B.6 Q2` en `src/app/cartera/ui/abono.modal.spec.ts`: se comprobaron las cinco vías de restauración con `abonoRegistrado()` verdadero (`dismiss` rechazado en `abrirResumen()`, `dismiss` resuelto `false` en `abrirResumen()`, `onDidDismiss` del resumen rechazado tras `alGuardar()`, y `dismiss` rechazado o resuelto `false` en `cancelar()`); en todas ellas el `ion-modal` restaura visibilidad/animación, muestra `mensaje-abono-registrado` (\"Abono registrado\", `role=\"status\"`) en el pie y `btn-cancelar-abono` muestra \"Cerrar\" habilitado."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` con la prueba C5 en `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` (sobre 4 facturas abiertas e instancias reales en `CASCADA_GLOBAL` con límite $1, `FACTURA_INDIVIDUAL` en 2.ª factura con límite exacto de saldo $15.000 y `LIQUIDACION_TOTAL`) y `B4B.6 Q2` en `src/app/cartera/ui/abono.modal.spec.ts`: quedan deshabilitados con `aria-disabled=\"true\"` (y `.campo-inactivo` en el selector de fecha) `segment-modo`, `fieldset.grupo-facturas` y los radios de primera, segunda y última factura, `input-monto-abono`, `input-monto-pagar-todo`, `segment-medio`, `btn-fecha-abono` y `btn-revisar-abono`; invocar `onModoChange`, `seleccionarFactura`, `onMedioChange`, `abrirSelectorFecha` y `onFechaSeleccionada` no altera los signals ni abre el selector, y `alGuardar` cierra inmediatamente `selectorFechaAbierto`."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` con la prueba C6 en `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` y `B4B.6 Q2` en `src/app/cartera/ui/abono.modal.spec.ts`: dos llamadas seguidas a `cancelar()` con `abonoRegistrado()` verdadero disparan un solo `dismiss({ guardado: true }, ROL_GUARDADO)`, deshabilitando `btn-cancelar-abono` con `aria-disabled=\"true\"` y `aria-busy=\"true\"` mientras resuelve; cuando el cierre resuelve `true`, el `ion-modal` permanece oculto (`visibility: hidden`, `opacity: 0`, `pointer-events: none`, `animated: false`); `canDismiss` devuelve `false` para `ROL_CANCELAR`, `'backdrop'`, `'gesture'` y `undefined`, y `true` para `ROL_GUARDADO` incluso con `cerrando()` activo."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` con la prueba C7 en `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` y `src/app/cartera/ui/abono.modal.spec.ts`: en estado inicial, tras error de guardado en el resumen, tras fallo al abrir el resumen y tras **Volver a editar** (`ROL_CANCELAR`), `abonoRegistrado()` es `false`, no existe `mensaje-abono-registrado`, `btn-cancelar-abono` dice \"Cancelar\", todos los controles y manejadores están operativos, `canDismiss` acepta `ROL_CANCELAR` (`true`) y rechaza `'backdrop'` (`false`), y `cancelar()` invoca `dismiss(null, ROL_CANCELAR)`."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "Ejecutado `npm run test:unit` con las dos pruebas C8 en `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts`, `src/app/ventas/ui/resumen-venta.modal.spec.ts` y la e2e `e2e/vender.spec.ts` (test 24 en Playwright, 8.4s): durante `registrar`, con `dismiss` pendiente y al resolver `true` no existen `mensaje-venta-registrada` ni `btn-cerrar-resumen-venta`; al rechazar o resolver `false` con `ROL_GUARDADO`, `falloCierre()` pasa a `true` y aparecen \"Venta registrada\" (`role=\"status\"`) y **Cerrar** habilitado; dos toques en `cerrarTrasGuardar()` producen un solo `dismiss` con `aria-busy=\"true\"` y `aria-disabled=\"true\"`, los reintentos fallidos (rechazo o `false`) dejan **Cerrar** habilitado y `registrarVenta.registrar` se ejecuta una sola vez; cuando `registrar` lanza error se mantiene intacto el aviso de error y el `dismiss({ error: true }, ROL_ERROR)` sin activar `falloCierre()`."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "Ejecutado `npx playwright test --workers=1`: el test `[Mobile Chrome] › e2e\\cierre-abono.spec.ts:201:3` pasó en 18.2s verificando mediante `MutationObserver` y muestreo cada 30 ms que en los cierres normales (\"A la deuda\", \"A una factura\" y \"Pagar todo\") nunca aparecen `mensaje-abono-registrado` ni `btn-cerrar-resumen-abono` (`notaOCerrarAbonoAparecio === false`), que la tarjeta de aviso no coincide con modales abiertos (`tarjetaConModalAbierto === false`) y que el cierre ocurre en un solo movimiento sin reaparición del modal de abono."
+    },
+    {
+      "id": "C10",
+      "cumple": true,
+      "evidencia": "Ejecutado `cmd /c \"npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1\"` con código de salida 0: `npm run lint` pasó eslint sin advertencias, `tsc -p tsconfig.e2e.json` y prettier; `npm run test:unit` pasó 75 archivos / 617 pruebas en 14.54s; `npm run build` generó el bundle en `www` en 3.362s sin advertencias; `npx playwright test --workers=1` pasó las 36 pruebas e2e en 4.6m y liberó el puerto 4200. Comprobado con `git status --short` y `git diff` que solo se tocaron rutas permitidas (`abono.modal.ts`/`.spec.ts`, `resumen-abono.modal.ts`/`.spec.ts`, `resumen-venta.modal.ts`/`.spec.ts`, `b4b-5.verificacion.spec.ts`, `cierre-abono.spec.ts`, `vender.spec.ts`, más `src/verificacion/b4b-6/b4b-6.verificacion.spec.ts` del verificador) y que los únicos cambios en pruebas previas ajustaron las aserciones de la nota y del botón **Cerrar**/**Cancelar**."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "El bloque B4B.6 cumple íntegramente los criterios C1–C10 sin hallazgos bloqueantes ni detalles pendientes: los avisos de registrado y botones Cerrar de contingencia solo se muestran ante fallo real de cierre en abono y venta, el modal de abono restaurado bloquea todos sus controles en los tres modos e informa que el abono quedó guardado, y toda la suite (`lint`, 617 pruebas unitarias, `build` y 36 pruebas e2e) pasa en verde.",
+  "archivosImplementador": [
+    "e2e/cierre-abono.spec.ts",
+    "src/verificacion/b4b-5/b4b-5.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "src/verificacion/b4b-6/b4b-6.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "4d41d407-e0c4-4200-8bd0-6807e84fefec",
+    "verificador": "8a67cddd-c9d6-4611-9cbf-389729b0f0b9"
+  },
+  "duracionSegundos": 2758
+}

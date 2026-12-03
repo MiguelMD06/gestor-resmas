@@ -1,0 +1,103 @@
+{
+  "bloque": "B4B.5-revision-pr32",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Verificado en src/verificacion/b4b-5/b4b-5.verificacion.spec.ts (bloque C1) y src/app/clientes/ui/expediente.page.spec.ts con `npm run test:unit` (74 archivos, 601 pruebas en verde): tras `onDidDismiss` con `ROL_GUARDADO` y fallo de `consultar` (en factura individual secundaria y liquidación total), se muestra `[data-testid=\"tarjeta-aviso\"]` (`role=\"status\"`) con título \"Abono registrado\" y además `[data-testid=\"mensaje-error-carga\"]` con `MENSAJE_ERROR_GENERICO` y `[data-testid=\"btn-reintentar\"]`, recuperándose al reintentar. Con recarga exitosa muestra \"Abono registrado\" sin error y con `ROL_CANCELAR` no muestra tarjeta."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Verificado en src/verificacion/b4b-5/b4b-5.verificacion.spec.ts (bloque C2) y src/app/ventas/ui/vender.page.spec.ts con `npm run test:unit` (601/601 en verde): cuando la venta se guarda (`alGuardar` + `ROL_GUARDADO`) y `cargarDatos` rechaza, se muestra `[data-testid=\"tarjeta-aviso\"]` con \"Venta registrada\", el estado de error con `[data-testid=\"btn-reintentar\"]` y `component.lineas()` queda con longitud 0 (formulario reiniciado). Con `ROL_CANCELAR` no hay tarjeta y se conservan las líneas."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "Verificado en src/verificacion/b4b-5/b4b-5.verificacion.spec.ts (bloque C3) y src/app/cartera/ui/abono.modal.spec.ts con `npm run test:unit` (601/601 en verde): si `modalCtrl.dismiss` rechaza tras `ocultarModalParaCierre()` tanto en `abrirResumen()` (incluyendo cuando `alGuardar` ocultó primero) como en `cancelar()` con `abonoRegistrado()` verdadero, el `ion-modal` queda sin estilos en línea `visibility`, `opacity` ni `pointer-events` y con `animated` restaurado (probado para valor por defecto, `true` y `false`). Al reintentar `cancelar()`, vuelve a llamar `dismiss({ guardado: true }, ROL_GUARDADO)` sin reabrir resumen/registrar; si `dismiss` resuelve, permanece oculto."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Verificado en src/verificacion/b4b-5/b4b-5.verificacion.spec.ts (bloque C4) y src/app/cartera/ui/resumen-abono.modal.spec.ts con `npm run test:unit` (601/601 en verde): antes de guardar y en el flujo normal no existe `[data-testid=\"btn-cerrar-resumen-abono\"]`. Si `registrar` resuelve y `dismiss` rechaza, aparece `[data-testid=\"mensaje-abono-registrado\"]` con texto exacto \"Abono registrado\", `btn-aceptar-abono` y `btn-volver-editar` quedan deshabilitados (`disabled` + `aria-disabled=\"true\"`), y `btn-cerrar-resumen-abono` queda visible y habilitado. Dos llamadas concurrentes a `cerrarTrasGuardar()` producen 1 sola llamada a `dismiss({ guardado: true }, ROL_GUARDADO)`; durante el cierre tiene `disabled`, `aria-disabled=\"true\"` y `aria-busy=\"true\"`; si vuelve a rechazar queda habilitado nuevamente; `registrar` se llamó 1 sola vez en todo el flujo."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Verificado en src/verificacion/b4b-5/b4b-5.verificacion.spec.ts (bloque C5) y src/app/ventas/ui/vender.page.spec.ts con `npm run test:unit` (601/601 en verde): si `onDidDismiss()` rechaza tras `alGuardar()` (incluso si `recargaPendiente` también rechaza), muestra \"Venta registrada\" (`role=\"status\"`), nunca \"No se pudo abrir\", y deja `errorCarga` con `MENSAJE_ERROR_GENERICO`. Si `onDidDismiss()` rechaza sin venta guardada, muestra el aviso de error (`role=\"alert\"`) con título \"No se pudo abrir\" y detalle `MENSAJE_ERROR_GENERICO`."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "Verificado en src/verificacion/b4b-5/b4b-5.verificacion.spec.ts (bloque C6) y src/app/ventas/ui/vender.page.spec.ts con `npm run test:unit` (601/601 en verde): `[data-testid=\"btn-confirmar-venta\"]` omite `aria-busy` en reposo (inválido y válido) y tiene `aria-busy=\"true\"` tanto mientras `abriendoResumen()` es `true` como cuando solo `guardando()` es `true`. En src/app/shared/ui/estilos/_botones.scss (`&.button-disabled[aria-busy='true']`), ese estado aplica `opacity: 0.6` manteniendo el fondo lima (`rgb(203, 255, 61)`), y la suite completa de Playwright (`npx playwright test --workers=1`, incluidos `e2e/estilos-compartidos.spec.ts` y `e2e/verificacion/b4b-1/*.spec.ts`) pasó (36/36)."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "Comprobado con `Select-String -Path src/app/clientes/ui/expediente.page.ts -Pattern \"void\\s+descartarAviso|descartarAviso\"`: las únicas llamadas son `descartarAviso();` en líneas 649 y 684, sin ningún `void descartarAviso()`."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "Comprobado en src/app/cartera/ui/resumen-abono.modal.ts (líneas 24, 344, 348-350): `private readonly clock = inject(CLOCK);` sin `optional` y `formatearFecha` llama directamente a `formatearFechaHoraRelativa(fecha, this.clock.ahora())` sin importar ni usar `formatearFechaHoraLegible`. Ejecutado en src/verificacion/b4b-5/b4b-5.verificacion.spec.ts (bloque C8) y `resumen-abono.modal.spec.ts`: montar `ResumenAbonoModalComponent` sin `CLOCK` falla con error de inyección `NG0201 ... CLOCK`."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "Comprobado en `abono.modal.spec.ts:98`, `expediente.page.spec.ts:112`, `vender.page.spec.ts:106`, `clientes.page.spec.ts:93` y `nueva-compra.modal.spec.ts:65`: los cinco archivos tienen `afterEach(() => { descartarAviso(); })` en su único `describe` raíz, y `npm run test:unit` (601/601) pasa sin tarjetas residuales."
+    },
+    {
+      "id": "C10",
+      "cumple": true,
+      "evidencia": "Comprobado en `src/app/cartera/ui/abono-ui.helpers.spec.ts:17-18` y en `src/verificacion/b4b-5/b4b-5.verificacion.spec.ts` (bloque C10) con `npm run test:unit`: con `ahora = 2026-11-20 12:00:00`, `2026-11-20 23:59:59` devuelve `'Hoy · 11:59 p. m.'` y `2026-11-21 00:00:00` devuelve `'21 nov 2026 · 12:00 a. m.'`."
+    },
+    {
+      "id": "C11",
+      "cumple": true,
+      "evidencia": "Ejecutados secuencialmente tras la última edición: `npm run lint` (eslint 0 errores/warnings, `tsc -p tsconfig.e2e.json` OK, prettier OK), `npm run test:unit` (74 archivos, 601 pruebas pasadas), `npm run build` (exit 0 sin advertencias de presupuesto) y `npx playwright test --workers=1` (36/36 pasadas en 4.7m, puerto 4200 liberado). `git diff --stat` muestra que los archivos de `src/` cambiados por el implementador están dentro de las rutas permitidas y solo ajustan lo correspondiente a R2–R10 (`planificacion/README.md`, `planificacion/etapas/4b-ajustes-visuales/PLAN.md` y `bloques/B4B.5-revision-pr32/` tenían cambios previos de coordinación de 08:53-08:55)."
+    }
+  ],
+  "detalles": [
+    {
+      "archivo": "src/app/cartera/ui/abono.modal.ts",
+      "criterio": "C3",
+      "bloqueante": false,
+      "descripcion": "En `abrirResumen()`, si `alGuardar()` ocultó el `ion-modal` con `ocultarModalParaCierre()` y luego `modal.onDidDismiss()` (del resumen) rechaza en vez de resolver, el `catch` de la línea 813 retorna dejando `abonoRegistrado(true)` sin llamar `restaurarModalVisible()`, por lo que el `ion-modal` padre quedaría oculto. No incumple C3 (acotado a rechazos de `modalCtrl.dismiss`), pero conviene tenerlo en cuenta como detalle menor.",
+      "linea": 814
+    }
+  ],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "Verificación independiente completada con veredicto APROBADO: los 11 criterios (C1–C11) se cumplen, las pruebas nuevas en `src/verificacion/b4b-5/b4b-5.verificacion.spec.ts` y toda la suite (`lint`, `test:unit` 74 archivos / 601 pruebas, `build` y `playwright --workers=1` 36/36) pasaron sin hallazgos bloqueantes.",
+  "archivosImplementador": [
+    "src/app/cartera/ui/abono-ui.helpers.spec.ts",
+    "src/app/cartera/ui/abono.modal.spec.ts",
+    "src/app/cartera/ui/abono.modal.ts",
+    "src/app/cartera/ui/resumen-abono.modal.spec.ts",
+    "src/app/cartera/ui/resumen-abono.modal.ts",
+    "src/app/clientes/ui/clientes.page.spec.ts",
+    "src/app/clientes/ui/expediente.page.spec.ts",
+    "src/app/clientes/ui/expediente.page.ts",
+    "src/app/inventario/ui/nueva-compra.modal.spec.ts",
+    "src/app/ventas/ui/vender.page.spec.ts",
+    "src/app/ventas/ui/vender.page.ts",
+    "src/verificacion/b4-3/b4-3.verificacion.spec.ts",
+    "src/verificacion/b4-4/b4-4.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "src/verificacion/b4b-5/b4b-5.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "c3a49586-2237-4c47-ab6c-4b70ea0d1f05",
+    "verificador": "6c577699-fbc1-4b4e-8402-3a20a4c031a6"
+  },
+  "duracionSegundos": 1715
+}

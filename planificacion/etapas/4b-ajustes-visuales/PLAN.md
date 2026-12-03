@@ -132,3 +132,88 @@ Mensajes del usuario copiados textualmente; las notas del coordinador van entre 
 - **L6** (2026-11-28): "Para la primera pregunta, sí me gusta así tal cual como está, pero me gustaría también cambiar que los errores aparezcan de esa misma forma, para, pues, por lo que te decía yo, buscar que la página sea lo más homogénea posible, la aplicación, discúlpame, sea lo más homogénea posible, para que no haya como, aparece el error, una alerta pequeña, pero el éxito aparece un cuadro en el centro, entonces va a quedar como raro para el usuario. Y sobre la segunda pregunta, te envío la foto sobre en qué parte lo vi en la sección de clientes, en los abonos. Al registrar un abono, ahí hay dos secciones, ¿no? Factura y abono. En las dos aparece con fecha del 28 de noviembre, no aparece con hoy." [Tarjeta al centro aprobada; errores con el mismo estilo: mockup en `revision/mockup-errores-centro.png`. La captura era la lista de abonos del expediente, que lleva la fecha completa por D4.]
 - **L7** (2026-11-28): "Aprobó el diseño del error, me parece perfecto. Y sobre lo del hoy, en la fecha pues es para hoy. Al revisar a la 1, confirmo que sí aparece. Estaba buscando donde no era, entonces está validado por mí. Y continúa con el plan como lo estableciste ahí, tal cual, para pues implementar este nuevo cambio." [D9 y B4B.3 aprobados. «Hoy» validado en el teléfono.]
 - **L8** (2026-11-29): "Prueba confirmada, pues hay una cosa todavía al momento de hacer el abono que no me gusta cómo se comporta el modal, porque lo hace tan rápido que pues se hace un efecto visual raro. Entonces aún no queda bien esa parte de la transición de cierre y pues muestra la verificación de que fue exitoso el guardado. O bueno, pues que fue exitosa la acción. Luego de que verifiques esto, pues sí puedes hacer el commit de cierre y subir la rama y abrir el PR." [B4B.3 confirmado en el teléfono. Cuadros grabados del cierre del abono (`revision/b4b4-cierre-abono-antes.png`): baja el resumen, reaparece el modal de abono y baja también; dos deslizamientos seguidos. Bloque B4B.4 para cerrarlo en un solo movimiento; después, cierre de la etapa y PR.]
+
+---
+
+# Correcciones de la revisión del PR #32
+
+**Estado:** ✅ hecho (L11) · **Rama:** `fix/etapa-4b-ajustes-visuales` (la misma del PR) · **Revisión:** Juan, CHANGES_REQUESTED sobre `f2277c2`, CI en verde.
+
+## Specs de la revisión
+
+Puntos de la revisión copiados textualmente (resumidos solo donde el texto es largo; la fuente es la revisión del PR #32).
+
+| ID | Punto | Arreglo pedido |
+|----|-------|----------------|
+| R1 | "Los cinco commits (`924e61d`, `0c499b1`, `3b8ab21`, `b104a2f` y `f2277c2`) terminan con una línea `Claude-Session: https://claude.ai/code/session_…`, y la descripción del PR repite el enlace al final." | "Correr `git filter-branch --msg-filter \"sed '/^Claude-Session:/d'\" -- origin/main..HEAD`. Confirmar que el árbol no cambió: `git diff f2277c2 HEAD` debe salir vacío. Hacer `git push --force-with-lease` y borrar el enlace de la descripción del PR." |
+| R2 | "\"Abono registrado\" y \"Venta registrada\" solo se muestran si `errorCarga() === null`." (`expediente.page.ts:697`, `vender.page.ts:1149`) | "mostrar el aviso de éxito después de `ROL_GUARDADO` aunque la recarga falle (la tarjeta no recibe toques y deja ver debajo el error con **Reintentar**). Hay que ajustar las pruebas que hoy exigen lo contrario: `expediente.page.spec.ts:515` y `vender.page.spec.ts:1110`." |
+| R3 | "`ocultarModalParaCierre()` pone el `ion-modal` en `visibility: hidden`, `opacity: 0` y `pointer-events: none`. Si después falla `modalCtrl.dismiss(...)` […] no lo revierte." | "agregar un `restaurarModalVisible()` que devuelva `animated`, `visibility`, `opacity` y `pointerEvents`, llamarlo en los `catch` del `dismiss` de `abrirResumen()` y `cancelar()`, y cubrirlo con una prueba." |
+| R4 | "`registrarAbono.registrar` guarda, pero `modalCtrl.dismiss` falla. **Aceptar** y **Volver a editar** quedan deshabilitados por `guardado()` […] y nada dice que el abono se guardó." | "mostrar la misma nota \"Abono registrado\" cuando `guardado()` sea verdadero, y agregar un botón **Cerrar** que reintente `dismiss({ guardado: true }, ROL_GUARDADO)`." |
+| R5 | "si `modal.onDidDismiss()` falla después de que `alGuardar()` registró la venta, el `catch` muestra \"No se pudo abrir\"" (`vender.page.ts:1156`) | "en ese `catch`, si `ventaGuardada` es verdadero, esperar `recargaPendiente` y mostrar \"Venta registrada\" en lugar del error, como hace `abono.modal.ts:810` con `abonoGuardado`." |
+| R6 | A **Confirmar venta** (`vender.page.ts:444`) le falta `[attr.aria-busy]`. | "Agregar `[attr.aria-busy]=\"abriendoResumen() \|\| guardando() ? 'true' : null\"`, como en **Revisar abono**." |
+| R7 | `expediente.page.ts:649` y `:684`: sobra el `void` de `void descartarAviso()`. | "Quitar el `void` o la llamada." |
+| R8 | `resumen-abono.modal.ts:326` inyecta `CLOCK` con `{ optional: true }` y cae sin avisar a la fecha completa (regla 11). | "Proveer `CLOCK` en `src/verificacion/b4-3/b4-3.verificacion.spec.ts:520` y en `src/verificacion/b4-4/b4-4.verificacion.spec.ts`, e inyectarlo sin `optional`." |
+| R9 | Pruebas que dejan vivos el aviso y su timer en `document.body`: `abono.modal.spec.ts:451`, `expediente.page.spec.ts:520, 554 y 568`, `vender.page.spec.ts:1118 y 1152`, `clientes.page.spec.ts:224` y `nueva-compra.modal.spec.ts:222`. | "Llamar a `descartarAviso()` en `afterEach`, como hacen `cliente.modal.spec.ts` y `aporte.modal.spec.ts`." |
+| R10 | `abono-ui.helpers.spec.ts:14-17`: falta el límite superior de "Hoy". | "Agregar `2026-11-20 23:59:59` → `Hoy · 11:59 p. m.` y `2026-11-21 00:00:00` → `21 nov 2026 · 12:00 a. m.`." |
+| R11–R12 | Esperas fijas en e2e y tarjeta de error armada a mano en dos e2e. | Van a una issue con el motivo (L10). |
+
+## Qué hay hoy (comprobado)
+
+- R1: `git log origin/main..HEAD` tiene 5 commits con `Claude-Session:`.
+- R2: `expediente.page.ts:695-699` y `vender.page.ts:1149-1151` condicionan el aviso a `errorCarga() === null`.
+- R3: los `catch` de `abono.modal.ts:738` y `:805` solo tienen un comentario; `ocultarModalParaCierre()` está en `:858`.
+- R4: `resumen-abono.modal.ts:385-389` ignora el fallo del `dismiss`; no hay nota de éxito. `resumen-venta.modal.ts:98-102` sí la tiene (`data-testid="mensaje-venta-registrada"`).
+- R8: `resumen-abono.modal.ts:326` `inject(CLOCK, { optional: true })`.
+
+## Decisiones
+
+| # | Decisión | Por qué |
+|---|----------|---------|
+| D10 | **R1 lo hace el coordinador** antes de lanzar el bloque: `filter-branch` sobre `origin/main..HEAD`, comprobar `git diff f2277c2 HEAD` vacío y que ningún mensaje tenga `Claude-Session`. El `push --force-with-lease` va una sola vez, al final, con el commit del bloque; ahí se borra el enlace de la descripción del PR. Los commits nuevos se hacen sin trailers. | Es git, no código. Un solo force-push evita reescribir dos veces la rama que Juan revisa. |
+| D11 | **R2–R10 en un solo bloque `B4B.5`** con la skill `ciclo-verificado`: implementador `gemini-4-hydrogen-medium`, verificador `gemini-4-hydrogen-high`; respaldo `gemini-3.8-flash-high` y `gemini-4-argon-high` (D7). | Son arreglos cortos que comparten archivos (`expediente.page.ts`, `vender.page.ts`, sus pruebas); separarlos obligaría a dos ciclos sobre las mismas líneas. |
+| D12 | **R2:** tras `ROL_GUARDADO` (o `ventaGuardada`) el aviso de éxito sale siempre, también si la recarga falla; la vista queda con su estado de error y **Reintentar**. | Lo pide Juan: el dato ya está guardado y ocultar la confirmación invita a registrarlo dos veces (dinero duplicado). |
+| D13 | **R4:** en el resumen del abono, con `guardado()` verdadero se muestra la nota "Abono registrado" (como `resumen-venta.modal.ts`) y un botón **Cerrar** habilitado que reintenta `dismiss({ guardado: true }, ROL_GUARDADO)`, con su guarda de proceso (regla 2). | Sin eso, si el cierre falla el usuario queda sin salida ni confirmación. |
+| D14 | **Un commit** `fix: correcciones de la revisión del PR #32` con R2–R10. | Es una sola entrega de revisión; queda claro para la segunda revisión de Juan. |
+| D15 | **Issue** "Pruebas e2e: esperas fijas y tarjeta de error armada a mano" con R11 y R12 copiados, el motivo (más trabajo, no bloquea, no toca dinero) y milestone "Etapa 5". | Lo permite la revisión ("Si no entran en este PR, van como issue con el motivo"). |
+
+## Bloque
+
+| ID | Bloque | Specs | Rutas | Implementador · verificador |
+|----|--------|-------|-------|-----------------------------|
+| B4B.5 | Correcciones de la revisión del PR #32 | R2–R10; D12, D13 | `clientes/ui/expediente.page.ts`, `ventas/ui/vender.page.ts`, `cartera/ui/abono.modal.ts`, `cartera/ui/resumen-abono.modal.ts`; sus pruebas; `cartera/ui/abono-ui.helpers.spec.ts`, `clientes/ui/clientes.page.spec.ts`, `inventario/ui/nueva-compra.modal.spec.ts`; `src/verificacion/b4-3/`, `src/verificacion/b4-4/`; las e2e que asertan el aviso tras recargar (`e2e/expediente-avisos.spec.ts`, `e2e/vender.spec.ts`, `e2e/cierre-abono.spec.ts`, `e2e/verificacion/b4b-3/`, `e2e/verificacion/b4b-4/`), solo en esas aserciones | ciclo (Hydrogen medium · Hydrogen high) |
+
+## Criterios de aceptación de B4B.5
+
+- C1 (R2, expediente): abono guardado (`ROL_GUARDADO`) y `cargarExpediente` falla → se muestra la tarjeta "Abono registrado" **y** el estado de error de carga con **Reintentar**. Con recarga exitosa, igual que hoy. Con `ROL_CANCELAR`, no hay tarjeta.
+- C2 (R2, Vender): venta guardada y `cargarDatos` falla → tarjeta "Venta registrada" **y** el error de carga con **Reintentar**; el formulario queda reiniciado. Cancelar no muestra tarjeta.
+- C3 (R3): en `abrirResumen()` y en `cancelar()` del modal de abono, si `modalCtrl.dismiss` rechaza después de `ocultarModalParaCierre()`, el `ion-modal` vuelve a `animated` original, `visibility`, `opacity` y `pointerEvents` sin estilo en línea (visible y tocable). Con `dismiss` exitoso, sigue oculto como hoy. Cada caso con su prueba.
+- C4 (R4): en el resumen del abono, si `registrar` resuelve y `dismiss` rechaza: se ve la nota "Abono registrado" (texto exacto), **Aceptar** y **Volver a editar** siguen deshabilitados y aparece **Cerrar** habilitado; tocar **Cerrar** llama a `dismiss({ guardado: true }, ROL_GUARDADO)`; dos toques seguidos con el primero en curso producen **una** llamada; si vuelve a fallar, **Cerrar** queda habilitado otra vez. `registrar` no se vuelve a llamar.
+- C5 (R5): en Vender, si `onDidDismiss()` rechaza con `ventaGuardada` verdadero, se espera `recargaPendiente` y se muestra "Venta registrada", nunca "No se pudo abrir". Si rechaza sin venta guardada, sigue el error "No se pudo abrir" con su mensaje.
+- C6 (R6): **Confirmar venta** tiene `aria-busy="true"` mientras `abriendoResumen()` o `guardando()`, y no tiene el atributo en reposo.
+- C7 (R7): no queda `void descartarAviso()` en `expediente.page.ts`.
+- C8 (R8): `resumen-abono.modal.ts` inyecta `CLOCK` sin `optional` y no usa `formatearFechaHoraLegible` como respaldo; las pruebas que montan el resumen proveen `CLOCK`.
+- C9 (R9): los archivos de R9 llaman a `descartarAviso()` en `afterEach`; después de cada prueba no queda `[data-testid="tarjeta-aviso"]` en `document.body`.
+- C10 (R10): `abono-ui.helpers.spec.ts` prueba `2026-11-20 23:59:59` → `Hoy · 11:59 p. m.` y `2026-11-21 00:00:00` → `21 nov 2026 · 12:00 a. m.`.
+- C11: `npm run lint`, `npm run test:unit`, `npm run build` y `npx playwright test --workers=1` pasan; las pruebas que cambian son solo las que asertaban el comportamiento viejo de R2 y R8.
+
+## Por aprobar
+
+1. **R1:** reescribir el historial de la rama y hacer `push --force-with-lease` al final (D10).
+2. **R2–R10 en un solo bloque** con Hydrogen medium/high y el respaldo de D7 (D11), y un solo commit (D14).
+3. **Issue para R11 y R12** con milestone "Etapa 5" (D15).
+
+## Resultado de las correcciones
+
+| Bloque | Ciclo | Qué quedó |
+|--------|-------|-----------|
+| B4B.5 | aprobado, 0 correcciones (11/11), 29 min | R2–R10; pruebas del verificador en `src/verificacion/b4b-5/` |
+
+- **Ajuste del coordinador** (detalle no bloqueante del verificador, mismo caso que R3): si `onDidDismiss()` del resumen rechaza después de `alGuardar()`, el `catch` externo de `abrirResumen()` también llama `restaurarModalVisible()`. Prueba nueva en `abono.modal.spec.ts` (RED observado antes del arreglo).
+- Prueba final del ciclo: `npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1`, código 0. Tras el ajuste del coordinador: lint, 602 pruebas unitarias y build en verde; las e2e quedan para el CI (el ajuste solo toca una rama de error que las e2e no recorren).
+- R1: historial reescrito sin `Claude-Session` y enlace quitado de la descripción del PR. R11 y R12: issue #33.
+
+## Log de la revisión
+
+- **L9** (2026-12-03): "Claude mi compañero Juan ya reviso nuestra PR, revisa sus comentarios" [Revisión leída y bloqueantes comprobados en el código.]
+- **L10** (2026-12-03): "sí, arregla del 1 al 10 y abre el issue"
+- **L11** (2026-12-03): "Sí" [Plan aprobado. R1 hecho: commits reescritos (`b60a69d`…`e47c189`), `git diff f2277c2 HEAD` vacío y ningún `Claude-Session` en los mensajes. Issue #33 abierta con R11 y R12 (milestone "Etapa 5", creado). B4B.5 lanzado con el ciclo.]

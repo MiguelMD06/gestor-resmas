@@ -1,0 +1,38 @@
+{
+  "repo": "C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas",
+  "implementador": "gemini-4-hydrogen-medium",
+  "verificador": "gemini-4-hydrogen-high",
+  "permitidos": [
+    "src/app/clientes/ui/expediente.page.ts",
+    "src/app/clientes/ui/expediente.page.spec.ts",
+    "src/app/ventas/ui/vender.page.ts",
+    "src/app/ventas/ui/vender.page.spec.ts",
+    "src/app/cartera/ui/abono.modal.ts",
+    "src/app/cartera/ui/abono.modal.spec.ts",
+    "src/app/cartera/ui/resumen-abono.modal.ts",
+    "src/app/cartera/ui/resumen-abono.modal.spec.ts",
+    "src/app/cartera/ui/abono-ui.helpers.spec.ts",
+    "src/app/clientes/ui/clientes.page.spec.ts",
+    "src/app/inventario/ui/nueva-compra.modal.spec.ts",
+    "src/verificacion/b4-2/b4-2.verificacion.spec.ts",
+    "src/verificacion/b4-3/b4-3.verificacion.spec.ts",
+    "src/verificacion/b4-4/b4-4.verificacion.spec.ts",
+    "e2e/expediente-avisos.spec.ts",
+    "e2e/vender.spec.ts",
+    "e2e/cierre-abono.spec.ts",
+    "e2e/estilos-compartidos.spec.ts",
+    "e2e/verificacion/b4b-1/*.ts",
+    "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts",
+    "e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts"
+  ],
+  "pruebasVerificador": "src/verificacion/b4b-5",
+  "comandoPrueba": "npm run lint && npm run test:unit && npm run build && npx playwright test --workers=1",
+  "ignorar": [
+    "planificacion/**",
+    "test-results/**",
+    "playwright-report/**",
+    "www/**"
+  ],
+  "maxCorrecciones": 2,
+  "timeoutMinutos": 60
+}

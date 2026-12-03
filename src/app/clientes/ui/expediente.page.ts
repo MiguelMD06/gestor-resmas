@@ -646,7 +646,7 @@ export class ExpedientePage {
 
     this.abriendoModal = true;
     try {
-      void descartarAviso();
+      descartarAviso();
       const modal = await this.modalCtrl.create({
         component: ClienteModalComponent,
         componentProps: { cliente: exp.cliente },
@@ -681,7 +681,7 @@ export class ExpedientePage {
 
     this.abriendoModal = true;
     try {
-      void descartarAviso();
+      descartarAviso();
       const modal = await this.modalCtrl.create({
         component: AbonoModalComponent,
         componentProps: props,
@@ -694,9 +694,7 @@ export class ExpedientePage {
       const { role } = await modal.onDidDismiss();
       if (role === ROL_GUARDADO) {
         await this.cargarExpediente(exp.cliente.idCliente);
-        if (this.errorCarga() === null) {
-          await mostrarAviso({ tipo: 'exito', mensaje: 'Abono registrado' });
-        }
+        await mostrarAviso({ tipo: 'exito', mensaje: 'Abono registrado' });
       }
     } catch (error: unknown) {
       await this.mostrarToastError(error);

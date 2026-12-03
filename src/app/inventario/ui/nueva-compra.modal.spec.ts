@@ -3,11 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { ModalController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AporteModalComponent } from '../../finanzas/ui/aporte.modal';
 import { fechaHora, pesos, ReglaNegocioError, type Pesos } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarCompra } from '../application/registrar-compra';
 
@@ -59,6 +60,10 @@ describe('NuevaCompraModalComponent', () => {
     fixture = TestBed.createComponent(NuevaCompraModalComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   it('initializes with empty cajas and costo, does not call previsualizar, and has Guardar compra disabled', () => {

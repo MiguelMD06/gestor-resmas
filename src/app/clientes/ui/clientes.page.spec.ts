@@ -3,10 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { ModalController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConsultarCartera, type ResumenCartera } from '../../cartera/application/consultar-cartera';
 import { pesos } from '../../shared/domain';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { MENSAJE_ERROR_GENERICO } from '../../shared/ui/mensajes-error';
 import { BuscarClientes } from '../application/buscar-clientes';
@@ -87,6 +88,10 @@ describe('ClientesPage', () => {
 
     fixture = TestBed.createComponent(ClientesPage);
     component = fixture.componentInstance;
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   it('shows error state with Reintentar when load fails (not empty state), and recovers on retry (E18)', async () => {

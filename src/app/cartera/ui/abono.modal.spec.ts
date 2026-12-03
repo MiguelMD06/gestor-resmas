@@ -2,11 +2,12 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ModalController } from '@ionic/angular';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Cliente } from '../../clientes/domain/cliente';
 import { fechaHora, pesos } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { MENSAJE_ERROR_GENERICO, MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
 import type { FacturaAbierta } from '../domain';
@@ -92,6 +93,10 @@ describe('AbonoModalComponent', () => {
     }).compileComponents();
 
     crearModal();
+  });
+
+  afterEach(() => {
+    descartarAviso();
   });
 
   it('C1: opens with default mode, shows Ana debt $ 40.000, Efectivo, clock date, help text and disabled button', () => {
@@ -482,6 +487,54 @@ describe('AbonoModalComponent', () => {
     expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
   });
 
+  it('R3: restores ion-modal visibility and animated when dismiss rejects in abrirResumen() or cancelar(), and keeps hidden when dismiss succeeds', async () => {
+    const ionModal = document.createElement('ion-modal') as HTMLElement & { animated?: boolean };
+    ionModal.animated = true;
+    const hostEl = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(ionModal);
+    ionModal.appendChild(hostEl);
+
+    try {
+      component.monto.set(5000);
+      fixture.detectChanges();
+
+      // 1. abrirResumen() with dismiss rejecting -> restores visibility & animated
+      mockResumenModal.onDidDismiss.mockResolvedValueOnce({ data: { guardado: true }, role: ROL_GUARDADO });
+      mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Dismiss failed in abrirResumen'));
+
+      await component.abrirResumen();
+
+      expect(ionModal.animated).toBe(true);
+      expect(ionModal.style.visibility).toBe('');
+      expect(ionModal.style.opacity).toBe('');
+      expect(ionModal.style.pointerEvents).toBe('');
+
+      // 2. cancelar() with abonoRegistrado() and dismiss rejecting -> restores visibility & animated
+      mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Dismiss failed in cancelar'));
+
+      await component.cancelar();
+
+      expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+      expect(ionModal.animated).toBe(true);
+      expect(ionModal.style.visibility).toBe('');
+      expect(ionModal.style.opacity).toBe('');
+      expect(ionModal.style.pointerEvents).toBe('');
+
+      // 3. cancelar() with dismiss succeeding -> stays hidden
+      mockModalCtrl.dismiss.mockResolvedValueOnce(true);
+
+      await component.cancelar();
+
+      expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+      expect(ionModal.animated).toBe(false);
+      expect(ionModal.style.visibility).toBe('hidden');
+      expect(ionModal.style.opacity).toBe('0');
+      expect(ionModal.style.pointerEvents).toBe('none');
+    } finally {
+      ionModal.remove();
+    }
+  });
+
   it('B4.5 C1: keeps Revisar abono without amount and disabled in FACTURA_INDIVIDUAL when no invoice is selected', () => {
     crearModal([f1, f2], 'FACTURA_INDIVIDUAL');
 
@@ -596,6 +649,37 @@ describe('AbonoModalComponent', () => {
     ionModal.appendChild(host);
     return ionModal;
   }
+
+  it('R3: restores parent ion-modal when the summary saved but its onDidDismiss rejects, and cancelar() retries closing', async () => {
+    const ionModal = envolverEnIonModal();
+    component.monto.set(35000);
+    fixture.detectChanges();
+
+    let rechazarDismiss: (motivo: Error) => void = () => undefined;
+    mockResumenModal.onDidDismiss.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rechazarDismiss = reject;
+      }),
+    );
+
+    const abrirPromesa = component.abrirResumen();
+    await Promise.resolve();
+    mockModalCtrl.create.mock.calls[0][0].componentProps.alGuardar();
+    expect(ionModal.style.visibility).toBe('hidden');
+
+    rechazarDismiss(new Error('onDidDismiss failed'));
+    await abrirPromesa;
+
+    expect(ionModal.animated).toBe(true);
+    expect(ionModal.style.visibility).toBe('');
+    expect(ionModal.style.opacity).toBe('');
+    expect(ionModal.style.pointerEvents).toBe('');
+    expect(document.querySelector('[data-testid="tarjeta-aviso"]')).toBeNull();
+
+    mockModalCtrl.dismiss.mockResolvedValueOnce(true);
+    await component.cancelar();
+    expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+  });
 
   it('B4B.4: hides parent ion-modal immediately when summary saves and dismisses without animation with ROL_GUARDADO', async () => {
     const ionModal = envolverEnIonModal();

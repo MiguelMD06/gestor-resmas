@@ -386,4 +386,73 @@ describe('ResumenAbonoModalComponent', () => {
     await component.aceptar();
     expect(mockRegistrarAbono.registrar).toHaveBeenCalledTimes(1);
   });
+
+  it('R4: shows Abono registrado note and Cerrar button when dismiss rejects after saving, guards Cerrar double-tap, and retries dismiss without re-registering', async () => {
+    expect(fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'))).toBeNull();
+    expect(fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-abono"]'))).toBeNull();
+
+    mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('Dismiss failed'));
+    await component.aceptar();
+    fixture.detectChanges();
+
+    const nota = fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'));
+    expect(nota).not.toBeNull();
+    expect(nota.nativeElement.textContent.trim()).toBe('Abono registrado');
+
+    const btnCerrar = fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-abono"]'))
+      .nativeElement as HTMLButtonElement;
+    expect(Boolean(btnCerrar.disabled)).toBe(false);
+    expect(btnCerrar.textContent?.trim()).toBe('Cerrar');
+
+    const btnAceptar = fixture.debugElement.query(By.css('[data-testid="btn-aceptar-abono"]'))
+      .nativeElement as HTMLButtonElement;
+    const btnVolver = fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]'))
+      .nativeElement as HTMLButtonElement;
+    expect(Boolean(btnAceptar.disabled)).toBe(true);
+    expect(Boolean(btnVolver.disabled)).toBe(true);
+
+    let rechazarSegundo!: (err: Error) => void;
+    mockModalCtrl.dismiss.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        rechazarSegundo = reject;
+      }),
+    );
+
+    const p1 = component.cerrarTrasGuardar();
+    const p2 = component.cerrarTrasGuardar();
+    fixture.detectChanges();
+
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
+    expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+    expect(Boolean(btnCerrar.disabled)).toBe(true);
+    expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
+    expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
+
+    rechazarSegundo(new Error('Second dismiss failed'));
+    await Promise.all([p1, p2]);
+    fixture.detectChanges();
+
+    expect(Boolean(btnCerrar.disabled)).toBe(false);
+    expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
+    expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
+
+    mockModalCtrl.dismiss.mockResolvedValueOnce(true);
+    await component.cerrarTrasGuardar();
+    expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(3);
+    expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
+    expect(mockRegistrarAbono.registrar).toHaveBeenCalledTimes(1);
+  });
+
+  it('R8: throws injection error when mounted without CLOCK provider', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ResumenAbonoModalComponent],
+      providers: [
+        { provide: RegistrarAbono, useValue: mockRegistrarAbono },
+        { provide: ModalController, useValue: mockModalCtrl },
+      ],
+    }).compileComponents();
+
+    expect(() => TestBed.createComponent(ResumenAbonoModalComponent)).toThrow(/CLOCK/);
+  });
 });

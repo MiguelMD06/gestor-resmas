@@ -4,6 +4,7 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
+  IonNote,
   IonProgressBar,
   IonSpinner,
   IonTitle,
@@ -20,7 +21,7 @@ import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { mensajeDeError } from '../../shared/ui/mensajes-error';
 import { RegistrarAbono, type SolicitudRegistrarAbono } from '../application/registrar-abono';
 
-import { etiquetaMedioPago, formatearFechaHoraLegible, formatearFechaHoraRelativa } from './abono-ui.helpers';
+import { etiquetaMedioPago, formatearFechaHoraRelativa } from './abono-ui.helpers';
 
 export interface LineaResumenAbono {
   readonly idVenta: number;
@@ -102,6 +103,22 @@ export interface LineaResumenAbono {
         }
 
         <div class="resumen-acciones">
+          @if (guardado()) {
+            <ion-note color="success" class="ion-text-center" data-testid="mensaje-abono-registrado">
+              Abono registrado
+            </ion-note>
+            <ion-button
+              expand="block"
+              color="primary"
+              [disabled]="cerrando()"
+              [attr.aria-disabled]="cerrando() ? 'true' : null"
+              [attr.aria-busy]="cerrando() ? 'true' : null"
+              (click)="cerrarTrasGuardar()"
+              data-testid="btn-cerrar-resumen-abono"
+            >
+              Cerrar
+            </ion-button>
+          }
           <ion-button
             expand="block"
             color="primary"
@@ -285,7 +302,7 @@ export interface LineaResumenAbono {
       margin-inline-end: 8px;
     }
   `,
-  imports: [IonHeader, IonToolbar, IonTitle, IonProgressBar, IonContent, IonIcon, IonButton, IonSpinner],
+  imports: [IonHeader, IonToolbar, IonTitle, IonProgressBar, IonContent, IonIcon, IonNote, IonButton, IonSpinner],
 })
 export class ResumenAbonoModalComponent {
   private readonly registrarAbono = inject(RegistrarAbono);
@@ -322,13 +339,14 @@ export class ResumenAbonoModalComponent {
   readonly guardado = signal(false);
   readonly errorGuardar = signal<string | null>(null);
   readonly volviendo = signal(false);
+  readonly cerrando = signal(false);
 
-  private readonly clock = inject(CLOCK, { optional: true });
+  private readonly clock = inject(CLOCK);
   readonly formatearPesos = formatearPesos;
   readonly etiquetaMedioPago = etiquetaMedioPago;
 
   formatearFecha(fecha: FechaHora): string {
-    return this.clock ? formatearFechaHoraRelativa(fecha, this.clock.ahora()) : formatearFechaHoraLegible(fecha);
+    return formatearFechaHoraRelativa(fecha, this.clock.ahora());
   }
 
   readonly recuperaCapital = computed<Pesos>(() =>
@@ -367,6 +385,20 @@ export class ResumenAbonoModalComponent {
       // Ignore dismiss errors so buttons remain usable
     } finally {
       this.volviendo.set(false);
+    }
+  }
+
+  async cerrarTrasGuardar(): Promise<void> {
+    if (!this.guardado() || this.cerrando()) {
+      return;
+    }
+    this.cerrando.set(true);
+    try {
+      await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+    } catch {
+      // Leave Cerrar enabled so the user can retry closing
+    } finally {
+      this.cerrando.set(false);
     }
   }
 

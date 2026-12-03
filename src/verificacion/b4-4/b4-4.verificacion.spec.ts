@@ -54,6 +54,7 @@ describe('Verificacion B4.4 - ResumenAbonoModalComponent (C1-C3)', () => {
     await TestBed.configureTestingModule({
       imports: [ResumenAbonoModalComponent],
       providers: [
+        { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
         { provide: RegistrarAbono, useValue: mockRegistrarAbono },
         { provide: ModalController, useValue: mockModalCtrl },
       ],

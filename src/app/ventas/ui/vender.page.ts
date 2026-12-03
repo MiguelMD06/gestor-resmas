@@ -440,6 +440,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
         color="primary"
         [disabled]="!puedeConfirmar()"
         [attr.aria-disabled]="!puedeConfirmar() ? 'true' : null"
+        [attr.aria-busy]="abriendoResumen() || guardando() ? 'true' : null"
         (click)="abrirResumen()"
         data-testid="btn-confirmar-venta"
       >
@@ -1146,13 +1147,22 @@ export class VenderPage {
         } else if (recargaPendiente) {
           await recargaPendiente;
         }
-        if (this.errorCarga() === null) {
-          await mostrarAviso({ tipo: 'exito', mensaje: 'Venta registrada' });
-        }
+        await mostrarAviso({ tipo: 'exito', mensaje: 'Venta registrada' });
       } else if (role === ROL_ERROR) {
         await this.cargarDatos();
       }
     } catch (error: unknown) {
+      if (ventaGuardada) {
+        if (recargaPendiente) {
+          try {
+            await recargaPendiente;
+          } catch {
+            // Reload failure already sets errorCarga on the view
+          }
+        }
+        await mostrarAviso({ tipo: 'exito', mensaje: 'Venta registrada' });
+        return;
+      }
       await this.mostrarToastError(error);
     } finally {
       this.guardando.set(false);

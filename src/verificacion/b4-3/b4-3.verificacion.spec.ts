@@ -519,6 +519,7 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
     await TestBed.configureTestingModule({
       imports: [ResumenAbonoModalComponent],
       providers: [
+        { provide: CLOCK, useValue: { ahora: () => fechaHora('2026-11-20 12:00:00') } },
         { provide: RegistrarAbono, useValue: mockRegistrar },
         { provide: ModalController, useValue: mockModalCtrl },
       ],

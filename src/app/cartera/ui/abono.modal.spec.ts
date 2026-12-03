@@ -662,7 +662,7 @@ describe('AbonoModalComponent', () => {
     return ionModal;
   }
 
-  it('R3: restores parent ion-modal when the summary saved but its onDidDismiss rejects, shows Abono registrado and Cerrar with locked controls, and cancelar() retries closing', async () => {
+  it('R3: restores parent ion-modal when the summary saved but its onDidDismiss rejects, shows Abono registrado and Cerrar, keeps Revisar disabled, and cancelar() retries closing', async () => {
     const ionModal = envolverEnIonModal();
     component.monto.set(35000);
     fixture.detectChanges();

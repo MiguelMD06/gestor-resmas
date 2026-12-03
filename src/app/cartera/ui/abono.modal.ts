@@ -78,12 +78,13 @@ interface PreviewAplicacion {
           <ion-button
             color="secondary"
             class="abono-cancelar"
-            [disabled]="guardando() || abriendoResumen()"
-            [attr.aria-disabled]="guardando() || abriendoResumen() ? 'true' : null"
+            [disabled]="guardando() || abriendoResumen() || cerrando()"
+            [attr.aria-disabled]="guardando() || abriendoResumen() || cerrando() ? 'true' : null"
+            [attr.aria-busy]="cerrando() ? 'true' : null"
             (click)="cancelar()"
             data-testid="btn-cancelar-abono"
           >
-            Cancelar
+            {{ abonoRegistrado() ? 'Cerrar' : 'Cancelar' }}
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -95,8 +96,8 @@ interface PreviewAplicacion {
         <ion-segment
           aria-label="Cómo se aplica el abono"
           [value]="modo()"
-          [disabled]="guardando()"
-          [attr.aria-disabled]="guardando() ? 'true' : null"
+          [disabled]="formularioBloqueado()"
+          [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
           (ionChange)="onModoChange($event)"
           data-testid="segment-modo"
         >
@@ -113,7 +114,11 @@ interface PreviewAplicacion {
 
         <!-- Selección de factura (solo en "A una factura") -->
         @if (modo() === 'FACTURA_INDIVIDUAL') {
-          <fieldset class="grupo-facturas" [disabled]="guardando()">
+          <fieldset
+            class="grupo-facturas"
+            [disabled]="formularioBloqueado()"
+            [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
+          >
             <legend class="grupo-etiqueta">Factura</legend>
             @for (f of facturasOrdenadas(); track f.idVenta) {
               <label
@@ -126,7 +131,8 @@ interface PreviewAplicacion {
                   name="factura"
                   [value]="f.idVenta"
                   [checked]="idVentaSeleccionada() === f.idVenta"
-                  [disabled]="guardando()"
+                  [disabled]="formularioBloqueado()"
+                  [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
                   (change)="seleccionarFactura(f.idVenta)"
                 />
                 <span class="opcion-factura-info">
@@ -152,8 +158,8 @@ interface PreviewAplicacion {
               [value]="formatearPesos(deudaTotalCliente())"
               [readonly]="true"
               aria-readonly="true"
-              [disabled]="guardando()"
-              [attr.aria-disabled]="guardando() ? 'true' : null"
+              [disabled]="formularioBloqueado()"
+              [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
               class="campo-fijo"
               data-testid="input-monto-pagar-todo"
             ></ion-input>
@@ -164,7 +170,7 @@ interface PreviewAplicacion {
             <app-campo-pesos
               label="Monto del abono"
               [(valor)]="monto"
-              [disabled]="guardando() || (modo() === 'FACTURA_INDIVIDUAL' && facturaSeleccionada() === null)"
+              [disabled]="formularioBloqueado() || (modo() === 'FACTURA_INDIVIDUAL' && facturaSeleccionada() === null)"
               [error]="errorMonto()"
               errorTestId="error-monto"
               class="app-campo-contorno"
@@ -183,8 +189,8 @@ interface PreviewAplicacion {
           <ion-segment
             aria-labelledby="lbl-medio"
             [value]="medio()"
-            [disabled]="guardando()"
-            [attr.aria-disabled]="guardando() ? 'true' : null"
+            [disabled]="formularioBloqueado()"
+            [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
             (ionChange)="onMedioChange($event)"
             data-testid="segment-medio"
           >
@@ -205,7 +211,11 @@ interface PreviewAplicacion {
 
         <!-- Fecha del abono -->
         <div>
-          <div class="campo-selector" [class.campo-error]="errorFecha() !== null" [class.campo-inactivo]="guardando()">
+          <div
+            class="campo-selector"
+            [class.campo-error]="errorFecha() !== null"
+            [class.campo-inactivo]="formularioBloqueado()"
+          >
             <span id="lbl-fecha-abono" class="campo-selector-etiqueta campo-selector-etiqueta-modal"
               >Fecha del abono</span
             >
@@ -213,8 +223,8 @@ interface PreviewAplicacion {
               type="button"
               class="campo-selector-boton"
               aria-labelledby="lbl-fecha-abono"
-              [disabled]="guardando()"
-              [attr.aria-disabled]="guardando() ? 'true' : null"
+              [disabled]="formularioBloqueado()"
+              [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
               [attr.aria-invalid]="errorFecha() ? 'true' : null"
               (click)="abrirSelectorFecha()"
               data-testid="btn-fecha-abono"
@@ -263,6 +273,11 @@ interface PreviewAplicacion {
     </ion-content>
 
     <ion-footer class="abono-footer ion-no-border">
+      @if (abonoRegistrado()) {
+        <ion-note color="success" class="ion-text-center" role="status" data-testid="mensaje-abono-registrado">
+          Abono registrado
+        </ion-note>
+      }
       <ion-button
         expand="block"
         color="primary"
@@ -441,6 +456,9 @@ interface PreviewAplicacion {
     .abono-footer {
       background: var(--app-tarjeta);
       padding: 8px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
   `,
   imports: [
@@ -500,6 +518,8 @@ export class AbonoModalComponent implements OnInit {
   readonly guardando = signal(false);
   readonly abriendoResumen = signal(false);
   readonly abonoRegistrado = signal(false);
+  readonly cerrando = signal(false);
+  readonly formularioBloqueado = computed(() => this.guardando() || this.abonoRegistrado());
 
   readonly formatearPesos = formatearPesos;
   readonly formatearFechaCorta = formatearFechaCorta;
@@ -677,11 +697,15 @@ export class AbonoModalComponent implements OnInit {
       (HTMLElement & { canDismiss?: (data?: unknown, role?: string) => Promise<boolean> }) | null;
     if (hostModal) {
       hostModal.canDismiss = async (_data?: unknown, role?: string) =>
-        role === ROL_GUARDADO || (!this.guardando() && !this.abriendoResumen() && role === ROL_CANCELAR);
+        role === ROL_GUARDADO ||
+        (!this.guardando() && !this.abriendoResumen() && !this.abonoRegistrado() && role === ROL_CANCELAR);
     }
   }
 
   onModoChange(event: CustomEvent): void {
+    if (this.formularioBloqueado()) {
+      return;
+    }
     const val = event.detail?.value as ModoAbono | undefined;
     if (val === 'CASCADA_GLOBAL' || val === 'FACTURA_INDIVIDUAL' || val === 'LIQUIDACION_TOTAL') {
       this.modo.set(val);
@@ -695,13 +719,16 @@ export class AbonoModalComponent implements OnInit {
   }
 
   seleccionarFactura(idVenta: number): void {
-    if (this.guardando()) {
+    if (this.formularioBloqueado()) {
       return;
     }
     this.idVentaSeleccionada.set(idVenta);
   }
 
   onMedioChange(event: CustomEvent): void {
+    if (this.formularioBloqueado()) {
+      return;
+    }
     const val = event.detail?.value as MedioPago | undefined;
     if (val === 'EFECTIVO' || val === 'TRANSFERENCIA') {
       this.medio.set(val);
@@ -709,7 +736,7 @@ export class AbonoModalComponent implements OnInit {
   }
 
   abrirSelectorFecha(): void {
-    if (this.guardando()) {
+    if (this.formularioBloqueado()) {
       return;
     }
     this.maxFecha.set(this.clock.ahora());
@@ -721,6 +748,9 @@ export class AbonoModalComponent implements OnInit {
   }
 
   onFechaSeleccionada(fechaTexto: string): void {
+    if (this.formularioBloqueado()) {
+      return;
+    }
     const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?/.exec(fechaTexto);
     if (!match) {
       return;
@@ -730,20 +760,32 @@ export class AbonoModalComponent implements OnInit {
   }
 
   async cancelar(): Promise<void> {
-    if (this.guardando() || this.abriendoResumen()) {
+    if (this.guardando() || this.abriendoResumen() || this.cerrando()) {
       return;
     }
-    if (this.abonoRegistrado()) {
-      this.ocultarModalParaCierre();
-      try {
-        await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
-      } catch {
-        // Payment already persisted; restore modal so the user can retry closing it
-        this.restaurarModalVisible();
+    this.cerrando.set(true);
+    try {
+      if (this.abonoRegistrado()) {
+        this.ocultarModalParaCierre();
+        try {
+          const cerrado = await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+          if (cerrado === false) {
+            this.restaurarModalVisible();
+          }
+        } catch {
+          // Payment already persisted; restore modal so the user can retry closing it
+          this.restaurarModalVisible();
+        }
+        return;
       }
-      return;
+      try {
+        await this.modalCtrl.dismiss(null, ROL_CANCELAR);
+      } catch {
+        // Nothing was saved; keep the modal open so the user can retry Cancelar
+      }
+    } finally {
+      this.cerrando.set(false);
     }
-    await this.modalCtrl.dismiss(null, ROL_CANCELAR);
   }
 
   async abrirResumen(): Promise<void> {
@@ -790,6 +832,7 @@ export class AbonoModalComponent implements OnInit {
           alGuardar: () => {
             abonoGuardado = true;
             this.abonoRegistrado.set(true);
+            this.selectorFechaAbierto.set(false);
             this.ocultarModalParaCierre();
           },
         },
@@ -804,7 +847,10 @@ export class AbonoModalComponent implements OnInit {
         this.abonoRegistrado.set(true);
         this.ocultarModalParaCierre();
         try {
-          await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+          const cerrado = await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+          if (cerrado === false) {
+            this.restaurarModalVisible();
+          }
         } catch {
           // Payment already persisted; restore modal so the user can retry closing it
           this.restaurarModalVisible();

@@ -459,8 +459,19 @@ describe('Verificacion B4B.5 — Correcciones revision PR #32 (C1-C10)', () => {
           mockModalCtrl.dismiss.mockRejectedValueOnce(new Error('dismiss failure in abrirResumen'));
 
           await localComponent.abrirResumen();
+          localFixture.detectChanges();
 
           expect(localComponent.abonoRegistrado()).toBe(true);
+          expect(
+            localFixture.debugElement
+              .query(By.css('[data-testid="mensaje-abono-registrado"]'))
+              .nativeElement.textContent.trim(),
+          ).toBe('Abono registrado');
+          expect(
+            localFixture.debugElement
+              .query(By.css('[data-testid="btn-cancelar-abono"]'))
+              .nativeElement.textContent.trim(),
+          ).toBe('Cerrar');
           expect(ionModal.animated).toBe(valorPrevio);
           expect(ionModal.style.visibility).toBe('');
           expect(ionModal.style.opacity).toBe('');
@@ -550,10 +561,11 @@ describe('Verificacion B4B.5 — Correcciones revision PR #32 (C1-C10)', () => {
 
     it('C4: flujo completo de fallback cuando dismiss rechaza tras registrar, doble toque en Cerrar, atributos aria y reintento sin re-registrar', async () => {
       // Antes de guardar no se ve Cerrar ni nota
+      expect(component.falloCierre()).toBe(false);
       expect(fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-abono"]'))).toBeNull();
       expect(fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'))).toBeNull();
 
-      // cerrarTrasGuardar antes de guardar no hace nada
+      // cerrarTrasGuardar antes de falloCierre no hace nada
       await component.cerrarTrasGuardar();
       expect(mockModalCtrl.dismiss).not.toHaveBeenCalled();
 
@@ -562,8 +574,10 @@ describe('Verificacion B4B.5 — Correcciones revision PR #32 (C1-C10)', () => {
       await component.aceptar();
       fixture.detectChanges();
 
+      expect(component.falloCierre()).toBe(true);
       const nota = fixture.debugElement.query(By.css('[data-testid="mensaje-abono-registrado"]'));
       expect(nota).not.toBeNull();
+      expect(nota.nativeElement.getAttribute('role')).toBe('status');
       expect(nota.nativeElement.textContent.trim()).toBe('Abono registrado');
 
       const btnAceptar = fixture.debugElement.query(By.css('[data-testid="btn-aceptar-abono"]')).nativeElement;

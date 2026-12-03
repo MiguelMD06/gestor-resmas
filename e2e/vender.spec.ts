@@ -184,8 +184,42 @@ test.describe('Vender flow: POS sales, touches, multilote, lot exhaustion and pe
     await expect(modalResumen).toBeVisible();
     await expect(modalResumen.locator('[data-testid="resumen-total"]')).toContainText('Total: $ 77.000');
     await expect(modalResumen.locator('[data-testid="resumen-pago"]')).toContainText('Contado · Transferencia');
+
+    await page.evaluate(() => {
+      const win = window as unknown as {
+        __notaOCerrarVentaAparecio?: boolean;
+        __obsVentaCierre?: MutationObserver;
+      };
+      win.__notaOCerrarVentaAparecio = false;
+      const comprobar = (): void => {
+        if (
+          document.querySelector('[data-testid="mensaje-venta-registrada"]') !== null ||
+          document.querySelector('[data-testid="btn-cerrar-resumen-venta"]') !== null
+        ) {
+          win.__notaOCerrarVentaAparecio = true;
+        }
+      };
+      comprobar();
+      const obs = new MutationObserver(comprobar);
+      obs.observe(document.body, { childList: true, subtree: true });
+      win.__obsVentaCierre = obs;
+    });
+
     await modalResumen.locator('[data-testid="btn-aceptar-venta"]').click();
     await expect(modalResumen).toHaveCount(0);
+
+    const notaOCerrarAparecio = await page.evaluate(() => {
+      const win = window as unknown as {
+        __notaOCerrarVentaAparecio?: boolean;
+        __obsVentaCierre?: MutationObserver;
+      };
+      win.__obsVentaCierre?.disconnect();
+      const res = Boolean(win.__notaOCerrarVentaAparecio);
+      delete win.__notaOCerrarVentaAparecio;
+      delete win.__obsVentaCierre;
+      return res;
+    });
+    expect(notaOCerrarAparecio).toBe(false);
 
     // A has 17 resmas, B has 8 resmas
     await expect(venderPage.locator('[data-testid="item-lote"]').nth(0)).toContainText('17 resmas');

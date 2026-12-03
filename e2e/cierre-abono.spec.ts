@@ -12,6 +12,7 @@ interface CuadroMuestreo {
 interface ResultadoMuestreo {
   cuadros: CuadroMuestreo[];
   tarjetaConModalAbierto: boolean;
+  notaOCerrarAbonoAparecio: boolean;
 }
 
 async function esperarModalEstable(modal: Locator): Promise<void> {
@@ -56,6 +57,7 @@ async function iniciarMuestreoCierre(page: Page): Promise<void> {
     const inicio = performance.now();
     const cuadros: CuadroMuestreo[] = [];
     let tarjetaConModalAbierto = false;
+    let notaOCerrarAbonoAparecio = false;
 
     const hayModalActivo = (): boolean =>
       document.querySelector('app-abono-modal, app-resumen-abono-modal') !== null ||
@@ -66,6 +68,19 @@ async function iniciarMuestreoCierre(page: Page): Promise<void> {
       const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
       if (hayModal && tarjeta) {
         tarjetaConModalAbierto = true;
+      }
+      const enResumen =
+        document.querySelector('app-resumen-abono-modal [data-testid="mensaje-abono-registrado"]') !== null ||
+        document.querySelector('app-resumen-abono-modal [data-testid="btn-cerrar-resumen-abono"]') !== null;
+      const notaOBotonVisibles = Array.from(
+        document.querySelectorAll('[data-testid="mensaje-abono-registrado"], [data-testid="btn-cerrar-resumen-abono"]'),
+      ).some((el) => {
+        const host = el.closest('ion-modal') ?? el;
+        const estilo = getComputedStyle(host);
+        return estilo.visibility !== 'hidden' && parseFloat(estilo.opacity) > 0;
+      });
+      if (enResumen || notaOBotonVisibles) {
+        notaOCerrarAbonoAparecio = true;
       }
     };
 
@@ -136,7 +151,7 @@ async function iniciarMuestreoCierre(page: Page): Promise<void> {
         window.clearInterval(intervalId);
         observer.disconnect();
         tomarCuadro();
-        return { cuadros, tarjetaConModalAbierto };
+        return { cuadros, tarjetaConModalAbierto, notaOCerrarAbonoAparecio };
       },
     };
   });
@@ -158,12 +173,13 @@ async function esperarYRecogerMuestreo(page: Page): Promise<ResultadoMuestreo> {
     };
     const res = win.__muestreoCierre?.terminar();
     delete win.__muestreoCierre;
-    return res ?? { cuadros: [], tarjetaConModalAbierto: false };
+    return res ?? { cuadros: [], tarjetaConModalAbierto: false, notaOCerrarAbonoAparecio: false };
   });
 }
 
 function verificarMuestreoUnSoloMovimiento(resultado: ResultadoMuestreo): void {
   expect(resultado.tarjetaConModalAbierto).toBe(false);
+  expect(resultado.notaOCerrarAbonoAparecio).toBe(false);
   expect(resultado.cuadros.length).toBeGreaterThan(0);
 
   const topsResumen = resultado.cuadros.map((c) => c.resumenTop).filter((top): top is number => top !== null);

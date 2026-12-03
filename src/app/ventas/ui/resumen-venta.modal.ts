@@ -95,10 +95,21 @@ export interface LineaResumenVenta {
         </dl>
 
         <div class="resumen-acciones">
-          @if (guardado()) {
-            <ion-note color="success" class="ion-text-center" data-testid="mensaje-venta-registrada">
+          @if (falloCierre()) {
+            <ion-note color="success" class="ion-text-center" role="status" data-testid="mensaje-venta-registrada">
               Venta registrada
             </ion-note>
+            <ion-button
+              expand="block"
+              color="primary"
+              [disabled]="cerrando()"
+              [attr.aria-disabled]="cerrando() ? 'true' : null"
+              [attr.aria-busy]="cerrando() ? 'true' : null"
+              (click)="cerrarTrasGuardar()"
+              data-testid="btn-cerrar-resumen-venta"
+            >
+              Cerrar
+            </ion-button>
           }
           <ion-button
             expand="block"
@@ -262,6 +273,8 @@ export class ResumenVentaModalComponent {
 
   readonly guardando = signal(false);
   readonly guardado = signal(false);
+  readonly falloCierre = signal(false);
+  readonly cerrando = signal(false);
   readonly formatearPesos = formatearPesos;
   readonly etiquetaPapel = etiquetaPapel;
 
@@ -293,6 +306,20 @@ export class ResumenVentaModalComponent {
       return;
     }
     await this.modalCtrl.dismiss(null, ROL_CANCELAR);
+  }
+
+  async cerrarTrasGuardar(): Promise<void> {
+    if (!this.falloCierre() || this.cerrando()) {
+      return;
+    }
+    this.cerrando.set(true);
+    try {
+      await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+    } catch {
+      // Leave Cerrar enabled so the user can retry closing
+    } finally {
+      this.cerrando.set(false);
+    }
   }
 
   async aceptar(): Promise<void> {
@@ -334,9 +361,12 @@ export class ResumenVentaModalComponent {
     }
 
     try {
-      await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+      const cerrado = await this.modalCtrl.dismiss({ guardado: true }, ROL_GUARDADO);
+      if (cerrado === false) {
+        this.falloCierre.set(true);
+      }
     } catch {
-      // Ignore dismiss errors
+      this.falloCierre.set(true);
     } finally {
       this.guardando.set(false);
       this.alCambiarGuardando?.(false);

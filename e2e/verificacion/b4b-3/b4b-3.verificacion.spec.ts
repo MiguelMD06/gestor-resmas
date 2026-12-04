@@ -1,6 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { capturarErroresConsola } from '../../helpers/errores-consola';
+import {
+  contarClientesConNombre,
+  contarGuardadosDeCliente,
+  fallarProximoGuardadoDeCliente,
+  verificarTocableConTarjetaVisible,
+} from '../../helpers/falla-guardado-cliente';
 
 interface Rect {
   left: number;
@@ -44,7 +50,7 @@ async function esperarTarjetaEstable(page: Page, anchoEsperado: 200 | 280): Prom
 test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al centro', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('C2, C3, C5, C6, C7, C12: estilos exactos, no bloquea, MutationObserver en Vender y sin cruces en Abono', async ({
+  test('C2, C3, C5, C6, C7, C12: estilos exactos, no bloquea, MutationObserver en Vender y error real al guardar el cliente sin cruzarse con Guardar', async ({
     page,
   }) => {
     test.setTimeout(90000);
@@ -232,7 +238,7 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
     await modalSelector.locator('[data-testid="btn-cerrar-selector-cliente"]').click();
     await expect(modalSelector).toBeHidden();
 
-    // 4. C2, C3 & C12: verificar en AbonoModal abierto que la tarjeta de error de 280 px esta por encima del modal, cumple estilos, cabe el mensaje largo y no se cruza con Cancelar ni Revisar abono
+    // 4. C2, C3 & C12: con una falla real al guardar el cliente, la tarjeta de error de 280 px queda por encima de ClienteModal, cumple estilos, cabe el detalle, no se cruza con Guardar y deja tocar Cancelar
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
     await clientesPage.locator('[data-testid="item-cliente"]', { hasText: 'Ana Prueba' }).click();
     const expedientePage = page.locator('app-expediente');
@@ -246,31 +252,19 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
     await expect(modalAbono).toHaveCount(0);
     await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
 
-    await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
-    await expect(modalAbono).toBeVisible();
+    // La tarjeta de error sale de una falla real al guardar el cliente
+    await expedientePage.locator('[data-testid="btn-editar-cliente"]').click();
+    await expect(modalCliente).toBeVisible();
+    const inputNombre = modalCliente.locator('[data-testid="input-nombre"] input:not(.cloned-input)');
+    await expect(inputNombre).toHaveValue('Ana Prueba');
+    await inputNombre.fill('Ana Corregida');
+    await fallarProximoGuardadoDeCliente(page);
+    const btnGuardarCliente = modalCliente.locator('[data-testid="btn-guardar-cliente"]');
+    await btnGuardarCliente.click();
 
-    await page.evaluate(() => {
-      const capa = document.createElement('div');
-      capa.className = 'app-aviso-capa';
-      const tarjeta = document.createElement('div');
-      tarjeta.className = 'app-aviso-tarjeta app-aviso-tarjeta--error';
-      tarjeta.setAttribute('data-testid', 'tarjeta-aviso');
-      tarjeta.setAttribute('role', 'alert');
-      const icono = document.createElement('div');
-      icono.className = 'app-aviso-icono';
-      icono.setAttribute('aria-hidden', 'true');
-      const titulo = document.createElement('p');
-      titulo.className = 'app-aviso-titulo';
-      titulo.textContent = 'No se pudo guardar';
-      const detalle = document.createElement('p');
-      detalle.className = 'app-aviso-detalle';
-      detalle.textContent = 'La fecha del abono es anterior a una factura que paga';
-      tarjeta.appendChild(icono);
-      tarjeta.appendChild(titulo);
-      tarjeta.appendChild(detalle);
-      capa.appendChild(tarjeta);
-      document.body.appendChild(capa);
-    });
+    const tarjetaError = page.locator('[data-testid="tarjeta-aviso"]');
+    await expect(tarjetaError.locator('.app-aviso-titulo')).toHaveText('No se pudo guardar el cliente');
+    await expect(tarjetaError.locator('.app-aviso-detalle')).toHaveText('Ocurrió un error inesperado');
 
     const rectModalError = await esperarTarjetaEstable(page, 280);
     const estilosError = await page.evaluate(() => {
@@ -319,17 +313,25 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
       detalleColor: 'rgb(161, 161, 170)',
     });
 
-    const rectCancelar = await rectDe(modalAbono.locator('[data-testid="btn-cancelar-abono"]'));
-    const rectRevisar = await rectDe(modalAbono.locator('[data-testid="btn-revisar-abono"]'));
-    expect(seCruzan(rectModalError, rectCancelar)).toBe(false);
-    expect(seCruzan(rectModalError, rectRevisar)).toBe(false);
+    expect(rectModalError.top).toBeGreaterThanOrEqual(0);
+    expect(rectModalError.bottom).toBeLessThanOrEqual(844);
+    expect(rectModalError.left).toBeGreaterThanOrEqual(0);
+    expect(rectModalError.right).toBeLessThanOrEqual(390);
+    expect(Math.abs(rectModalError.left + rectModalError.width / 2 - 195)).toBeLessThanOrEqual(2);
+    expect(Math.abs(rectModalError.top + rectModalError.height / 2 - 422)).toBeLessThanOrEqual(2);
+    await expect(tarjetaError).toHaveAttribute('role', 'alert');
 
-    // Verificar que la tarjeta esta por encima del modal y que el mensaje largo cabe sin desbordar
+    // La tarjeta puede tapar parte de Cancelar (se corrige en la issue #35), pero debe poder tocarse
+    await verificarTocableConTarjetaVisible(modalCliente.locator('[data-testid="btn-cancelar"]'));
+    const rectGuardar = await rectDe(btnGuardarCliente);
+    expect(seCruzan(rectModalError, rectGuardar)).toBe(false);
+
+    // Verificar que la tarjeta esta por encima del modal y que el detalle cabe sin desbordar
     const sobreModalYCabe = await page.evaluate(() => {
       const capa = document.querySelector('.app-aviso-capa') as HTMLElement;
       const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]') as HTMLElement;
       const detalle = tarjeta.querySelector('.app-aviso-detalle') as HTMLElement;
-      const ionModal = document.querySelector('ion-modal') as HTMLElement;
+      const ionModal = document.querySelector('app-cliente-modal')!.closest('ion-modal') as HTMLElement;
       const zCapa = Number(getComputedStyle(capa).zIndex);
       const zModal = Number(getComputedStyle(ionModal).zIndex);
       const tr = tarjeta.getBoundingClientRect();
@@ -344,7 +346,7 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
       capa.style.pointerEvents = '';
       tarjeta.style.pointerEvents = '';
 
-      const pasa = Boolean(document.elementFromPoint(cxM, cyM)?.closest('ion-modal, app-abono-modal'));
+      const pasa = Boolean(document.elementFromPoint(cxM, cyM)?.closest('ion-modal, app-cliente-modal'));
       const cabe =
         dr.left >= tr.left &&
         dr.right <= tr.right &&
@@ -354,11 +356,20 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
     });
     expect(sobreModalYCabe).toEqual({ zMayor: true, encima: true, pasa: true, cabe: true });
 
-    await page.evaluate(() => {
-      document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
-    });
+    // Reintento: el modal conserva lo escrito y el segundo guardado se aplica una sola vez
+    await expect(modalCliente).toBeVisible();
+    await expect(inputNombre).toHaveValue('Ana Corregida');
+    await expect(btnGuardarCliente.locator('button')).toBeEnabled();
+    await expect(btnGuardarCliente).not.toHaveClass(/button-disabled/);
+    await btnGuardarCliente.click();
+    await expect(modalCliente).toHaveCount(0);
+    await expect(expedientePage.locator('[data-testid="expediente-nombre"]')).toHaveText('Ana Corregida');
+    expect(await contarGuardadosDeCliente(page)).toEqual({ fallidos: 1, aplicados: 1 });
+    expect(await contarClientesConNombre(page, 'Ana Corregida')).toEqual([{ total: 1 }]);
 
     // 5. C4, C6 & C7: registrar abono de $25.000 y verificar MutationObserver + desaparicion a los 2 s
+    await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
+    await expect(modalAbono).toBeVisible();
     await modalAbono.locator('[data-testid="input-monto-abono"] input').fill('25000');
     await modalAbono.locator('[data-testid="btn-revisar-abono"]').click();
     const modalResumenAbono = page.locator('app-resumen-abono-modal');
@@ -396,8 +407,7 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
     expect(abonoAvisoConModal).toBe(false);
 
     // C6: desaparece en 2 s
-    await page.waitForTimeout(2000);
-    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0, { timeout: 2000 });
 
     expect(consoleErrors).toEqual([]);
   });

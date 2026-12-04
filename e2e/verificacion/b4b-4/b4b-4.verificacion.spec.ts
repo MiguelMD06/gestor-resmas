@@ -404,8 +404,7 @@ test.describe('Verificacion independiente B4B.4 — Cierre del abono', () => {
     const resLimite = await recogerObservadorCierre(page);
     verificarUnSoloMovimientoYDeuda(resLimite, '$ 54.999');
     await expect(tarjetaAviso).toContainText('Abono registrado');
-    await page.waitForTimeout(2000);
-    await expect(tarjetaAviso).toHaveCount(0);
+    await expect(tarjetaAviso).toHaveCount(0, { timeout: 2000 });
 
     // 3. C2 & C3: Abono "A una factura" seleccionando la SEGUNDA factura (.nth(1)) por su saldo exacto ($15.000) -> $39.999
     await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
@@ -423,8 +422,7 @@ test.describe('Verificacion independiente B4B.4 — Cierre del abono', () => {
     const resSegunda = await recogerObservadorCierre(page);
     verificarUnSoloMovimientoYDeuda(resSegunda, '$ 39.999');
     await expect(tarjetaAviso).toContainText('Abono registrado');
-    await page.waitForTimeout(2000);
-    await expect(tarjetaAviso).toHaveCount(0);
+    await expect(tarjetaAviso).toHaveCount(0, { timeout: 2000 });
 
     // 4. C2 & C3: Abono "A una factura" seleccionando la ÚLTIMA factura (.last()) por $4.999 -> $35.000
     await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
@@ -441,8 +439,7 @@ test.describe('Verificacion independiente B4B.4 — Cierre del abono', () => {
     const resUltima = await recogerObservadorCierre(page);
     verificarUnSoloMovimientoYDeuda(resUltima, '$ 35.000');
     await expect(tarjetaAviso).toContainText('Abono registrado');
-    await page.waitForTimeout(2000);
-    await expect(tarjetaAviso).toHaveCount(0);
+    await expect(tarjetaAviso).toHaveCount(0, { timeout: 2000 });
 
     // 5. C2 & C3: "Pagar todo" ($35.000) -> $0 y verificar total de 4 abonos registrados (sin duplicado)
     await expedientePage.locator('[data-testid="btn-pagar-todo"]').click();
@@ -455,8 +452,7 @@ test.describe('Verificacion independiente B4B.4 — Cierre del abono', () => {
     const resPagarTodo = await recogerObservadorCierre(page);
     verificarUnSoloMovimientoYDeuda(resPagarTodo, '$ 0');
     await expect(tarjetaAviso).toContainText('Abono registrado');
-    await page.waitForTimeout(2000);
-    await expect(tarjetaAviso).toHaveCount(0);
+    await expect(tarjetaAviso).toHaveCount(0, { timeout: 2000 });
 
     await expedientePage.locator('[data-testid="segment-abonos"]').click();
     await expect(expedientePage.locator('[data-testid="tarjeta-abono"]')).toHaveCount(4);

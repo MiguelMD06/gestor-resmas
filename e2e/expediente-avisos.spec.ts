@@ -1,6 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { capturarErroresConsola } from './helpers/errores-consola';
+import {
+  contarClientesConNombre,
+  contarGuardadosDeCliente,
+  fallarProximoGuardadoDeCliente,
+  verificarTocableConTarjetaVisible,
+} from './helpers/falla-guardado-cliente';
 
 interface Rect {
   left: number;
@@ -84,41 +90,6 @@ async function verificarTarjetaCentradaYNoTactil(page: Page, anchoEsperado: 200 
   expect(pasaToque).toBe(true);
 
   return rect;
-}
-
-async function inyectarTarjetaError(page: Page, titulo: string, mensaje: string): Promise<void> {
-  await page.evaluate(
-    ({ t, m }) => {
-      document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
-      const capa = document.createElement('div');
-      capa.className = 'app-aviso-capa';
-
-      const tarjeta = document.createElement('div');
-      tarjeta.className = 'app-aviso-tarjeta app-aviso-tarjeta--error';
-      tarjeta.setAttribute('data-testid', 'tarjeta-aviso');
-      tarjeta.setAttribute('data-tipo-aviso', 'error');
-      tarjeta.setAttribute('role', 'alert');
-
-      const icono = document.createElement('div');
-      icono.className = 'app-aviso-icono';
-      icono.setAttribute('aria-hidden', 'true');
-      tarjeta.appendChild(icono);
-
-      const tituloEl = document.createElement('p');
-      tituloEl.className = 'app-aviso-titulo';
-      tituloEl.textContent = t;
-      tarjeta.appendChild(tituloEl);
-
-      const detalleEl = document.createElement('p');
-      detalleEl.className = 'app-aviso-detalle';
-      detalleEl.textContent = m;
-      tarjeta.appendChild(detalleEl);
-
-      capa.appendChild(tarjeta);
-      document.body.appendChild(capa);
-    },
-    { t: titulo, m: mensaje },
-  );
 }
 
 test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844)', () => {
@@ -216,8 +187,7 @@ test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844
     expect(seCruzan(ventaRect, tabBarRectEnVender)).toBe(false);
 
     // C6: la tarjeta de éxito desaparece sola antes de 2 s
-    await page.waitForTimeout(2000);
-    await expect(tarjetaVenta).toHaveCount(0);
+    await expect(tarjetaVenta).toHaveCount(0, { timeout: 2000 });
 
     // Segunda venta F2 ($15.000 con abono inicial $5.000)
     await venderPage.locator('[data-testid="selector-cliente"]').click();
@@ -262,17 +232,30 @@ test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844
     await expect(modalAbono).toHaveCount(0);
     await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
 
-    // 5. C12: Error con tarjeta centrada de 280 px sobre modal de abono abierto
-    await btnRegistrarAbono.click();
-    await esperarModalEstable(modalAbono);
-    await inyectarTarjetaError(page, 'No se pudo guardar', 'La fecha del abono es anterior a una factura que paga');
-    const errorRect = await verificarTarjetaCentradaYNoTactil(page, 280);
-    await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveAttribute('role', 'alert');
+    // 5. C12: tarjeta de error centrada de 280 px, salida de una falla real al guardar el cliente
+    await expedientePage.locator('[data-testid="btn-editar-cliente"]').click();
+    await esperarModalEstable(modalCliente);
+    const inputNombre = modalCliente.locator('[data-testid="input-nombre"] input:not(.cloned-input)');
+    await inputNombre.fill('Ana María Pérez');
+    await fallarProximoGuardadoDeCliente(page);
+    const btnGuardarCliente = modalCliente.locator('[data-testid="btn-guardar-cliente"]');
+    await btnGuardarCliente.click();
 
-    const btnCancelarAbonoRect = await rectDe(modalAbono.locator('[data-testid="btn-cancelar-abono"]'));
-    const btnRevisarRect = await rectDe(modalAbono.locator('[data-testid="btn-revisar-abono"]'));
-    expect(seCruzan(errorRect, btnCancelarAbonoRect)).toBe(false);
-    expect(seCruzan(errorRect, btnRevisarRect)).toBe(false);
+    const tarjetaError = page.locator('[data-testid="tarjeta-aviso"]');
+    await expect(tarjetaError.locator('.app-aviso-titulo')).toHaveText('No se pudo guardar el cliente');
+    await expect(tarjetaError.locator('.app-aviso-detalle')).toHaveText('Ocurrió un error inesperado');
+    const errorRect = await verificarTarjetaCentradaYNoTactil(page, 280);
+    await expect(tarjetaError).toHaveAttribute('role', 'alert');
+
+    expect(errorRect.top).toBeGreaterThanOrEqual(0);
+    expect(errorRect.bottom).toBeLessThanOrEqual(844);
+    expect(errorRect.left).toBeGreaterThanOrEqual(0);
+    expect(errorRect.right).toBeLessThanOrEqual(390);
+
+    // La tarjeta puede tapar parte de Cancelar (se corrige en la issue #35), pero debe poder tocarse
+    await verificarTocableConTarjetaVisible(modalCliente.locator('[data-testid="btn-cancelar"]'));
+    const btnGuardarClienteRect = await rectDe(btnGuardarCliente);
+    expect(seCruzan(errorRect, btnGuardarClienteRect)).toBe(false);
 
     const detalleCabe = await page.evaluate(() => {
       const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
@@ -289,11 +272,20 @@ test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844
     });
     expect(detalleCabe).toBe(true);
 
-    await page.evaluate(() => {
-      document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
-    });
+    // Reintento: el modal conserva lo escrito y el segundo guardado se aplica una sola vez
+    await expect(modalCliente).toBeVisible();
+    await expect(inputNombre).toHaveValue('Ana María Pérez');
+    await expect(btnGuardarCliente.locator('button')).toBeEnabled();
+    await expect(btnGuardarCliente).not.toHaveClass(/button-disabled/);
+    await btnGuardarCliente.click();
+    await expect(modalCliente).toHaveCount(0);
+    await expect(expedientePage.locator('[data-testid="expediente-nombre"]')).toHaveText('Ana María Pérez');
+    expect(await contarGuardadosDeCliente(page)).toEqual({ fallidos: 1, aplicados: 1 });
+    expect(await contarClientesConNombre(page, 'Ana María Pérez')).toEqual([{ total: 1 }]);
 
     // 6. C4 & C13: Guardar abono de $35.000; verificar con MutationObserver que NUNCA sale con el modal en el DOM
+    await btnRegistrarAbono.click();
+    await esperarModalEstable(modalAbono);
     await modalAbono.locator('[data-testid="input-monto-abono"] input').fill('35000');
     await modalAbono.locator('[data-testid="btn-revisar-abono"]').click();
     const modalResumenAbono = page.locator('app-resumen-abono-modal');

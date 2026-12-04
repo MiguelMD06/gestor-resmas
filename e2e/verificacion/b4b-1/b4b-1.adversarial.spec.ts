@@ -1,5 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 
+import { esperarIndicadorQuieto } from '../../helpers/segmento';
+
 async function medirBoton(locator: Locator) {
   await expect(locator).toBeVisible();
   return locator.evaluate((el) => {
@@ -95,11 +97,13 @@ test.describe('Verificación B4B.1 — Casos límite y repetidos', () => {
 
     // Repetir cambio en Inventario: Carta -> Oficio -> Carta
     const invSeg = page.locator('app-inventario ion-segment');
-    await invSeg.locator('[data-testid="segment-oficio"]').click();
-    await page.waitForTimeout(450);
+    const botonOficio = invSeg.locator('[data-testid="segment-oficio"]');
+    await botonOficio.click();
+    await esperarIndicadorQuieto(botonOficio);
     await verificarSegmento(invSeg, 'inventario-oficio');
-    await invSeg.locator('[data-testid="segment-carta"]').click();
-    await page.waitForTimeout(450);
+    const botonCarta = invSeg.locator('[data-testid="segment-carta"]');
+    await botonCarta.click();
+    await esperarIndicadorQuieto(botonCarta);
     await verificarSegmento(invSeg, 'inventario-carta-vuelta');
 
     // Aporte y compra para tener stock
@@ -136,11 +140,13 @@ test.describe('Verificación B4B.1 — Casos límite y repetidos', () => {
     await expect(modalCliente).toHaveCount(0);
 
     const segClientes = clientesPage.locator('ion-segment');
-    await segClientes.locator('ion-segment-button').nth(1).click();
-    await page.waitForTimeout(450);
+    const botonConDeuda = segClientes.locator('ion-segment-button').nth(1);
+    await botonConDeuda.click();
+    await esperarIndicadorQuieto(botonConDeuda);
     await verificarSegmento(segClientes, 'clientes-con-deuda');
-    await segClientes.locator('ion-segment-button').nth(0).click();
-    await page.waitForTimeout(450);
+    const botonTodos = segClientes.locator('ion-segment-button').nth(0);
+    await botonTodos.click();
+    await esperarIndicadorQuieto(botonTodos);
     await verificarSegmento(segClientes, 'clientes-todos');
 
     // Vender a fiado por exactamente 15000 (probando opción del medio en segmento de 3)
@@ -156,8 +162,9 @@ test.describe('Verificación B4B.1 — Casos límite y repetidos', () => {
     await linea.locator('[data-testid="input-precio-unitario"] input').fill('15000');
 
     const segModalidad = venderPage.locator('ion-segment').nth(0);
-    await segModalidad.locator('[data-testid="segment-fiado"]').click();
-    await page.waitForTimeout(450);
+    const botonFiado = segModalidad.locator('[data-testid="segment-fiado"]');
+    await botonFiado.click();
+    await esperarIndicadorQuieto(botonFiado);
     await verificarSegmento(segModalidad, 'vender-fiado-medio');
 
     await venderPage.locator('[data-testid="btn-confirmar-venta"]').click();
@@ -185,8 +192,9 @@ test.describe('Verificación B4B.1 — Casos límite y repetidos', () => {
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
     await clientesPage.locator('[data-testid="item-cliente"]', { hasText: 'Ana Pérez' }).click();
     const expSeg = page.locator('app-expediente ion-segment');
-    await expSeg.locator('ion-segment-button').nth(1).click();
-    await page.waitForTimeout(450);
+    const botonAbonos = expSeg.locator('ion-segment-button').nth(1);
+    await botonAbonos.click();
+    await esperarIndicadorQuieto(botonAbonos);
     await verificarSegmento(expSeg, 'expediente-abonos');
 
     // Modal abono: probar valor límite exacto 15000 (válido) vs 15001 (excede deuda)
@@ -210,8 +218,9 @@ test.describe('Verificación B4B.1 — Casos límite y repetidos', () => {
 
     // Medio de pago 2da opción (Transferencia)
     const segMedioAbono = modalAbono.locator('[data-testid="segment-medio"]');
-    await segMedioAbono.locator('ion-segment-button').nth(1).click();
-    await page.waitForTimeout(450);
+    const botonTransferencia = segMedioAbono.locator('ion-segment-button').nth(1);
+    await botonTransferencia.click();
+    await esperarIndicadorQuieto(botonTransferencia);
     await verificarSegmento(segMedioAbono, 'abono-medio-transferencia');
 
     // Resumen de abono: verificar Aceptar guardando y Volver a editar disabled

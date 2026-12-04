@@ -321,8 +321,7 @@ test.describe('B4B.4 — Cierre del abono en un solo movimiento (390x844)', () =
     await expect(modalResumenAbono).toHaveCount(0);
     await expect(deudaTotal).toHaveText('$ 25.000');
     await expect(tarjetaAviso).toContainText('Abono registrado');
-    await page.waitForTimeout(2000);
-    await expect(tarjetaAviso).toHaveCount(0);
+    await expect(tarjetaAviso).toHaveCount(0, { timeout: 2000 });
 
     // 6. C2 & C3: Abono "A una factura" de $5.000 -> deuda pasa a $20.000
     await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
@@ -342,8 +341,7 @@ test.describe('B4B.4 — Cierre del abono en un solo movimiento (390x844)', () =
     await expect(modalResumenAbono).toHaveCount(0);
     await expect(deudaTotal).toHaveText('$ 20.000');
     await expect(tarjetaAviso).toContainText('Abono registrado');
-    await page.waitForTimeout(2000);
-    await expect(tarjetaAviso).toHaveCount(0);
+    await expect(tarjetaAviso).toHaveCount(0, { timeout: 2000 });
 
     // 7. C2 & C3: "Pagar todo" ($20.000) -> deuda pasa a $0
     await expedientePage.locator('[data-testid="btn-pagar-todo"]').click();
@@ -360,8 +358,7 @@ test.describe('B4B.4 — Cierre del abono en un solo movimiento (390x844)', () =
     await expect(modalResumenAbono).toHaveCount(0);
     await expect(deudaTotal).toHaveText('$ 0');
     await expect(tarjetaAviso).toContainText('Abono registrado');
-    await page.waitForTimeout(2000);
-    await expect(tarjetaAviso).toHaveCount(0);
+    await expect(tarjetaAviso).toHaveCount(0, { timeout: 2000 });
 
     expect(consoleErrors).toEqual([]);
   });

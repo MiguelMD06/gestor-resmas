@@ -1,6 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { capturarErroresConsola } from '../../helpers/errores-consola';
+import {
+  contarClientesConNombre,
+  contarGuardadosDeCliente,
+  fallarProximoGuardadoDeCliente,
+  verificarTocableConTarjetaVisible,
+} from '../../helpers/falla-guardado-cliente';
 
 interface Rect {
   left: number;
@@ -59,47 +65,55 @@ async function esperarModalEstable(modal: Locator): Promise<void> {
   );
 }
 
-async function inyectarToastErrorYVerificarSinCruce(
-  page: Page,
-  modal: Locator,
-  btnPrincipal: Locator,
-  btnCancelar: Locator,
-): Promise<void> {
+/**
+ * Makes the first save of the client fail, measures the error card the app shows
+ * over ClienteModal and leaves the modal open with the typed name.
+ */
+async function provocarErrorAlGuardarClienteYMedir(page: Page, modal: Locator, nombreNuevo: string): Promise<void> {
   await esperarModalEstable(modal);
-  await page.evaluate(() => {
-    document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
-    const capa = document.createElement('div');
-    capa.className = 'app-aviso-capa';
-    const tarjeta = document.createElement('div');
-    tarjeta.className = 'app-aviso-tarjeta app-aviso-tarjeta--error';
-    tarjeta.setAttribute('data-testid', 'tarjeta-aviso');
-    tarjeta.setAttribute('role', 'alert');
-    const titulo = document.createElement('p');
-    titulo.className = 'app-aviso-titulo';
-    titulo.textContent = 'No se pudo guardar';
-    const detalle = document.createElement('p');
-    detalle.className = 'app-aviso-detalle';
-    detalle.textContent = 'Error de verificación';
-    tarjeta.appendChild(titulo);
-    tarjeta.appendChild(detalle);
-    capa.appendChild(tarjeta);
-    document.body.appendChild(capa);
-  });
-  const toastRect = await rectContenedorAviso(page);
-  const principalRect = await rectDe(btnPrincipal);
-  const cancelarRect = await rectDe(btnCancelar);
+  const inputNombre = modal.locator('[data-testid="input-nombre"] input:not(.cloned-input)');
+  await inputNombre.fill(nombreNuevo);
+  await fallarProximoGuardadoDeCliente(page);
+  const btnGuardar = modal.locator('[data-testid="btn-guardar-cliente"]');
+  await btnGuardar.click();
 
-  expect(toastRect.top).toBeGreaterThanOrEqual(0);
-  expect(toastRect.bottom).toBeLessThanOrEqual(844);
-  expect(toastRect.left).toBeGreaterThanOrEqual(0);
-  expect(toastRect.right).toBeLessThanOrEqual(390);
-  expect(seCruzan(toastRect, principalRect)).toBe(false);
-  expect(seCruzan(toastRect, cancelarRect)).toBe(false);
+  const tarjeta = page.locator('[data-testid="tarjeta-aviso"]');
+  await expect(tarjeta.locator('.app-aviso-titulo')).toHaveText('No se pudo guardar el cliente');
+  await expect(tarjeta.locator('.app-aviso-detalle')).toHaveText('Ocurrió un error inesperado');
+  await expect(tarjeta).toHaveAttribute('role', 'alert');
+  // The entry animation scales the card: 280 px means it already finished
+  await expect.poll(async () => (await rectDe(tarjeta)).width).toBeCloseTo(280, 0);
 
-  await page.evaluate(() => {
-    document.querySelectorAll('.app-aviso-capa').forEach((el) => el.remove());
+  const tarjetaRect = await rectContenedorAviso(page);
+  expect(tarjetaRect.top).toBeGreaterThanOrEqual(0);
+  expect(tarjetaRect.bottom).toBeLessThanOrEqual(844);
+  expect(tarjetaRect.left).toBeGreaterThanOrEqual(0);
+  expect(tarjetaRect.right).toBeLessThanOrEqual(390);
+  expect(Math.abs(tarjetaRect.left + tarjetaRect.width / 2 - 195)).toBeLessThanOrEqual(2);
+  expect(Math.abs(tarjetaRect.top + tarjetaRect.height / 2 - 422)).toBeLessThanOrEqual(2);
+
+  // The card may cover part of Cancelar (to be fixed in issue #35), but it must stay tappable
+  await verificarTocableConTarjetaVisible(modal.locator('[data-testid="btn-cancelar"]'));
+  expect(seCruzan(tarjetaRect, await rectDe(btnGuardar))).toBe(false);
+
+  const detalleCabe = await tarjeta.evaluate((el) => {
+    const detalle = el.querySelector('.app-aviso-detalle')!;
+    const t = el.getBoundingClientRect();
+    const d = detalle.getBoundingClientRect();
+    return (
+      d.left >= t.left &&
+      d.right <= t.right &&
+      d.top >= t.top &&
+      d.bottom <= t.bottom &&
+      detalle.scrollWidth <= detalle.clientWidth
+    );
   });
-  await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
+  expect(detalleCabe).toBe(true);
+
+  await expect(modal).toBeVisible();
+  await expect(inputNombre).toHaveValue(nombreNuevo);
+  await expect(btnGuardar.locator('button')).toBeEnabled();
+  await expect(btnGuardar).not.toHaveClass(/button-disabled/);
 }
 
 async function seleccionarDiaRelativoEnHoja(
@@ -130,7 +144,7 @@ async function seleccionarDiaRelativoEnHoja(
 test.describe('Verificación independiente B4B.2', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('C4, C6, C8, C10, C11: valores límite ($1 -> $0), Hoy vs otra fecha, listas completas, repetición de avisos y modales reales', async ({
+  test('C4, C6, C8, C10, C11: valores límite ($1 -> $0), Hoy vs otra fecha, listas completas, repetición de avisos, modales reales y error real al guardar el cliente', async ({
     page,
   }) => {
     test.setTimeout(90000);
@@ -349,18 +363,19 @@ test.describe('Verificación independiente B4B.2', () => {
     await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="tarjeta-aviso"]')).toContainText('Abono registrado');
 
-    // C8 & C10: abrir Editar cliente enseguida descarta el aviso y el aviso de error en modo edición tampoco se cruza
+    // C8 & C10: abrir Editar cliente enseguida descarta el aviso; la tarjeta de error en modo edición sale de una
+    // falla real al guardar el cliente, no se cruza con Guardar y deja tocar Cancelar
     await expedientePage.locator('[data-testid="btn-editar-cliente"]').click();
     await expect(modalCliente).toBeVisible();
     await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
-    await inyectarToastErrorYVerificarSinCruce(
-      page,
-      modalCliente,
-      modalCliente.locator('[data-testid="btn-guardar-cliente"]'),
-      modalCliente.locator('[data-testid="btn-cancelar"]'),
-    );
-    await modalCliente.locator('[data-testid="btn-cancelar"]').click();
+    await provocarErrorAlGuardarClienteYMedir(page, modalCliente, 'Carlos Corregido');
+
+    // Reintento: el segundo guardado se aplica una sola vez y cierra el modal
+    await modalCliente.locator('[data-testid="btn-guardar-cliente"]').click();
     await expect(modalCliente).toHaveCount(0);
+    await expect(expedientePage.locator('[data-testid="expediente-nombre"]')).toHaveText('Carlos Corregido');
+    expect(await contarGuardadosDeCliente(page)).toEqual({ fallidos: 1, aplicados: 1 });
+    expect(await contarClientesConNombre(page, 'Carlos Corregido')).toEqual([{ total: 1 }]);
 
     // C6: listas de facturas y abonos del expediente siguen con fecha completa (también para abonos de hoy)
     const textoFacturas = await expedientePage.locator('[data-testid="tarjeta-factura"]').allInnerTexts();

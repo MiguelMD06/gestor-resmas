@@ -1,7 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { capturarErroresConsola } from './helpers/errores-consola';
+import { esperarIndicadorQuieto } from './helpers/segmento';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -58,14 +59,9 @@ async function medirBoton(locator: Locator): Promise<BotonMedido> {
   });
 }
 
-async function verificarSegmento(
-  page: Page,
-  segmentLocator: Locator,
-  nombre: string,
-  esperarAnimacion = false,
-): Promise<void> {
-  if (esperarAnimacion) {
-    await page.waitForTimeout(450);
+async function verificarSegmento(segmentLocator: Locator, nombre: string, botonTocado?: Locator): Promise<void> {
+  if (botonTocado) {
+    await esperarIndicadorQuieto(botonTocado);
   }
 
   await expect(segmentLocator).toBeVisible();
@@ -148,9 +144,10 @@ test.describe('Estilos compartidos (B4B.1 — #24 y #28)', () => {
     // Segmento 1: Inventario (Carta / Oficio) + C9 segunda opción
     const inventarioPage = page.locator('app-inventario');
     const segInventario = inventarioPage.locator('ion-segment');
-    await verificarSegmento(page, segInventario, 'Inventario (Carta)');
-    await segInventario.locator('ion-segment-button').nth(1).click();
-    await verificarSegmento(page, segInventario, 'Inventario (Oficio)', true);
+    await verificarSegmento(segInventario, 'Inventario (Carta)');
+    const botonOficio = segInventario.locator('ion-segment-button').nth(1);
+    await botonOficio.click();
+    await verificarSegmento(segInventario, 'Inventario (Oficio)', botonOficio);
 
     // Modal Aporte: C1 (Guardar vacío), C4 (Guardar habilitado y Cancelar clear), Segmento 2 (medio de pago)
     await inventarioPage.locator('[data-testid="fab-principal"]').click();
@@ -170,7 +167,7 @@ test.describe('Estilos compartidos (B4B.1 — #24 y #28)', () => {
     expect(cancelarHabilitado.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(cancelarHabilitado.effectiveOpacity).toBe(1);
 
-    await verificarSegmento(page, modalAporte.locator('ion-segment'), 'Aporte (medio de pago)');
+    await verificarSegmento(modalAporte.locator('ion-segment'), 'Aporte (medio de pago)');
 
     await modalAporte.locator('[data-testid="input-monto"] input').fill('200000');
     await expect(btnGuardarAporte).not.toHaveClass(/button-disabled/);
@@ -194,8 +191,8 @@ test.describe('Estilos compartidos (B4B.1 — #24 y #28)', () => {
     expect(compraVacia.color).toBe('rgb(138, 142, 150)');
     expect(compraVacia.effectiveOpacity).toBe(1);
 
-    await verificarSegmento(page, modalCompra.locator('ion-segment').nth(0), 'Compra (Carta/Oficio)');
-    await verificarSegmento(page, modalCompra.locator('ion-segment').nth(1), 'Compra (medio de pago)');
+    await verificarSegmento(modalCompra.locator('ion-segment').nth(0), 'Compra (Carta/Oficio)');
+    await verificarSegmento(modalCompra.locator('ion-segment').nth(1), 'Compra (medio de pago)');
 
     await modalCompra.locator('[data-testid="input-cajas"] input').fill('1');
     await modalCompra.locator('[data-testid="input-costo-caja"] input').fill('100000');
@@ -206,7 +203,7 @@ test.describe('Estilos compartidos (B4B.1 — #24 y #28)', () => {
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
     await expect(page).toHaveURL(/\/clientes$/);
     const clientesPage = page.locator('app-clientes');
-    await verificarSegmento(page, clientesPage.locator('ion-segment'), 'Clientes (filtro)');
+    await verificarSegmento(clientesPage.locator('ion-segment'), 'Clientes (filtro)');
 
     await clientesPage.locator('[data-testid="fab-nuevo-cliente"]').click();
     const modalCliente = page.locator('app-cliente-modal');
@@ -221,8 +218,8 @@ test.describe('Estilos compartidos (B4B.1 — #24 y #28)', () => {
     const venderPage = page.locator('app-vender');
 
     const segModalidad = venderPage.locator('ion-segment').nth(0);
-    await verificarSegmento(page, segModalidad, 'Vender (modalidad Contado)');
-    await verificarSegmento(page, venderPage.locator('ion-segment').nth(1), 'Vender (medio de pago)');
+    await verificarSegmento(segModalidad, 'Vender (modalidad Contado)');
+    await verificarSegmento(venderPage.locator('ion-segment').nth(1), 'Vender (medio de pago)');
 
     await venderPage.locator('[data-testid="selector-cliente"]').click();
     const modalSelector = page.locator('[data-testid="modal-selector-cliente"]');
@@ -236,8 +233,9 @@ test.describe('Estilos compartidos (B4B.1 — #24 y #28)', () => {
     await linea.locator('[data-testid="input-precio-unitario"] input').fill('15000');
 
     // C9: tocar última opción de segmento de 3 opciones (Abono inicial)
-    await venderPage.locator('[data-testid="segment-abono-inicial"]').click();
-    await verificarSegmento(page, segModalidad, 'Vender (modalidad Abono inicial)', true);
+    const botonAbonoInicial = venderPage.locator('[data-testid="segment-abono-inicial"]');
+    await botonAbonoInicial.click();
+    await verificarSegmento(segModalidad, 'Vender (modalidad Abono inicial)', botonAbonoInicial);
 
     await venderPage.locator('[data-testid="segment-fiado"]').click();
     await venderPage.locator('[data-testid="btn-confirmar-venta"]').click();
@@ -292,15 +290,15 @@ test.describe('Estilos compartidos (B4B.1 — #24 y #28)', () => {
     await expect(page).toHaveURL(/\/clientes\/\d+$/);
 
     const expedientePage = page.locator('app-expediente');
-    await verificarSegmento(page, expedientePage.locator('ion-segment'), 'Expediente (Facturas/Abonos)');
+    await verificarSegmento(expedientePage.locator('ion-segment'), 'Expediente (Facturas/Abonos)');
 
     // Modal Abono: C1 (monto > deuda), Segmento 9 (modo) y Segmento 10 (medio de pago)
     await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
     const modalAbono = page.locator('app-abono-modal');
     await expect(modalAbono).toBeVisible();
 
-    await verificarSegmento(page, modalAbono.locator('[data-testid="segment-modo"]'), 'Abono (modo)');
-    await verificarSegmento(page, modalAbono.locator('[data-testid="segment-medio"]'), 'Abono (medio de pago)');
+    await verificarSegmento(modalAbono.locator('[data-testid="segment-modo"]'), 'Abono (modo)');
+    await verificarSegmento(modalAbono.locator('[data-testid="segment-medio"]'), 'Abono (medio de pago)');
 
     await modalAbono.locator('[data-testid="input-monto-abono"] input').fill('20000');
     const revisarExcedido = await medirBoton(modalAbono.locator('[data-testid="btn-revisar-abono"]'));

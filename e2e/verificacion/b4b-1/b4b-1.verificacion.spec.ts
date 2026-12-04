@@ -1,5 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 
+import { esperarIndicadorQuieto } from '../../helpers/segmento';
+
 interface MedicionBoton {
   etiqueta: string;
   hostOpacity: number;
@@ -196,7 +198,12 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
 
     await modalAporte.locator('[data-testid="input-monto"] input').fill('200000');
     await expect(modalAporte.locator('[data-testid="btn-guardar-aporte"]')).not.toHaveAttribute('disabled', '');
-    await page.waitForTimeout(50);
+    await expect
+      .poll(async () => {
+        const m = await medirBoton(modalAporte.locator('[data-testid="btn-guardar-aporte"]'), 'aporte-habil');
+        return { backgroundColor: m.backgroundColor, opacidadEfectiva: m.opacidadEfectiva };
+      })
+      .toEqual({ backgroundColor: 'rgb(203, 255, 61)', opacidadEfectiva: 1 });
     const mAporteHabil = await medirBoton(modalAporte.locator('[data-testid="btn-guardar-aporte"]'), 'aporte-habil');
 
     await modalAporte.locator('[data-testid="btn-guardar-aporte"]').click();
@@ -259,7 +266,24 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
       const volver = root.querySelector('[data-testid="btn-volver-editar"]') as HTMLElement & { disabled: boolean };
       volver.disabled = true;
     });
-    await page.waitForTimeout(100);
+    await expect
+      .poll(async () => {
+        const m = await medirBoton(btnAceptar, 'venta-aceptar-guardando');
+        return { backgroundColor: m.backgroundColor, opacidadEfectiva: m.opacidadEfectiva };
+      })
+      .toEqual({ backgroundColor: mAceptarHabil.backgroundColor, opacidadEfectiva: expect.closeTo(0.6, 2) });
+    await expect
+      .poll(async () => {
+        const m = await medirBoton(btnVolver, 'venta-volver-deshab');
+        const { borderColor, color, backgroundColor, opacidadEfectiva } = m;
+        return { borderColor, color, backgroundColor, opacidadEfectiva };
+      })
+      .toEqual({
+        borderColor: 'rgb(58, 61, 68)',
+        color: 'rgb(107, 111, 120)',
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        opacidadEfectiva: 1,
+      });
 
     const mAceptarGuardando = await medirBoton(btnAceptar, 'venta-aceptar-guardando');
     const mVolverDeshab = await medirBoton(btnVolver, 'venta-volver-deshab');
@@ -353,8 +377,9 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     // 1. Inventario: Carta / Oficio + cambio a segunda opción (Oficio)
     const invSeg = page.locator('app-inventario ion-segment');
     mediciones.push(await medirSegmento(invSeg, 'inventario-inicial'));
-    await invSeg.locator('[data-testid="segment-oficio"]').click();
-    await page.waitForTimeout(450);
+    const botonOficio = invSeg.locator('[data-testid="segment-oficio"]');
+    await botonOficio.click();
+    await esperarIndicadorQuieto(botonOficio);
     mediciones.push(await medirSegmento(invSeg, 'inventario-segunda-opcion'));
 
     // 2. Aporte: medio de pago
@@ -407,8 +432,9 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     mediciones.push(await medirSegmento(segMedioVender, 'vender-medio'));
 
     // Tocar la última opción de Vender (Abono inicial)
-    await segModalidad.locator('[data-testid="segment-abono-inicial"]').click();
-    await page.waitForTimeout(450);
+    const botonAbonoInicial = segModalidad.locator('[data-testid="segment-abono-inicial"]');
+    await botonAbonoInicial.click();
+    await esperarIndicadorQuieto(botonAbonoInicial);
     mediciones.push(await medirSegmento(segModalidad, 'vender-modalidad-ultima-opcion'));
 
     // Registrar venta fiado para abrir expediente y abono
@@ -437,8 +463,9 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     mediciones.push(await medirSegmento(segModoAbono, 'abono-modo'));
     mediciones.push(await medirSegmento(segMedioAbono, 'abono-medio'));
 
-    await segModoAbono.locator('[data-testid="modo-pagar-todo"]').click();
-    await page.waitForTimeout(450);
+    const botonPagarTodo = segModoAbono.locator('[data-testid="modo-pagar-todo"]');
+    await botonPagarTodo.click();
+    await esperarIndicadorQuieto(botonPagarTodo);
     mediciones.push(await medirSegmento(segModoAbono, 'abono-modo-ultima-opcion'));
 
     console.log('SEGMENTOS_MEDICION:', JSON.stringify(mediciones, null, 2));

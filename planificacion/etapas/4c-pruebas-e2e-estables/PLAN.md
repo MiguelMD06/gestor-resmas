@@ -29,6 +29,7 @@
 | ID | Bloque | Rutas | Implementador · verificador | Ola |
 |----|--------|-------|-----------------------------|-----|
 | B4C.1 | Esperas estables y tarjeta de error real (#33) | los 7 archivos de "Qué hay hoy", `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts` (D6) y `e2e/helpers/**` | ciclo (D4) | 1 |
+| B4C.2 | Correcciones de la revisión del PR #36 (ver "Revisión del PR #36") | `e2e/verificacion/b4c-1/b4c-1.verificacion.spec.ts` y `e2e/helpers/falla-guardado-cliente.ts` | ciclo, par de respaldo (sin presupuesto de Gemini) | 2 |
 
 ## Verificación
 
@@ -69,6 +70,18 @@ El PR cierra la #33 (`Closes #33`).
 - **Detalles aceptados (no bloquean):** (1) las mediciones de la tarjeta de error deben terminar en los 3 s que dura; hoy tardan mucho menos y el CI reintenta dos veces. (2) El detalle medido es "Ocurrió un error inesperado", más corto que el texto de la tarjeta armada a mano, así que "el detalle cabe" ya no prueba un texto de varias líneas.
 - **Issues abiertas en la etapa:** #34 (D5) y #35 (D6).
 
+## Revisión del PR #36
+
+- **Coordinador:** diff de `e2e/` leído completo (`99fe582`), sin bloqueantes.
+- **Revisor de otro modelo, ronda 1** (encargo acotado sobre `99fe582`, sin correr pruebas porque el CI pasó; 878 s, semanal de Gemini 34,9 % → 27,9 %, 5 h 100 % → 74 %): **CAMBIOS NECESARIOS**. Los cuatro hallazgos se reprodujeron en el código; ninguno se descartó:
+  1. **Bloqueante:** el doble toque de C7 (`b4c-1.verificacion.spec.ts:139-140`) usa `click({ force: true, noWaitAfter: true }).catch(() => undefined)`. Sin `actionTimeout` en `playwright.config.ts`, si el modal sale del DOM antes del segundo clic, este espera hasta los 60 s de la prueba; el `.catch` oculta errores, y el segundo clic suele llegar con el guardado ya terminado, así que no ejercita la guarda `guardando`.
+  2. **Detalle:** `verificarTocableConTarjetaVisible` (`falla-guardado-cliente.ts:76-78`) da la tarjeta por visible solo por su ancho, aunque tenga opacidad 0 o esté saliendo.
+  3. **Detalle:** la prueba C2 del ayudante del segmento (`b4c-1.verificacion.spec.ts:107-109`) acepta cualquier fallo del ayudante, no la causa que nombra su título.
+  4. **Detalle:** `fallarProximoGuardadoDeCliente` (`falla-guardado-cliente.ts:22-38`) encadena envoltorios si se llama dos veces en la misma página.
+- Los cuatro se corrigen en el bloque B4C.2 (menos de 20 líneas cada uno).
+- **B4C.2:** aprobado, 0 correcciones (C1–C7). Par de respaldo: Sonnet `high` implementó (8 min, 0,67 USD) y Opus `high` verificó (9 min, 1,60 USD). Los dos toques de C7 van en el mismo turno del navegador (con la escritura demorada, el segundo toque llega antes de que empiece el único `UPDATE clientes`); `verificarTocableConTarjetaVisible` exige también `visibility`, `opacity` y que la tarjeta no esté saliendo; la prueba del ayudante del segmento exige la causa exacta en la línea `Received:`; el `run` original se guarda una sola vez por página. Las 4 pruebas del verificador quedan en `e2e/verificacion/b4c-2/`. Prueba final del ciclo: lint, las 45 e2e con `--workers=1` y las que usan los ayudantes con `--repeat-each=3 --workers=2`, código 0.
+- **Detalle aceptado:** el `run` original queda atado al elemento `jeep-sqlite` de la primera llamada; si la app reemplazara ese elemento sin recargar, el ayudante usaría el viejo. Hoy el elemento vive lo mismo que la página.
+
 ## Aprobado
 
 Aprobado por Juan el 2026-12-03 (L2).
@@ -81,3 +94,5 @@ Aprobado por Juan el 2026-12-03 (L2).
 - **L1** (2026-12-03): "limpia las ramas que ya no se usan y la issue #30 se van a usar los iconos en toda la app, la issue #33 se demora en resolver? sino se demora comencemos a hacerla" [Ramas `feat/etapa-3b-rediseno-visual` y `feat/etapa-4-cartera` borradas (sin commits fuera de `main`); la remota de la 4B ya no existía. Decisión de la #30 comentada en la issue. La #33 solo toca pruebas: se planea como Etapa 4C.]
 - **L2** (2026-12-03): "apruebo" [P1 y P2 aprobados. Issue #34 abierta para D5. Se lanza B4C.1.]
 - **L3** (2026-12-03): [B4C.1, intento 1: Sonnet implementó (16 min); el verificador Opus se cortó por el límite de uso de Claude (`SIN_CUOTA`). El implementador reportó que la tarjeta real tapa parte de Cancelar en el modal del cliente y que `b4b-2` también arma la tarjeta.] Juan eligió: "Aceptar y abrir issue (Recomendado)" [D6; issue #35; criterios C5, C6 y C6b ajustados; intento 2 con `retoma.md`.]
+- **L4** (2026-12-04): "Ahora que ya terminó la issue 33 vamos con la 35" [El PR #36 seguía abierto, sin revisión. Juan eligió: "Revisar y fusionar #36 (Recomendado)". Revisión: ver "Revisión del PR #36"; se lanza B4C.2.]
+- **L5** (2026-12-04): "Avísale a Miguel que estamos revisando el pr 36 ya qué él se demoró en revisarlo" [Aviso enviado por WhatsApp; la revisión del #36 le había quedado asignada.]

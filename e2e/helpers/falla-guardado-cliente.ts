@@ -2,13 +2,17 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 const ERROR_SIMULADO_CLIENTE = 'Simulated failure on UPDATE clientes';
 
+type EjecutarSql = (opts: { statement: string }) => Promise<unknown>;
+
 interface VentanaConFalla {
   __guardadosCliente?: { fallidos: number; aplicados: number };
+  __runOriginalJeep?: EjecutarSql;
 }
 
 /**
  * Replaces `run` of the jeep-sqlite element so that the first `UPDATE clientes`
- * is rejected; the following ones reach the database.
+ * is rejected; the following ones reach the database. Calling it again replaces
+ * the previous substitution (it never wraps it) and restarts the count.
  */
 export async function fallarProximoGuardadoDeCliente(page: Page): Promise<void> {
   await page.evaluate((mensaje) => {
@@ -16,10 +20,9 @@ export async function fallarProximoGuardadoDeCliente(page: Page): Promise<void> 
     const conteo = { fallidos: 0, aplicados: 0 };
     win.__guardadosCliente = conteo;
 
-    const jeep = document.querySelector('jeep-sqlite') as unknown as {
-      run: (opts: { statement: string }) => Promise<unknown>;
-    };
-    const origRun = jeep.run.bind(jeep);
+    const jeep = document.querySelector('jeep-sqlite') as unknown as { run: EjecutarSql };
+    // Saved only once per page, before the first substitution
+    const origRun = (win.__runOriginalJeep ??= jeep.run.bind(jeep));
     Object.defineProperty(jeep, 'run', {
       configurable: true,
       writable: true,
@@ -63,7 +66,8 @@ export async function contarClientesConNombre(page: Page, nombre: string): Promi
 /**
  * Fails unless, while the notice card is on screen, the center of `boton` still
  * hits the button itself. Both are read in the same pass, so a card that already
- * left cannot make the check pass. The button is not tapped.
+ * left cannot make the check pass. A card that is transparent, hidden or leaving
+ * does not count as on screen. The button is not tapped.
  */
 export async function verificarTocableConTarjetaVisible(boton: Locator): Promise<void> {
   await expect
@@ -73,8 +77,16 @@ export async function verificarTocableConTarjetaVisible(boton: Locator): Promise
           const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');
           const r = el.getBoundingClientRect();
           const debajo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const estilo = tarjeta ? getComputedStyle(tarjeta) : null;
           return {
-            tarjetaVisible: Boolean(tarjeta && tarjeta.getBoundingClientRect().width > 0),
+            tarjetaVisible: Boolean(
+              tarjeta &&
+              estilo &&
+              tarjeta.getBoundingClientRect().width > 0 &&
+              estilo.visibility !== 'hidden' &&
+              parseFloat(estilo.opacity) > 0 &&
+              !tarjeta.classList.contains('app-aviso-tarjeta--saliendo'),
+            ),
             tocable: el.contains(debajo),
           };
         }),

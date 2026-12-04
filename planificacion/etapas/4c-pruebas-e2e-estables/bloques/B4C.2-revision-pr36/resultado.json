@@ -1,0 +1,121 @@
+{
+  "bloque": "B4C.2-revision-pr36",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Leí b4c-1.verificacion.spec.ts:142-154. Los dos toques van en un solo guardar.evaluate con dos click(), sin force, sin noWaitAfter y sin .catch, y siguen las aserciones: modal con toHaveCount(0), expediente 'Beto Dos', {fallidos:1, aplicados:1}, 'Beto Dos' total 1 y 'Beto Uno' total 0. Prueba propia b4c-2 'C1' (crear cliente, falla real, run envuelto con 500 ms de demora en UPDATE clientes y un listener de click): clics=2, intentos de UPDATE clientes=1, el segundo clic ocurrió antes de que empezara el único UPDATE, conteo {1,1}, BD con 'Dora Dos'=1 y 'Dora Uno'=0. Pasó."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "grep -rn \"catch(() => undefined)\\|force: true\\|noWaitAfter\" e2e/verificacion/b4c-1 e2e/helpers no encontró nada (exit 1). Tampoco quedan .catch ni try en esas rutas. El .catch de dejarTerminarAnimaciones pasó a Promise.allSettled, que hace lo mismo."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "falla-guardado-cliente.ts:80-89 exige ancho > 0, visibility distinta de hidden, opacity > 0 y que no tenga la clase --saliendo. Prueba propia b4c-2 'C3': para cada estado provoca de nuevo la tarjeta real (falla de UPDATE clientes) y comprueba primero que el ayudante pasa con la tarjeta normal. Luego fuerza opacity 0 !important, visibility hidden !important o la clase --saliendo con opacity 1 fijada, para aislar la clase. En los tres estados el ancho sigue siendo mayor que 0 y el ayudante falla con 'the button cannot be tapped while the card is visible' y '\"tarjetaVisible\": false'. Pasó."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "La aserción de b4c-1.verificacion.spec.ts:112-114 exige el mensaje general y, en la línea Received, el texto '\"the tapped button is not the checked one\"'. Prueba propia b4c-2 'C4': el error real de esperarIndicadorQuieto(carta) tras tocar Oficio trae los dos textos y coincide con esa regex (copiada). Al cambiar la causa por 'the indicator is still moving (...)', 'the indicator is not on the checked button (...)' o 'indicator not found', la regex ya no coincide. Pasó."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Prueba propia b4c-2 'C5'. Dos llamadas seguidas: el primer guardado falla ({1,0} y la tarjeta real), el segundo se aplica ({1,1}, 'Fito Dos'=1, 'Fito Uno'=0). Tres llamadas seguidas tras un guardado aplicado (último elemento): el conteo vuelve a {0,0}, falla una sola vez ({1,0}) y el siguiente se aplica ({1,1}, 'Fito Tres'=1). __runOriginalJeep es una función distinta del run sustituido. Pasó."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "git diff 0b87c83 -- . ':!planificacion' solo muestra los dos archivos permitidos. Las firmas exportadas son iguales: fallarProximoGuardadoDeCliente(page): Promise<void>, contarGuardadosDeCliente, contarClientesConNombre y verificarTocableConTarjetaVisible(boton). El tipo nuevo EjecutarSql no se exporta. expediente-avisos, b4b-2, b4b-3 y b4c-1 pasan en las corridas de C7 y no se cambiaron. PLAN.md está en planificacion/, que ciclo.json ignora."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "npm run lint: exit 0 (eslint, tsc e2e y prettier 'All matched files use Prettier code style!'). npx playwright test --workers=1: exit 0, '45 passed (4.1m)', incluidas mis 4 pruebas de b4c-2. Comando del bloque con --repeat-each=3 --workers=2 sobre expediente-avisos, b4b-2, b4b-3, b4c-1 y b4c-2: exit 0, '39 passed (2.0m)'. Al terminar no queda ningún proceso escuchando en el puerto 4200."
+    }
+  ],
+  "detalles": [
+    {
+      "archivo": "e2e/helpers/falla-guardado-cliente.ts",
+      "criterio": "C5",
+      "bloqueante": false,
+      "descripcion": "Detalle: __runOriginalJeep queda guardado en window y atado al elemento jeep-sqlite de la primera llamada. Si la app reemplazara ese elemento sin recargar la página, las llamadas siguientes usarían el run del elemento viejo. Hoy no pasa: el elemento vive lo mismo que la página y una recarga limpia window. No cambia el comportamiento actual.",
+      "linea": 25
+    }
+  ],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "Los cuatro arreglos cumplen los criterios C1 a C7. Lo comprobé con cuatro pruebas propias en e2e/verificacion/b4c-2: toque doble con run demorado, tres estados forzados sobre la tarjeta real, regex frente a otras causas y doble o triple sustitución. Lint, la suite completa (45) y la repetición x3 en paralelo (39) pasan, y no hay cambios fuera de las rutas permitidas.",
+  "archivosImplementador": [
+    "e2e/helpers/falla-guardado-cliente.ts",
+    "e2e/verificacion/b4c-1/b4c-1.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "e2e/verificacion/b4c-2/b4c-2.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npx playwright test --workers=1 && npx playwright test e2e/expediente-avisos.spec.ts e2e/verificacion/b4b-2 e2e/verificacion/b4b-3 e2e/verificacion/b4c-1 e2e/verificacion/b4c-2 --repeat-each=3 --workers=2",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "47959894-800b-4151-b6e2-194a775a5088",
+    "verificador": "3262df90-9228-4d64-bdf7-5c90777886d0"
+  },
+  "duracionSegundos": 1448,
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 108795,
+      "tokensCache": 1193114,
+      "tokensSalida": 11710,
+      "costoUsd": 0.6715354000000002,
+      "duracionSegundos": 487.1
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 118687,
+      "tokensCache": 1608220,
+      "tokensSalida": 16456,
+      "costoUsd": 1.600124,
+      "duracionSegundos": 566.9
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": {
+      "semanal": 0.28423914313316345,
+      "cincoHoras": 0.7397286295890808
+    },
+    "fin": {
+      "semanal": 0.28423914313316345,
+      "cincoHoras": 0.7397286295890808
+    }
+  },
+  "modelos": {
+    "implementador": "claude:sonnet@high",
+    "verificador": "claude:opus@high"
+  },
+  "parUsado": "respaldo",
+  "presupuestoGemini": {
+    "presupuestoDia": 0.03315138419469198,
+    "gastadoHoy": 0.0646691620349884,
+    "reservado": 0,
+    "costoEstimado": 0.02,
+    "disponible": 0.13423914313316346,
+    "motivo": "presupuesto diario de Gemini agotado: gastado hoy 6.5 %, reservado 0 % y este bloque 2 % de 3.3 %"
+  }
+}

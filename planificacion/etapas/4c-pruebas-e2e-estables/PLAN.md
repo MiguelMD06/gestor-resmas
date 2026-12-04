@@ -1,6 +1,6 @@
 # Etapa 4C — Pruebas e2e estables (issue #33)
 
-**Estado:** aprobado (L2), en curso · **Rama:** `fix/pruebas-e2e-estables` (sale de `main` en `5ffc8a6`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
+**Estado:** ✅ hecha (B4C.1), PR #36 abierto · **Rama:** `fix/pruebas-e2e-estables` (sale de `main` en `5ffc8a6`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
 **Objetivo:** quitar las esperas fijas de las pruebas e2e y hacer que la tarjeta de error que se mide la cree la app, como pide la issue #33 (puntos 11 y 12 de la revisión del PR #32).
 
 ## Qué hay hoy
@@ -22,12 +22,13 @@
 | D3 | **La tarjeta de error la crea la app con una falla real:** sustituir `run` del elemento `jeep-sqlite` para que rechace una vez `UPDATE clientes` mientras se edita el cliente desde el expediente. Las mediciones de C12 (centrada, 280 px, no tapa los botones del modal, el detalle cabe, estilos de B4B.3) se hacen sobre esa tarjeta, con los botones del modal del cliente. | El error de fecha del abono no se puede provocar (ver "Qué hay hoy"), y forzar `modalCtrl.create` dependería de detalles internos de Ionic. La falla de escritura usa un patrón que ya existe en las e2e y además cubre el reintento (regla 5). |
 | D4 | **Un bloque, `B4C.1`, con el ciclo verificado.** Par principal `gemini-4-hydrogen-high` · Sonnet `high`; respaldo Sonnet `high` · Opus `high`. Hoy no hay presupuesto de Gemini, así que el script usará el respaldo. | Solo pruebas, sin riesgo en datos; necesita criterio (el escenario de D3), así que no es mecánico. |
 | D5 | **Fuera de alcance:** `b4b-1.verificacion.spec.ts:254-275` también fuerza a mano `disabled` en los botones del resumen de venta para medir el estado "guardando". | No está en la issue. Registrado en la issue #34. |
+| D6 | **La tarjeta real puede tapar parte de Cancelar** del modal de editar cliente (hoja a 0,65: tarjeta 323–521 px, Cancelar 314–346 px). Las pruebas comprueban que Cancelar se puede tocar con la tarjeta visible y que Guardar no queda tapado; la posición se corrige después (issue #35). **`b4b-2.verificacion.spec.ts` entra al bloque:** su `inyectarToastErrorYVerificarSinCruce` también armaba la tarjeta, sin ícono y por eso más baja que la real, y ocultaba lo mismo. | Lo encontró el intento 1 de B4C.1 al medir la tarjeta real; decisión de Juan (L3). La tarjeta no recibe toques (D9 de la 4B), así que el problema es solo visual. |
 
 ## Bloques
 
 | ID | Bloque | Rutas | Implementador · verificador | Ola |
 |----|--------|-------|-----------------------------|-----|
-| B4C.1 | Esperas estables y tarjeta de error real (#33) | los 7 archivos de "Qué hay hoy" y `e2e/helpers/**` | ciclo (D4) | 1 |
+| B4C.1 | Esperas estables y tarjeta de error real (#33) | los 7 archivos de "Qué hay hoy", `e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts` (D6) y `e2e/helpers/**` | ciclo (D4) | 1 |
 
 ## Verificación
 
@@ -56,6 +57,18 @@ Criterios de aceptación de B4C.1 (los mismos de `bloques/B4C.1-esperas-y-aviso-
 
 El PR cierra la #33 (`Closes #33`).
 
+## Resultado
+
+| Bloque | Commit | Ciclo | Qué quedó |
+|--------|--------|-------|-----------|
+| B4C.1 | `99fe582` | intento 1: Sonnet `high` implementó (16 min, 1,55 USD); el verificador Opus `high` se cortó por el límite de uso de Claude (`SIN_CUOTA`, 1,29 USD). Intento 2 con `retoma.md` y D6: aprobado, 0 correcciones (C1–C9), Sonnet 0,74 USD y Opus 2,07 USD. Par de respaldo (sin presupuesto de Gemini) | Sin `waitForTimeout` en `e2e/`: ayudante `e2e/helpers/segmento.ts` (`esperarIndicadorQuieto`) y `expect.poll` sobre el estilo; la tarjeta de éxito con `toHaveCount(0, { timeout: 2000 })`. La tarjeta de error de `expediente-avisos`, `b4b-2` y `b4b-3` sale de una falla real de `UPDATE clientes` (`e2e/helpers/falla-guardado-cliente.ts`), con reintento de un solo guardado y **Cancelar** tocable con la tarjeta visible (D6). Pruebas del verificador en `e2e/verificacion/b4c-1/` (5 pruebas, se quedan en el repositorio) |
+
+- **Prueba final del ciclo:** `npm run lint`, `npx playwright test --workers=1` y las pruebas tocadas con `--repeat-each=3 --workers=2`, con código 0.
+- **Lint y pruebas sobre `99fe582`:** lint y todas las e2e en la prueba final del ciclo; `npm run test:unit` (618/618) y `npm run build` en verde.
+- **Revisión del coordinador:** ayudantes, las tres pruebas de la tarjeta y las esperas de `b4b-1` leídas en el diff. C6b no lo contó el script (solo lee ids numéricos); lo revisó el verificador y el coordinador en el código.
+- **Detalles aceptados (no bloquean):** (1) las mediciones de la tarjeta de error deben terminar en los 3 s que dura; hoy tardan mucho menos y el CI reintenta dos veces. (2) El detalle medido es "Ocurrió un error inesperado", más corto que el texto de la tarjeta armada a mano, así que "el detalle cabe" ya no prueba un texto de varias líneas.
+- **Issues abiertas en la etapa:** #34 (D5) y #35 (D6).
+
 ## Aprobado
 
 Aprobado por Juan el 2026-12-03 (L2).
@@ -67,3 +80,4 @@ Aprobado por Juan el 2026-12-03 (L2).
 
 - **L1** (2026-12-03): "limpia las ramas que ya no se usan y la issue #30 se van a usar los iconos en toda la app, la issue #33 se demora en resolver? sino se demora comencemos a hacerla" [Ramas `feat/etapa-3b-rediseno-visual` y `feat/etapa-4-cartera` borradas (sin commits fuera de `main`); la remota de la 4B ya no existía. Decisión de la #30 comentada en la issue. La #33 solo toca pruebas: se planea como Etapa 4C.]
 - **L2** (2026-12-03): "apruebo" [P1 y P2 aprobados. Issue #34 abierta para D5. Se lanza B4C.1.]
+- **L3** (2026-12-03): [B4C.1, intento 1: Sonnet implementó (16 min); el verificador Opus se cortó por el límite de uso de Claude (`SIN_CUOTA`). El implementador reportó que la tarjeta real tapa parte de Cancelar en el modal del cliente y que `b4b-2` también arma la tarjeta.] Juan eligió: "Aceptar y abrir issue (Recomendado)" [D6; issue #35; criterios C5, C6 y C6b ajustados; intento 2 con `retoma.md`.]

@@ -1,10 +1,22 @@
 {
   "repo": "C:/Users/juand/Desktop/Universidad Surcolombiana/ProyectosPersonales/gestor-resmas",
   "implementador": "gemini-4-hydrogen-high",
-  "verificador": { "motor": "claude", "modelo": "sonnet", "effort": "high" },
+  "verificador": {
+    "motor": "claude",
+    "modelo": "sonnet",
+    "effort": "high"
+  },
   "respaldo": {
-    "implementador": { "motor": "claude", "modelo": "sonnet", "effort": "high" },
-    "verificador": { "motor": "claude", "modelo": "opus", "effort": "high" }
+    "implementador": {
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high"
+    },
+    "verificador": {
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high"
+    }
   },
   "permitidos": [
     "e2e/estilos-compartidos.spec.ts",
@@ -14,11 +26,17 @@
     "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts",
     "e2e/cierre-abono.spec.ts",
     "e2e/verificacion/b4b-4/b4b-4.verificacion.spec.ts",
+    "e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts",
     "e2e/helpers/**"
   ],
   "pruebasVerificador": "e2e/verificacion/b4c-1",
-  "comandoPrueba": "npm run lint && npx playwright test --workers=1 && npx playwright test e2e/estilos-compartidos.spec.ts e2e/expediente-avisos.spec.ts e2e/cierre-abono.spec.ts e2e/verificacion/b4b-1 e2e/verificacion/b4b-3 e2e/verificacion/b4b-4 e2e/verificacion/b4c-1 --repeat-each=3 --workers=2",
-  "ignorar": ["planificacion/**", "test-results/**", "playwright-report/**", "www/**"],
+  "comandoPrueba": "npm run lint && npx playwright test --workers=1 && npx playwright test e2e/estilos-compartidos.spec.ts e2e/expediente-avisos.spec.ts e2e/cierre-abono.spec.ts e2e/verificacion/b4b-1 e2e/verificacion/b4b-2 e2e/verificacion/b4b-3 e2e/verificacion/b4b-4 e2e/verificacion/b4c-1 --repeat-each=3 --workers=2",
+  "ignorar": [
+    "planificacion/**",
+    "test-results/**",
+    "playwright-report/**",
+    "www/**"
+  ],
   "maxCorrecciones": 2,
   "timeoutMinutos": 60
 }

@@ -36,7 +36,8 @@ async function dejarTerminarAnimaciones(segmento: Locator): Promise<void> {
         n.shadowRoot.querySelectorAll('*').forEach((s) => nodos.push(s));
       }
     });
-    await Promise.all(nodos.flatMap((n) => n.getAnimations().map((a) => a.finished.catch(() => undefined))));
+    // A cancelled animation rejects `finished`; it is over too, so every outcome counts
+    await Promise.allSettled(nodos.flatMap((n) => n.getAnimations().map((a) => a.finished)));
   });
 }
 
@@ -104,8 +105,12 @@ test.describe('Verificación B4C.1 — ayudantes de espera y falla real al guard
     const oficio = seg.locator('[data-testid="segment-oficio"]');
     const carta = seg.locator('[data-testid="segment-carta"]');
     await oficio.click();
+    // The helper reports a missing indicator as "not checked" too: rule that cause out
+    expect(await carta.evaluate((el) => Boolean(el.shadowRoot?.querySelector('[part="indicator"]')))).toBe(true);
+    // General message of the poll plus the exact cause, read on its "Received:" line
+    // ([^\n]* skips the color codes)
     await expect(esperarIndicadorQuieto(carta)).rejects.toThrow(
-      /ion-segment indicator did not settle on the tapped button/,
+      /ion-segment indicator did not settle on the tapped button[\s\S]*Received:[^\n]*"the tapped button is not the checked one"/,
     );
   });
 
@@ -134,10 +139,14 @@ test.describe('Verificación B4C.1 — ayudantes de espera y falla real al guard
     expect(await contarClientesConNombre(page, 'Beto Uno')).toEqual([{ total: 1 }]);
     expect(await contarClientesConNombre(page, 'Beto Dos')).toEqual([{ total: 0 }]);
 
-    // Double tap on retry
+    // Double tap on retry: both taps run in the same browser turn, so the second
+    // one arrives while the first save is still in progress
     await expect(input).toHaveValue('Beto Dos');
-    await guardar.click();
-    await guardar.click({ force: true, noWaitAfter: true }).catch(() => undefined);
+    await expect(guardar).toBeEnabled();
+    await guardar.evaluate((el) => {
+      (el as HTMLElement).click();
+      (el as HTMLElement).click();
+    });
     await expect(modalCliente).toHaveCount(0);
     await expect(expediente.locator('[data-testid="expediente-nombre"]')).toHaveText('Beto Dos');
     expect(await contarGuardadosDeCliente(page)).toEqual({ fallidos: 1, aplicados: 1 });

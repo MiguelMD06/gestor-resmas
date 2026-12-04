@@ -1,0 +1,140 @@
+{
+  "bloque": "B4C.1-esperas-y-aviso-real",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "`grep -rn waitForTimeout e2e` no devuelve nada. Busqué `setTimeout`, `page.clock` y `new Promise` en `e2e/`. En los 8 archivos solo quedan `test.setTimeout`, que ya estaban, y `esperarModalEstable` con `requestAnimationFrame`, que también ya estaba y espera 3 cuadros estables, no un tiempo fijo. Los `setTimeout` de `etapa-3.acceptance` son demoras de `run`, fuera del bloque. Los ayudantes nuevos (`segmento.ts` y `falla-guardado-cliente.ts`) no usan temporizadores: esperan con `expect.poll`."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "`esperarIndicadorQuieto(boton)` usa `expect.poll` con un tope de 3000 ms. Exige que el botón esté marcado, que el indicador esté encima a 1 px o menos, que no haya ninguna `CSSTransition` corriendo y dos lecturas iguales; el mensaje de falla es claro. Reemplaza las 11 esperas: `verificarSegmento` en `estilos-compartidos`, 3 en `b4b-1.verificacion` y 7 en `b4b-1.adversarial` (diff revisado). Mis pruebas en `b4c-1`: (a) Oficio→Carta→Oficio, mido justo después del ayudante y otra vez tras esperar `getAnimations().finished`: mismas medidas, alineadas con el botón. (b) Tres clics rápidos: el indicador termina en el último botón. (c) Toco Oficio y espero sobre Carta: la prueba falla con 'ion-segment indicator did not settle on the tapped button'. Las 3 pasan."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "`b4b-1.verificacion.spec.ts:201-206`: `expect.poll` sobre el fondo y la opacidad de Guardar del aporte hasta `rgb(203, 255, 61)` y 1, que es lo que después se compara en las líneas 357-358. Líneas 269-286: `expect.poll` sobre Aceptar (fondo igual al habilitado, opacidad ≈0,6) y sobre Volver (borde, color, fondo y opacidad), los mismos valores de las aserciones de las líneas 349-355."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "El diff muestra las 9 esperas cambiadas por `toHaveCount(0, { timeout: 2000 })`: 3 en `cierre-abono`, 1 en `expediente-avisos`, 1 en `b4b-3` y 4 en `b4b-4`. Antes de cada una hay un `toContainText` con 'Abono registrado' o 'Venta registrada'."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "`grep -rn \"app-aviso-tarjeta\\|app-aviso-capa\" e2e` solo encuentra `closest` y `querySelector` (lecturas). `grep createElement e2e` no devuelve nada. Ya no existen `inyectarTarjetaError` ni `inyectarToastErrorYVerificarSinCruce`. Las tres pruebas editan el cliente con `btn-editar-cliente`, cambian el nombre y guardan después de `fallarProximoGuardadoDeCliente`, que sustituye `run` de `jeep-sqlite` con `Object.defineProperty` y rechaza una sola vez `UPDATE clientes`."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "Las tres pruebas comprueban con `toHaveText` el título exacto 'No se pudo guardar el cliente' y el detalle 'Ocurrió un error inesperado', además de `role=alert`, 280 px, la tarjeta centrada (±2 px), dentro de los 390x844, sin cruzarse con `btn-guardar-cliente` y con el detalle dentro de la tarjeta. En `b4b-3` se mantiene el mismo objeto de estilos (fondo, borde, radio 22 px, ícono de 60 px con borde `rgb(255,107,107)`, título 17px/600, detalle 14px). Mi prueba C7 comprueba además que la tarjeta real tiene ícono y `data-tipo-aviso=error`."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "Las tres pruebas comprueban: el modal sigue abierto, el input conserva el nombre, el `button` interno de Guardar está habilitado, el reintento cierra el modal, el expediente muestra el nombre nuevo, el contador da `{fallidos:1, aplicados:1}` y `jeep.query COUNT` da `[{total:1}]`. Mi prueba de doble toque en el reintento da 1 aplicado y 1 fila, y el nombre viejo queda en 0. Un tercer guardado sin volver a instalar la sustitución se aplica (`fallidos` sigue en 1, `aplicados` sube a 2)."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "`git status`: solo cambiaron los 8 archivos permitidos y los nuevos `e2e/helpers/segmento.ts` y `falla-guardado-cliente.ts`, más mi carpeta `b4c-1`. `src/` no se tocó; los cambios en `planificacion/` son del coordinador. Los títulos y comentarios de C12 en `expediente-avisos`, `b4b-2` y `b4b-3` dicen que la tarjeta sale de una falla real al guardar el cliente. La app no escribe `console.error` en esta falla (`cliente.modal.ts` llama a `mostrarAviso`), así que no hace falta filtro, y `consoleErrors` sigue comprobándose con `toEqual([])`."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "Comando final del bloque. Primera corrida: falló el prettier de mi propio archivo `b4c-1`, ya formateado. Segunda corrida: `npm run lint` pasa (eslint, typecheck de e2e y prettier); `npx playwright test --workers=1` da 41 passed (4,0 min); `--repeat-each=3 --workers=2` sobre los archivos tocados y `b4c-1` da 45 passed (3,5 min); EXIT=0. No quedó ningún servidor en el puerto 4200."
+    }
+  ],
+  "detalles": [
+    {
+      "archivo": "e2e/helpers/falla-guardado-cliente.ts",
+      "criterio": "C6b",
+      "bloqueante": false,
+      "descripcion": "`verificarTocableConTarjetaVisible` exige que la tarjeta de error (dura 3000 ms) siga visible, con un tope de 1000 ms. En `b4b-3` se llama después de varias mediciones. Con una máquina más lenta o con más workers podría fallar porque la tarjeta ya se fue, no porque Cancelar esté tapado. Hoy pasó 4 veces seguidas por prueba (1 en serie y 3 en paralelo). Es solo un riesgo de inestabilidad.",
+      "linea": 71
+    },
+    {
+      "archivo": "e2e/expediente-avisos.spec.ts",
+      "criterio": "C8",
+      "bloqueante": false,
+      "descripcion": "El detalle que se mide en C12 pasó de un mensaje largo ('La fecha del abono es anterior a una factura que paga') a uno corto ('Ocurrió un error inesperado'). Así la prueba de que el detalle cabe es más débil que antes. El plan lo acepta (C6 fija ese texto), pero ya no se prueba un mensaje que ocupe varias líneas.",
+      "linea": 236
+    }
+  ],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "Se cumplen todos los criterios: no quedan esperas fijas, el segmento espera al indicador quieto y la espera falla con un mensaje claro, la tarjeta de error sale de una falla real con reintento idempotente, y Cancelar se puede tocar de verdad. Lint, la suite completa (41) y las repeticiones ×3 en paralelo (45) pasan. Solo hay dos detalles no bloqueantes.",
+  "archivosImplementador": [
+    "e2e/expediente-avisos.spec.ts",
+    "e2e/helpers/falla-guardado-cliente.ts",
+    "e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts",
+    "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "e2e/verificacion/b4c-1/b4c-1.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npx playwright test --workers=1 && npx playwright test e2e/estilos-compartidos.spec.ts e2e/expediente-avisos.spec.ts e2e/cierre-abono.spec.ts e2e/verificacion/b4b-1 e2e/verificacion/b4b-2 e2e/verificacion/b4b-3 e2e/verificacion/b4b-4 e2e/verificacion/b4c-1 --repeat-each=3 --workers=2",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "ab7cdd4e-48f1-4d42-aed4-611c41bf98f3",
+    "verificador": "f3d30afe-0d58-4fad-a7dc-6649e0c3498c"
+  },
+  "duracionSegundos": 1770,
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 131187,
+      "tokensCache": 712237,
+      "tokensSalida": 13969,
+      "costoUsd": 0.7356317000000001,
+      "duracionSegundos": 593.4
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 140486,
+      "tokensCache": 3005509,
+      "tokensSalida": 17019,
+      "costoUsd": 2.0651458,
+      "duracionSegundos": 705.4
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": {
+      "semanal": 0.34890830516815186,
+      "cincoHoras": 0.8230575919151306
+    },
+    "fin": {
+      "semanal": 0.34890830516815186,
+      "cincoHoras": 1
+    }
+  },
+  "modelos": {
+    "implementador": "claude:sonnet@high",
+    "verificador": "claude:opus@high"
+  },
+  "parUsado": "respaldo",
+  "presupuestoGemini": {
+    "presupuestoDia": 0.04433073202768961,
+    "gastadoHoy": 0.06707608699798584,
+    "reservado": 0,
+    "costoEstimado": 0.02,
+    "disponible": 0.19890830516815186,
+    "motivo": "presupuesto diario de Gemini agotado: gastado hoy 6.7 %, reservado 0 % y este bloque 2 % de 4.4 %"
+  }
+}

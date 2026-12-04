@@ -1,0 +1,181 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+import { capturarErroresConsola } from '../../helpers/errores-consola';
+import {
+  contarClientesConNombre,
+  contarGuardadosDeCliente,
+  fallarProximoGuardadoDeCliente,
+} from '../../helpers/falla-guardado-cliente';
+import { esperarIndicadorQuieto } from '../../helpers/segmento';
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+interface Lectura {
+  indLeft: number;
+  indWidth: number;
+  btnLeft: number;
+  btnWidth: number;
+}
+
+async function leerIndicador(boton: Locator): Promise<Lectura> {
+  return boton.evaluate((el) => {
+    const ind = el.shadowRoot!.querySelector('[part="indicator"]')!;
+    const r = ind.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    return { indLeft: r.left, indWidth: r.width, btnLeft: b.left, btnWidth: b.width };
+  });
+}
+
+/** Lets every running animation finish and then 60 more frames go by (frame based, no timers). */
+async function dejarTerminarAnimaciones(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const raices: (Document | ShadowRoot)[] = [document];
+    document.querySelectorAll('*').forEach((n) => {
+      if (n.shadowRoot) raices.push(n.shadowRoot);
+    });
+    await Promise.all(raices.flatMap((r) => r.getAnimations().map((a) => a.finished.catch(() => undefined))));
+    await new Promise<void>((resolve) => {
+      let n = 0;
+      const tick = (): void => {
+        n++;
+        if (n >= 60) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  });
+}
+
+test.describe('Verificación B4C.1 — ayudantes de espera y falla real', () => {
+  test('esperarIndicadorQuieto devuelve la posición final justo después de tocar (segunda opción)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/inventario$/);
+    const seg = page.locator('app-inventario ion-segment');
+    const oficio = seg.locator('[data-testid="segment-oficio"]');
+
+    await oficio.click();
+    await esperarIndicadorQuieto(oficio);
+    const inmediata = await leerIndicador(oficio);
+
+    await dejarTerminarAnimaciones(page);
+    const final = await leerIndicador(oficio);
+
+    console.log('B4C1_SEGMENTO', JSON.stringify({ inmediata, final }));
+    expect(inmediata).toEqual(final);
+    expect(Math.abs(final.indLeft - final.btnLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(final.indWidth - final.btnWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test('esperarIndicadorQuieto con cambios repetidos rápidos (Carta → Oficio → Carta) termina sobre Carta', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const seg = page.locator('app-inventario ion-segment');
+    const oficio = seg.locator('[data-testid="segment-oficio"]');
+    const carta = seg.locator('[data-testid="segment-carta"]');
+
+    await oficio.click();
+    await carta.click();
+    await esperarIndicadorQuieto(carta);
+    const inmediata = await leerIndicador(carta);
+    await dejarTerminarAnimaciones(page);
+    const final = await leerIndicador(carta);
+
+    expect(inmediata).toEqual(final);
+    expect(Math.abs(final.indLeft - final.btnLeft)).toBeLessThanOrEqual(1);
+    await expect(carta).toHaveClass(/segment-button-checked/);
+  });
+
+  test('esperarIndicadorQuieto falla con mensaje claro si la selección queda en otro botón', async ({ page }) => {
+    await page.goto('/');
+    const seg = page.locator('app-inventario ion-segment');
+    const oficio = seg.locator('[data-testid="segment-oficio"]');
+    const carta = seg.locator('[data-testid="segment-carta"]');
+
+    await oficio.click();
+    await expect(esperarIndicadorQuieto(carta)).rejects.toThrow(
+      /ion-segment indicator did not settle on the tapped button/,
+    );
+  });
+
+  test('falla real al guardar el cliente: doble toque en el reintento guarda una sola vez y la tarjeta no se cruza', async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    const consoleErrors = capturarErroresConsola(page);
+    await page.goto('/');
+    await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
+    await expect(page).toHaveURL(/\/clientes$/);
+    const clientesPage = page.locator('app-clientes');
+    const modalCliente = page.locator('app-cliente-modal');
+
+    for (const nombre of ['Ana Prueba', 'Beto Segundo']) {
+      await clientesPage.locator('[data-testid="fab-nuevo-cliente"]').click();
+      await expect(modalCliente).toBeVisible();
+      await modalCliente.locator('[data-testid="input-nombre"] input:not(.cloned-input)').fill(nombre);
+      await modalCliente.locator('[data-testid="btn-guardar-cliente"]').click();
+      await expect(modalCliente).toHaveCount(0);
+    }
+
+    // Second client, not the first
+    await clientesPage.locator('[data-testid="item-cliente"]', { hasText: 'Beto Segundo' }).click();
+    const expediente = page.locator('app-expediente');
+    await expect(expediente.locator('[data-testid="expediente-nombre"]')).toHaveText('Beto Segundo');
+
+    await expediente.locator('[data-testid="btn-editar-cliente"]').click();
+    await expect(modalCliente).toBeVisible();
+    const input = modalCliente.locator('[data-testid="input-nombre"] input:not(.cloned-input)');
+    await input.fill('Beto Corregido');
+    await fallarProximoGuardadoDeCliente(page);
+    const guardar = modalCliente.locator('[data-testid="btn-guardar-cliente"]');
+    await guardar.click();
+
+    const tarjeta = page.locator('[data-testid="tarjeta-aviso"]');
+    await expect(tarjeta).toHaveCount(1);
+    await expect(tarjeta.locator('.app-aviso-titulo')).toHaveText('No se pudo guardar el cliente');
+    await expect(tarjeta.locator('.app-aviso-detalle')).toHaveText('Ocurrió un error inesperado');
+    await expect(tarjeta).toHaveAttribute('role', 'alert');
+
+    const cruces = await page.evaluate(() => {
+      const r = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const t = r('[data-testid="tarjeta-aviso"]');
+      const cruza = (b: DOMRect) =>
+        Math.min(t.right, b.right) - Math.max(t.left, b.left) >= 1 &&
+        Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) >= 1;
+      const c = r('app-cliente-modal [data-testid="btn-cancelar"]');
+      const g = r('app-cliente-modal [data-testid="btn-guardar-cliente"]');
+      return {
+        tarjeta: [t.left, t.top, t.right, t.bottom, t.width],
+        cancelar: [c.left, c.top, c.right, c.bottom],
+        guardar: [g.left, g.top, g.right, g.bottom],
+        cruzaCancelar: cruza(c),
+        cruzaGuardar: cruza(g),
+      };
+    });
+    console.log('B4C1_CRUCES', JSON.stringify(cruces));
+
+    await expect(input).toHaveValue('Beto Corregido');
+    await expect(guardar).not.toHaveClass(/button-disabled/);
+    await guardar.click();
+    await guardar.click({ force: true }).catch(() => undefined);
+    await expect(modalCliente).toHaveCount(0);
+    await expect(expediente.locator('[data-testid="expediente-nombre"]')).toHaveText('Beto Corregido');
+
+    expect(await contarGuardadosDeCliente(page)).toEqual({ fallidos: 1, aplicados: 1 });
+    expect(await contarClientesConNombre(page, 'Beto Corregido')).toEqual([{ total: 1 }]);
+    expect(await contarClientesConNombre(page, 'Beto Segundo')).toEqual([{ total: 0 }]);
+    expect(await contarClientesConNombre(page, 'Ana Prueba')).toEqual([{ total: 1 }]);
+
+    // A third save (another edit) also goes through: the replacement failed only once
+    await expediente.locator('[data-testid="btn-editar-cliente"]').click();
+    await expect(modalCliente).toBeVisible();
+    await input.fill('Beto Tercero');
+    await guardar.click();
+    await expect(modalCliente).toHaveCount(0);
+    expect(await contarGuardadosDeCliente(page)).toEqual({ fallidos: 1, aplicados: 2 });
+    expect(await contarClientesConNombre(page, 'Beto Tercero')).toEqual([{ total: 1 }]);
+
+    console.log('B4C1_CONSOLA', JSON.stringify(consoleErrors));
+    expect(consoleErrors).toEqual([]);
+  });
+});

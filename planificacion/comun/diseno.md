@@ -23,6 +23,7 @@ Los textos marcados como "propuesto" en los mockups esperan la aprobación de Mi
 6. **Controles:** segmentos (`ion-segment`) en lugar de `ion-select`. Las barras de stock son celestes.
 7. **Progreso de un lote:** `resmas_disponibles / resmas_iniciales` (A6), nunca "/10".
 8. **Solo lo que el plan define o lo que se puede calcular** con el modelo actual. Quedaron fuera la recuperación de capital por lote (R-01 reparte por factura, no por lote) y los días promedio de cobro (el modelo no tiene vencimientos).
+9. **Avisos: tarjeta al centro** (`shared/ui/aviso.ts`, Etapa 4B, D9; tamaño compacto desde la Etapa 4D, D8). No recibe toques ni oscurece la pantalla. Fondo `#17181B`, borde de 1 px `#2A2C31` y radio de 22 px. Ancho de 200 px la de éxito y de 280 px la de error, con relleno de 18 px. Ícono de 44×44 px con borde de 2 px y un chulo verde `#34D399` o una X roja `#FF6B6B` de 22 px, separado 10 px del título. Título de 16 px y peso 600; el detalle del error, de 14 px, va 4 px debajo. Sin modal abierto, se centra en la pantalla. Con un modal de hoja abierto, se centra entre el encabezado y el botón principal (`data-boton-principal`) y nunca tapa ninguno de los dos.
 
 ## Pantallas aprobadas
 

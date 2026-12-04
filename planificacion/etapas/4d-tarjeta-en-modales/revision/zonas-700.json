@@ -1,0 +1,283 @@
+{
+  "viewport": [
+    390,
+    700
+  ],
+  "resultados": [
+    {
+      "nombre": "Aporte",
+      "filas": [
+        {
+          "bp": 0.72,
+          "hoja": 203,
+          "encabezado": [
+            203,
+            259
+          ],
+          "principal": [
+            619,
+            671
+          ],
+          "footer": null,
+          "zona": [
+            259,
+            619
+          ],
+          "alto": 360
+        },
+        {
+          "bp": 0.95,
+          "hoja": 45,
+          "encabezado": [
+            45,
+            101
+          ],
+          "principal": [
+            461,
+            513
+          ],
+          "footer": null,
+          "zona": [
+            101,
+            461
+          ],
+          "alto": 360
+        }
+      ]
+    },
+    {
+      "nombre": "Compra",
+      "filas": [
+        {
+          "bp": 0.92,
+          "hoja": 65,
+          "encabezado": [
+            65,
+            121
+          ],
+          "principal": [
+            515,
+            567
+          ],
+          "footer": null,
+          "zona": [
+            121,
+            515
+          ],
+          "alto": 394
+        },
+        {
+          "bp": 1,
+          "hoja": 10,
+          "encabezado": [
+            10,
+            66
+          ],
+          "principal": [
+            460,
+            512
+          ],
+          "footer": null,
+          "zona": [
+            66,
+            460
+          ],
+          "alto": 394
+        }
+      ]
+    },
+    {
+      "nombre": "Cliente (nuevo)",
+      "filas": [
+        {
+          "bp": 0.65,
+          "hoja": 252,
+          "encabezado": [
+            252,
+            308
+          ],
+          "principal": [
+            528,
+            580
+          ],
+          "footer": null,
+          "zona": [
+            308,
+            528
+          ],
+          "alto": 220
+        },
+        {
+          "bp": 0.9,
+          "hoja": 79,
+          "encabezado": [
+            79,
+            135
+          ],
+          "principal": [
+            355,
+            407
+          ],
+          "footer": null,
+          "zona": [
+            135,
+            355
+          ],
+          "alto": 220
+        }
+      ]
+    },
+    {
+      "nombre": "Resumen de venta",
+      "filas": [
+        {
+          "bp": 0.85,
+          "hoja": 114,
+          "encabezado": [
+            114,
+            178
+          ],
+          "principal": [
+            467,
+            519
+          ],
+          "footer": null,
+          "zona": [
+            178,
+            467
+          ],
+          "alto": 289
+        },
+        {
+          "bp": 1,
+          "hoja": 10,
+          "encabezado": [
+            10,
+            74
+          ],
+          "principal": [
+            363,
+            415
+          ],
+          "footer": null,
+          "zona": [
+            74,
+            363
+          ],
+          "alto": 289
+        }
+      ]
+    },
+    {
+      "nombre": "Cliente (editar)",
+      "filas": [
+        {
+          "bp": 0.65,
+          "hoja": 252,
+          "encabezado": [
+            252,
+            308
+          ],
+          "principal": [
+            512,
+            564
+          ],
+          "footer": null,
+          "zona": [
+            308,
+            512
+          ],
+          "alto": 204
+        },
+        {
+          "bp": 0.9,
+          "hoja": 79,
+          "encabezado": [
+            79,
+            135
+          ],
+          "principal": [
+            339,
+            391
+          ],
+          "footer": null,
+          "zona": [
+            135,
+            339
+          ],
+          "alto": 204
+        }
+      ]
+    },
+    {
+      "nombre": "Abono",
+      "filas": [
+        {
+          "bp": 1,
+          "hoja": 10,
+          "encabezado": [
+            10,
+            80
+          ],
+          "principal": [
+            620,
+            672
+          ],
+          "footer": [
+            608,
+            700
+          ],
+          "zona": [
+            80,
+            620
+          ],
+          "alto": 540
+        }
+      ]
+    }
+  ],
+  "tarjetas": [
+    {
+      "titulo": "No se pudo guardar el cliente",
+      "detalle": "Ocurrió un error inesperado",
+      "alto": 198,
+      "top": 251,
+      "bottom": 449
+    },
+    {
+      "titulo": "No se pudo guardar el cliente",
+      "detalle": "El cliente no existe",
+      "alto": 198,
+      "top": 251,
+      "bottom": 449
+    },
+    {
+      "titulo": "No se pudo guardar la compra",
+      "detalle": "El costo por caja debe ser un número entero divisible entre 10",
+      "alto": 217,
+      "top": 241,
+      "bottom": 459
+    },
+    {
+      "titulo": "No se pudo registrar la venta",
+      "detalle": "La venta no puede ser anterior a la compra del lote",
+      "alto": 195,
+      "top": 252,
+      "bottom": 448
+    },
+    {
+      "titulo": "No se pudo registrar la venta",
+      "detalle": "El abono inicial debe ser mayor a cero y menor que el total. Si paga todo, elige Contado",
+      "alto": 215,
+      "top": 243,
+      "bottom": 457
+    },
+    {
+      "titulo": "No se pudo abrir el resumen",
+      "detalle": "La fecha del abono es anterior a una factura que paga",
+      "alto": 195,
+      "top": 252,
+      "bottom": 448
+    }
+  ]
+}

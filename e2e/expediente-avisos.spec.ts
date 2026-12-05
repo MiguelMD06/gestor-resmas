@@ -7,6 +7,7 @@ import {
   fallarProximoGuardadoDeCliente,
   verificarTocableConTarjetaVisible,
 } from './helpers/falla-guardado-cliente';
+import { verificarTarjetaEnZonaDelModal } from './helpers/zona-aviso';
 
 interface Rect {
   left: number;
@@ -76,7 +77,13 @@ async function verificarTarjetaCentradaYNoTactil(page: Page, anchoEsperado: 200 
   expect(Math.abs(centroX - 195)).toBeLessThanOrEqual(2);
   expect(Math.abs(centroY - 422)).toBeLessThanOrEqual(2);
   expect(Math.round(rect.width)).toBe(anchoEsperado);
+  await verificarNoTactil(page, rect);
 
+  return rect;
+}
+
+/** Fails if a touch on the center of the card would hit the card instead of what is below. */
+async function verificarNoTactil(page: Page, rect: Rect): Promise<void> {
   const pasaToque = await page.evaluate(
     ({ x, y }) => {
       const debajo = document.elementFromPoint(x, y);
@@ -85,11 +92,9 @@ async function verificarTarjetaCentradaYNoTactil(page: Page, anchoEsperado: 200 
       }
       return !debajo.closest('.app-aviso-capa');
     },
-    { x: centroX, y: centroY },
+    { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
   );
   expect(pasaToque).toBe(true);
-
-  return rect;
 }
 
 test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844)', () => {
@@ -232,7 +237,7 @@ test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844
     await expect(modalAbono).toHaveCount(0);
     await expect(page.locator('[data-testid="tarjeta-aviso"]')).toHaveCount(0);
 
-    // 5. C12: tarjeta de error centrada de 280 px, salida de una falla real al guardar el cliente
+    // 5. C12: tarjeta de error de 280 px en la zona libre del modal, salida de una falla real al guardar el cliente
     await expedientePage.locator('[data-testid="btn-editar-cliente"]').click();
     await esperarModalEstable(modalCliente);
     const inputNombre = modalCliente.locator('[data-testid="input-nombre"] input:not(.cloned-input)');
@@ -244,7 +249,10 @@ test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844
     const tarjetaError = page.locator('[data-testid="tarjeta-aviso"]');
     await expect(tarjetaError.locator('.app-aviso-titulo')).toHaveText('No se pudo guardar el cliente');
     await expect(tarjetaError.locator('.app-aviso-detalle')).toHaveText('Ocurrió un error inesperado');
-    const errorRect = await verificarTarjetaCentradaYNoTactil(page, 280);
+    // Over the modal: centered between the header and Guardar, crossing neither of them nor Cancelar
+    const btnCancelarCliente = modalCliente.locator('[data-testid="btn-cancelar"]');
+    const errorRect = await verificarTarjetaEnZonaDelModal(modalCliente, btnGuardarCliente, btnCancelarCliente);
+    await verificarNoTactil(page, errorRect);
     await expect(tarjetaError).toHaveAttribute('role', 'alert');
 
     expect(errorRect.top).toBeGreaterThanOrEqual(0);
@@ -252,10 +260,7 @@ test.describe('B4B.3 — Confirmaciones y errores con tarjeta al centro (390x844
     expect(errorRect.left).toBeGreaterThanOrEqual(0);
     expect(errorRect.right).toBeLessThanOrEqual(390);
 
-    // La tarjeta puede tapar parte de Cancelar (se corrige en la issue #35), pero debe poder tocarse
-    await verificarTocableConTarjetaVisible(modalCliente.locator('[data-testid="btn-cancelar"]'));
-    const btnGuardarClienteRect = await rectDe(btnGuardarCliente);
-    expect(seCruzan(errorRect, btnGuardarClienteRect)).toBe(false);
+    await verificarTocableConTarjetaVisible(btnCancelarCliente);
 
     const detalleCabe = await page.evaluate(() => {
       const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]');

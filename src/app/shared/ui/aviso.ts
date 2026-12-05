@@ -19,6 +19,13 @@ interface AvisoActivo {
   readonly capa: HTMLElement;
   readonly timerSalida: ReturnType<typeof setTimeout>;
   timerEliminar: ReturnType<typeof setTimeout> | null;
+  readonly dejarDeSeguir: () => void;
+}
+
+/** Vertical strip of the screen, in viewport pixels. */
+interface Espacio {
+  readonly inicio: number;
+  readonly fin: number;
 }
 
 let avisoActivo: AvisoActivo | null = null;
@@ -37,8 +44,8 @@ function asegurarListenerModal(): void {
 function crearSvgIcono(tipo: OpcionesAviso['tipo']): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '28');
-  svg.setAttribute('height', '28');
+  svg.setAttribute('width', '22');
+  svg.setAttribute('height', '22');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
   svg.setAttribute('stroke-width', '2.5');
@@ -100,6 +107,143 @@ function construirTarjeta(opciones: OpcionesAviso): { capa: HTMLElement; tarjeta
   return { capa, tarjeta };
 }
 
+/** The presented `ion-modal` with the highest z-index, leaving out the one that just closed. */
+function modalDeArriba(modalCerrado: EventTarget | null): HTMLElement | null {
+  let arriba: HTMLElement | null = null;
+  let zArriba = Number.NEGATIVE_INFINITY;
+
+  for (const modal of Array.from(document.querySelectorAll<HTMLElement>('ion-modal'))) {
+    if (modal === modalCerrado || modal.classList.contains('overlay-hidden')) {
+      continue;
+    }
+    const z = Number.parseInt(getComputedStyle(modal).zIndex, 10) || 0;
+    if (z >= zArriba) {
+      arriba = modal;
+      zArriba = z;
+    }
+  }
+
+  return arriba;
+}
+
+/** First match that belongs to `modal` itself and not to a modal nested in it. */
+function elementoDelModal(modal: HTMLElement, selector: string): HTMLElement | null {
+  const candidatos = Array.from(modal.querySelectorAll<HTMLElement>(selector));
+  return candidatos.find((el) => el.closest('ion-modal') === modal) ?? null;
+}
+
+function altoBarraEstado(capa: HTMLElement): number {
+  const medida = document.createElement('div');
+  medida.className = 'app-aviso-medida-barra';
+  capa.appendChild(medida);
+  try {
+    return medida.getBoundingClientRect().height;
+  } finally {
+    medida.remove();
+  }
+}
+
+/** The component of the modal, which Ionic lays out as the visible sheet. */
+function paginaDelModal(modal: HTMLElement): Element | null {
+  return Array.from(modal.children).find((hijo) => hijo.classList.contains('ion-page')) ?? null;
+}
+
+/**
+ * Strips where the card does not cover the header or the main button of `modal`,
+ * in order of preference.
+ */
+function espaciosLibres(capa: HTMLElement, modal: HTMLElement): Espacio[] {
+  const pagina = paginaDelModal(modal);
+  if (!pagina) {
+    return [];
+  }
+
+  const altoPantalla = window.innerHeight;
+  const bordeHoja = pagina.getBoundingClientRect().top;
+  const finEncabezado = elementoDelModal(modal, 'ion-header')?.getBoundingClientRect().bottom ?? bordeHoja;
+  const boton = elementoDelModal(modal, '[data-boton-principal]')?.getBoundingClientRect();
+  const limite = boton ?? elementoDelModal(modal, 'ion-footer')?.getBoundingClientRect();
+
+  const sobreElBoton = { inicio: finEncabezado, fin: Math.min(limite?.top ?? altoPantalla, altoPantalla) };
+  const bajoElBoton = boton ? [{ inicio: boton.bottom, fin: altoPantalla }] : [];
+  const sobreLaHoja = { inicio: altoBarraEstado(capa), fin: Math.min(bordeHoja, altoPantalla) };
+
+  return [sobreElBoton, ...bajoElBoton, sobreLaHoja];
+}
+
+function altoDe(espacio: Espacio): number {
+  return espacio.fin - espacio.inicio;
+}
+
+/** Top of a card centered in the first strip that holds it, or else in the tallest one. */
+function posicionEnEspacios(espacios: readonly Espacio[], altoTarjeta: number): number {
+  const destino =
+    espacios.find((espacio) => altoTarjeta <= altoDe(espacio)) ??
+    espacios.reduce((mayor, espacio) => (altoDe(espacio) > altoDe(mayor) ? espacio : mayor));
+
+  return destino.inicio + (altoDe(destino) - altoTarjeta) / 2;
+}
+
+/**
+ * Moves the card to the free zone of the top modal. Without a modal, or if
+ * measuring fails, the card stays centered on the screen.
+ */
+function ubicarTarjeta(capa: HTMLElement, tarjeta: HTMLElement, modalCerrado: EventTarget | null = null): void {
+  let arriba: number | null = null;
+  try {
+    const modal = modalDeArriba(modalCerrado);
+    const espacios = modal ? espaciosLibres(capa, modal) : [];
+    if (espacios.length > 0) {
+      arriba = posicionEnEspacios(espacios, tarjeta.offsetHeight);
+    }
+  } catch {
+    arriba = null;
+  }
+
+  // A margin, unlike a padding, also accepts the negative value of a card taller than every strip
+  capa.style.alignItems = arriba === null ? '' : 'flex-start';
+  capa.style.paddingTop = arriba === null ? '' : '0px';
+  tarjeta.style.marginTop = arriba === null ? '' : `${arriba}px`;
+}
+
+/** Top of the sheet of the top modal, or null without one or if measuring fails. */
+function bordeDeLaHoja(): number | null {
+  try {
+    const modal = modalDeArriba(null);
+    return (modal && paginaDelModal(modal)?.getBoundingClientRect().top) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the card placed while the sheet or the screen changes; returns how to stop. */
+function seguirHoja(capa: HTMLElement, tarjeta: HTMLElement): () => void {
+  const reubicar = (): void => ubicarTarjeta(capa, tarjeta);
+  const alCerrarModal = (evento: Event): void => ubicarTarjeta(capa, tarjeta, evento.target);
+
+  document.addEventListener('ionBreakpointDidChange', reubicar);
+  document.addEventListener('ionModalDidDismiss', alCerrarModal);
+  window.addEventListener('resize', reubicar);
+
+  // The caller leaves its busy state right after showing the card (the progress bar of the
+  // header goes away): measure again after that render, unless the sheet is already moving
+  const hojaAlSalir = bordeDeLaHoja();
+  let cuadro = requestAnimationFrame(() => {
+    cuadro = requestAnimationFrame(() => {
+      if (bordeDeLaHoja() === hojaAlSalir) {
+        reubicar();
+      }
+    });
+  });
+
+  return () => {
+    cancelAnimationFrame(cuadro);
+    document.removeEventListener('ionBreakpointDidChange', reubicar);
+    document.removeEventListener('ionModalDidDismiss', alCerrarModal);
+    window.removeEventListener('resize', reubicar);
+  };
+}
+
 export function descartarAviso(): void {
   const actual = avisoActivo;
   avisoActivo = null;
@@ -110,6 +254,7 @@ export function descartarAviso(): void {
   if (actual.timerEliminar !== null) {
     clearTimeout(actual.timerEliminar);
   }
+  actual.dejarDeSeguir();
   try {
     actual.capa.remove();
   } catch {
@@ -128,6 +273,7 @@ export async function mostrarAviso(opciones: OpcionesAviso): Promise<void> {
   try {
     const { capa, tarjeta } = construirTarjeta(opciones);
     document.body.appendChild(capa);
+    ubicarTarjeta(capa, tarjeta);
 
     const duracionVisible = opciones.tipo === 'exito' ? DURACION_EXITO_MS : DURACION_ERROR_MS;
     const estado: AvisoActivo = {
@@ -144,6 +290,7 @@ export async function mostrarAviso(opciones: OpcionesAviso): Promise<void> {
         }, DURACION_SALIDA_MS);
       }, duracionVisible),
       timerEliminar: null,
+      dejarDeSeguir: seguirHoja(capa, tarjeta),
     };
 
     avisoActivo = estado;

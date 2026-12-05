@@ -7,6 +7,7 @@ import {
   fallarProximoGuardadoDeCliente,
   verificarTocableConTarjetaVisible,
 } from '../../helpers/falla-guardado-cliente';
+import { verificarTarjetaEnZonaDelModal } from '../../helpers/zona-aviso';
 
 interface Rect {
   left: number;
@@ -81,20 +82,11 @@ async function provocarErrorAlGuardarClienteYMedir(page: Page, modal: Locator, n
   await expect(tarjeta.locator('.app-aviso-titulo')).toHaveText('No se pudo guardar el cliente');
   await expect(tarjeta.locator('.app-aviso-detalle')).toHaveText('Ocurrió un error inesperado');
   await expect(tarjeta).toHaveAttribute('role', 'alert');
-  // The entry animation scales the card: 280 px means it already finished
-  await expect.poll(async () => (await rectDe(tarjeta)).width).toBeCloseTo(280, 0);
-
-  const tarjetaRect = await rectContenedorAviso(page);
-  expect(tarjetaRect.top).toBeGreaterThanOrEqual(0);
-  expect(tarjetaRect.bottom).toBeLessThanOrEqual(844);
-  expect(tarjetaRect.left).toBeGreaterThanOrEqual(0);
-  expect(tarjetaRect.right).toBeLessThanOrEqual(390);
-  expect(Math.abs(tarjetaRect.left + tarjetaRect.width / 2 - 195)).toBeLessThanOrEqual(2);
-  expect(Math.abs(tarjetaRect.top + tarjetaRect.height / 2 - 422)).toBeLessThanOrEqual(2);
-
-  // The card may cover part of Cancelar (to be fixed in issue #35), but it must stay tappable
-  await verificarTocableConTarjetaVisible(modal.locator('[data-testid="btn-cancelar"]'));
-  expect(seCruzan(tarjetaRect, await rectDe(btnGuardar))).toBe(false);
+  // 280 px wide, inside the screen, centered between the header and Guardar and
+  // crossing neither of them nor Cancelar, which must stay tappable
+  const btnCancelar = modal.locator('[data-testid="btn-cancelar"]');
+  await verificarTarjetaEnZonaDelModal(modal, btnGuardar, btnCancelar);
+  await verificarTocableConTarjetaVisible(btnCancelar);
 
   const detalleCabe = await tarjeta.evaluate((el) => {
     const detalle = el.querySelector('.app-aviso-detalle')!;

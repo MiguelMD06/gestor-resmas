@@ -1,0 +1,160 @@
+{
+  "bloque": "B4D.1-tarjeta-en-modales",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Unitaria 'stays centered on the screen when there is no modal' (aviso.spec.ts) pasa. E2E aviso-en-modales 'sin modal: la tarjeta de éxito es compacta, queda al centro…' exige centro a ±2 px de (195, 422) con 200 px, y la e2e de C4 exige lo mismo para la de error (280 px) ya sin modal. Las dos pasan en `npx playwright test --workers=1` (60 passed) y en la tanda con --repeat-each=3 (57 passed)."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "El helper verificarTarjetaEnZonaDelModal (e2e/helpers/zona-aviso.ts) espera 280 px de ancho (sin escala) y exige el centro vertical a ±2 px entre el borde inferior del ion-header y el superior del botón principal, más el centro horizontal a ±2 px de 195. Mi verificarEnZona (e2e/verificacion/b4d-1) lo comprueba de forma independiente con aporte sobre compra, dos fallas seguidas y la barra de estado simulada de 40 px. Todo pasa."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "Pasan las e2e de aviso-en-modales.spec.ts con fallas reales de `run`: editar cliente a 0,65/0,9 (UPDATE clientes), nuevo cliente a 0,65 (INSERT INTO clientes), aporte a 0,72/0,95 (INSERT INTO movimientos_dinero) y compra a 0,92/1 (INSERT INTO lotes_cajas). Cada caso comprueba el título exacto, el detalle 'Ocurrió un error inesperado', contarEscriturasFallidas === 1, que la tarjeta queda dentro de la pantalla y que no se cruza con el encabezado, Cancelar ni el botón principal. Pasan 3 veces seguidas con --workers=2."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "E2E 'resumen de venta: al fallar la venta se cierra solo…': la tarjeta 'No se pudo registrar la venta' queda centrada a ±2 px de (195, 422) con el modal ya cerrado, visible y sin la clase de salida, y después se va sola (toHaveCount(0)). Pasa en las dos corridas de Playwright."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Unitarias de aviso.spec.ts que pasan (649/649): zona exacta de 204 → 358; 205 → espacio (2); (2) exacto de 234; (3) bajo una barra de 40 px; (3) exacto de 255; 256 → centrada en el más alto (39.5); la zona como el más alto; botón por debajo de la pantalla. Además mi e2e con `min-height: 260px` en la app real: la tarjeta va al espacio (3) encima de la hoja (centro a ±2 px) sin cruzar el encabezado, Guardar ni Cancelar. Pasa."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "E2E 'con la tarjeta visible, pasar la hoja de 0,65 a 0,9…' pasa (el top baja más de 150 px y queda centrada en la nueva zona). Mis e2e del caso inverso (0,9 → 0,65) y de resize a 390×700 también pasan. Pasan las unitarias de ionBreakpointDidChange, de ionModalDidDismiss (el modal que se cierra no cuenta aunque siga en el DOM, y se pasa al modal de abajo) y de resize."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "Pasa la unitaria it.each 'stops following the sheet once …' para la salida por tiempo, por descartarAviso y por otra tarjeta. Pasa la unitaria que cuenta las escuchas con spies sobre add/removeEventListener: [1,1,1] tras 3 tarjetas y [0,0,0] tras descartarAviso. En el código, dejarDeSeguir se llama en descartarAviso, que también corre al reemplazar una tarjeta y al terminar la salida."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "Pasan las unitarias: 'counts the presented modal with the highest z-index', 'ignores a modal with overlay-hidden…', 'ignores the header, button and footer of a modal nested…', 'uses the top of the footer…', 'uses the bottom of the screen…' y 'centers the card of the payment modal…' (zona de 684 px hasta el botón, no hasta el footer). Mi e2e con el aporte abierto sobre la compra confirma, en la app real, que cuenta el modal de arriba."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "`git diff` de abono.modal.ts, cliente.modal.ts, aporte.modal.ts, nueva-compra.modal.ts y resumen-venta.modal.ts: cada uno muestra solo `+ data-boton-principal` en btn-revisar-abono, btn-guardar-cliente, btn-guardar-aporte, btn-guardar-compra y btn-aceptar-venta. Mi e2e comprueba que compra, aporte y cliente tienen exactamente 1 [data-boton-principal] con el data-testid correcto."
+    },
+    {
+      "id": "C10",
+      "cumple": true,
+      "evidencia": "El diff de expediente-avisos.spec.ts, b4b-2 y b4b-3 reemplaza el centro de la pantalla por verificarTarjetaEnZonaDelModal (no se cruza con el encabezado, Cancelar ni Guardar; centro de la zona), quita el comentario de #35 y mantiene verificarTocableConTarjetaVisible(Cancelar). verificarTarjetaCentradaYNoTactil sigue exigiendo (195, 422) donde no hay modal. `git diff` de e2e/verificacion/b4c-1 y b4c-2 sale vacío, y esas pruebas pasan dentro de las 60 de la suite completa."
+    },
+    {
+      "id": "C11",
+      "cumple": true,
+      "evidencia": "Las e2e de aviso-en-modales (medidasDeTarjeta) y de b4b-3 pasan con: relleno de 18px, ícono de 44px×44px con borde de 2px y margin-bottom de 10px, SVG de 22, título de 16px y peso 600, detalle de 14px con margin-top de 4px, anchos de 280/200px, fondo rgb(23,24,27), borde 1px rgb(42,44,49) y radio de 22px. La tarjeta de error del cliente mide 136 px de alto (offsetHeight, ±2). Pasa también la unitaria del SVG de 22."
+    },
+    {
+      "id": "C12",
+      "cumple": true,
+      "evidencia": "Un grep de waitForTimeout, try {, .catch(, toThrow() y setTimeout en aviso-en-modales.spec.ts, falla-escritura.ts, zona-aviso.ts, aviso.spec.ts y vender.page.spec.ts no devuelve nada. Revisé las pruebas: cada título ejercita su función (mostrarAviso/descartarAviso y el canDismiss real que se pasa a modalCtrl.create), los límites se prueban con el valor exacto (204/205, 234, 255/256) y no hay rechazos sin acotar."
+    },
+    {
+      "id": "C13",
+      "cumple": true,
+      "evidencia": "Comando del bloque corrido por partes: `npm run lint` → 'All files pass linting', typecheck e2e y Prettier OK (exit 0). `npx ng test --no-watch --runner-config planificacion/herramientas/vitest-pocos-workers.mts` → 75 archivos y 649 tests pasados. `npm run build` → exit 0. `npx playwright test --workers=1` → 60 passed (5.0m). `npx playwright test e2e/aviso-en-modales.spec.ts e2e/expediente-avisos.spec.ts e2e/verificacion/b4b-2 e2e/verificacion/b4b-3 e2e/verificacion/b4d-1 --repeat-each=3 --workers=2` → 57 passed (2.7m), sin flaky."
+    },
+    {
+      "id": "C14",
+      "cumple": true,
+      "evidencia": "vender.page.ts:1139 cambió canDismiss a `role === ROL_ERROR || soloCierreExplicito(data, role)`. Pasa la unitaria 'lets the summary modal close with error, saved or cancel roles…': true para ROL_ERROR, ROL_GUARDADO y ROL_CANCELAR; false para backdrop, gesture y undefined; soloCierreExplicito(undefined, ROL_ERROR) sigue en false. formulario.ts no tiene cambios. La e2e de C4 confirma el cierre solo y la recarga de Vender ('7 resmas' tras el cambio de stock por detrás) y conserva el borrador."
+    }
+  ],
+  "detalles": [
+    {
+      "archivo": "e2e/helpers/zona-aviso.ts",
+      "criterio": "",
+      "bloqueante": false,
+      "descripcion": "Detalle: verificarTarjetaEnZonaDelModal fija 844 y 390/195 como alto y ancho de la pantalla en vez de leer page.viewportSize(). Sirve porque todas las pruebas que la usan corren a 390×844, pero daría falsos resultados si alguien la usa con otro viewport.",
+      "linea": 42
+    },
+    {
+      "archivo": "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts",
+      "criterio": "C11",
+      "bloqueante": false,
+      "descripcion": "Detalle: `alto: Math.abs(tarjeta.offsetHeight - 136) <= 2 ? 136 : tarjeta.offsetHeight` mete la tolerancia dentro del objeto esperado. Funciona y, si falla, muestra el alto real, pero es menos legible que una aserción aparte con toBeLessThanOrEqual(2).",
+      "linea": 304
+    }
+  ],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "Los 14 criterios se cumplen: lint, 649 unitarias, build, toda la e2e (60) y la tanda tocada más mis 8 pruebas de b4d-1 con --repeat-each=3 (57) pasan, y no encontré fallas al intentar romperlo (modales apilados, fallas repetidas, resize, barra de 40 px, tarjeta más alta que la zona). Solo quedan dos detalles no bloqueantes en los ayudantes de prueba.",
+  "archivosImplementador": [],
+  "archivosVerificador": [
+    "e2e/verificacion/b4d-1/b4d-1.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npx ng test --no-watch --runner-config planificacion/herramientas/vitest-pocos-workers.mts && npm run build && npx playwright test --workers=1 && npx playwright test e2e/aviso-en-modales.spec.ts e2e/expediente-avisos.spec.ts e2e/verificacion/b4b-2 e2e/verificacion/b4b-3 e2e/verificacion/b4d-1 --repeat-each=3 --workers=2",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "5fb15c26-a7bd-4059-895e-b1494c7cba53",
+    "verificador": "3bbfa6a0-5921-46ff-a04d-bf02a8ddda32"
+  },
+  "duracionSegundos": 1311,
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 64288,
+      "tokensCache": 237341,
+      "tokensSalida": 1798,
+      "costoUsd": 0.2988501,
+      "duracionSegundos": 54.6
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 137822,
+      "tokensCache": 2775297,
+      "tokensSalida": 18778,
+      "costoUsd": 2.0329954000000003,
+      "duracionSegundos": 746.6
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": {
+      "semanal": 0.20462356507778168,
+      "cincoHoras": 0.7863272428512573
+    },
+    "fin": {
+      "semanal": 0.2100834995508194,
+      "cincoHoras": 0.7961698770523071
+    }
+  },
+  "modelos": {
+    "implementador": "claude:sonnet@high",
+    "verificador": "claude:opus@high"
+  },
+  "parUsado": "respaldo",
+  "presupuestoGemini": {
+    "presupuestoDia": 0.03315138419469198,
+    "gastadoHoy": 0.14428474009037018,
+    "reservado": 0,
+    "costoEstimado": 0.02,
+    "disponible": 0.05462356507778168,
+    "motivo": "presupuesto diario de Gemini agotado: gastado hoy 14.4 %, reservado 0 % y este bloque 2 % de 3.3 %"
+  }
+}

@@ -103,6 +103,36 @@ Si tu bloque corre en paralelo con otro, la tarea dice cuáles de estos comandos
 Cierra con una sección `## Key Learnings` de 1 a 5 puntos numerados, cada uno con un aprendizaje reutilizable en una oración completa. Omítela si no hubo ninguno.
 
 
+# Retoma del bloque B4D.1 (intento 5)
+
+Este intento es para que el bloque **se verifique**. La implementación ya está terminada en el árbol, sin commit:
+
+- Intento 1: se cortó por falta de memoria.
+- Intento 2: el implementador terminó la tarea y pasó toda la verificación; el verificador se cortó por la cuota de Claude.
+- Intento 3: el implementador agregó el arreglo del cierre del resumen de venta (C14) y ajustó la e2e de C4. Pasó toda la verificación: lint, unitarias, build y e2e. El verificador volvió a cortarse por la cuota de Claude.
+- Intento 4: se cortó por falta de memoria mientras corrían las pruebas unitarias, que abren 11 procesos de unos 300 MB.
+
+Así va el criterio C14 (agregado en el intento 3):
+
+- C14: Cuando falla la venta, el resumen de venta se cierra solo con `ROL_ERROR` y Vender recarga sus datos; su `canDismiss` admite `ROL_ERROR`, `ROL_GUARDADO` y `ROL_CANCELAR`, y rechaza el backdrop, el gesto y un rol vacío. `soloCierreExplicito` no cambia.
+
+Rutas permitidas además de las de la tarea: `src/app/ventas/ui/vender.page.ts` (solo el `canDismiss` del resumen de venta) y `src/app/ventas/ui/vender.page.spec.ts`. La issue #37 (`aria-disabled` en `ion-button`) queda fuera del bloque.
+
+## Memoria (los dos agentes)
+
+El equipo tiene poca memoria libre. Corre las pruebas unitarias **siempre** con
+`npx ng test --no-watch --runner-config planificacion/herramientas/vitest-pocos-workers.mts`
+(la misma configuración del proyecto, con 4 workers), nunca con `npm run test:unit` ni `ng test` a secas. Corre Playwright con `--workers=1` o `--workers=2`, un comando a la vez, y cierra todo servidor o navegador al terminar.
+
+## Implementador
+
+No cambies nada. Corre `npm run lint` y las pruebas unitarias (con el comando de arriba) para confirmar que el árbol sigue entero, y reporta el resultado en pocas líneas. Si algo falla, corrígelo y dilo. No corras Playwright: la verificación lo hace.
+
+## Verificador
+
+El verificador del intento 3 dejó una prueba a medias, que se movió fuera del repositorio: `planificacion/etapas/4d-tarjeta-en-modales/bloques/B4D.1-tarjeta-en-modales/logs-intento3/verificador-parcial.spec.ts.txt`. Puedes usarla como punto de partida o empezar de cero. Tus pruebas van en `e2e/verificacion/b4d-1/`. Corre los comandos de Playwright uno a la vez y no dejes servidores ni navegadores abiertos.
+
+
 # Tarea del bloque B4D.1 — Tarjeta compacta en la zona libre del modal (issue #35)
 
 ## Objetivo
@@ -235,6 +265,8 @@ Para cambiar la altura de la hoja usa `setCurrentBreakpoint` del `ion-modal` y e
 - C11: Tarjeta compacta, medida en la app real a 390×844 en la de éxito y la de error: ícono de 44×44 px con borde de 2 px y `margin-bottom` de 10 px, SVG del ícono de 22 px, relleno de la tarjeta de 18 px, título de 16 px y peso 600, detalle de 14 px con `margin-top` de 4 px; anchos de 200 y 280 px y colores, borde y radio iguales a hoy. La de error con "No se pudo guardar el cliente" y "Ocurrió un error inesperado" mide 136 px de alto (±2 px). `b4b-3` comprueba los valores nuevos.
 - C12: Las pruebas nuevas cumplen la regla 6 del proyecto: cada una ejercita lo que dice su título, los rechazos se acotan al error exacto, nada de `try/catch` ni `.catch(() => undefined)` que oculte un fallo, y sin `waitForTimeout` ni retardos fijos (la demora dentro de un `run` sustituido para simular una escritura lenta está permitida).
 - C13: `npm run lint`, `npm run test:unit`, `npm run build` y `npx playwright test --workers=1` pasan, y las e2e tocadas pasan tres veces seguidas en paralelo: `npx playwright test e2e/aviso-en-modales.spec.ts e2e/expediente-avisos.spec.ts e2e/verificacion/b4b-2 e2e/verificacion/b4b-3 --repeat-each=3 --workers=2`.
+- C14: Cuando falla la venta, el resumen de venta se cierra solo con `ROL_ERROR` y Vender recarga sus datos; su `canDismiss` admite `ROL_ERROR`, `ROL_GUARDADO` y `ROL_CANCELAR`, y rechaza el backdrop, el gesto y un rol vacío. `soloCierreExplicito` no cambia.
+  Cómo comprobarlo: prueba unitaria del `canDismiss` en `vender.page.spec.ts` y la e2e de C4.
 
 ## Verificación antes de terminar (manda sobre `base.md`)
 

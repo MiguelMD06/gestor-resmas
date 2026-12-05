@@ -14,6 +14,7 @@
 | 4 | Cartera y expediente del cliente | RF-06, RF-11, RF-12, RF-13, RF-14, RF-15; confirmación del abono (R-15) | ✅ hecha (PR #23) | [PLAN](etapas/4-cartera-expediente/PLAN.md) | `etapas/4-cartera-expediente/reporte` |
 | 4B | Ajustes visuales de la Etapa 4 | issues #24 a #28: botón deshabilitado gris, «Hoy» en el abono, avisos que no tapan, expediente sin acciones sin deuda, separación del segmento | ✅ hecha (PR #32) | [PLAN](etapas/4b-ajustes-visuales/PLAN.md) | `etapas/4b-ajustes-visuales/reporte` |
 | 4C | Pruebas e2e estables | issue #33: esperas fijas y tarjeta de error armada a mano en las e2e | ✅ hecha (PR #36) | [PLAN](etapas/4c-pruebas-e2e-estables/PLAN.md) | — |
+| 4E | Guardado real en la verificación del B4B.1 | issue #34: estado guardando forzado a mano en la e2e del B4B.1; permisos por bloque de agy | ✅ hecha (PR por abrir) | [PLAN](etapas/4e-guardado-real-b4b1/PLAN.md) | — |
 | 5 | Finanzas: retiros, traspasos y dashboard | RN-04, RF-17, RF-18, RF-19, RF-20, RF-21; A5 (ganancia mensual) | pendiente | — | — |
 | 6 | Respaldo, historial de ventas y anulaciones | RNF-06; A7 (una migración nueva); historial de ventas por número, cliente (incluido Mostrador) o fecha | pendiente | — | — |
 | 7 | APK de release firmada | RNF-01 (entrega): clave de firma, nombre, ícono y versión de la app | pendiente | — | — |

@@ -1,0 +1,164 @@
+{
+  "bloque": "B4E.1-guardado-real",
+  "estado": "ESCALADO",
+  "codigo": "NO_CONVERGE",
+  "motivo": "no aprobo tras 2 correcciones",
+  "correcciones": 2,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "`rg -n \"disabled\\s*=|aria-busy|setAttribute|removeAttribute\" e2e/verificacion/b4b-1`: en b4b-1.verificacion.spec.ts solo quedan las líneas 67-68 (lectura de `disabled`/`aria-busy` dentro de `medirBoton`, sin asignar). Las asignaciones que aparecen (líneas 177, 186, 235-238) están en b4b-1.adversarial.spec.ts, que no se tocó (git status limpio para ese archivo) y no es el archivo del criterio."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Leí la prueba: hace clic real en `btn-aceptar-venta` con `INSERT INTO ventas (` retenido y mide con `expect.poll` disabled=true, aria-busy='true', fondo igual al habilitado y opacidad 0,6; Volver con borde rgb(58, 61, 68), texto rgb(107, 111, 120), fondo rgba(0, 0, 0, 0), opacidad 1. Mi prueba b4e-1 (wrapper propio sobre jeep.run) confirmó con la escritura detenida: intentos=1, aplicadas=0 y COUNT(*) de ventas=0 por `jeep.query`; el doble toque forzado no produce un segundo intento."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "No hay `waitForTimeout`, `page.clock` ni `setTimeout` de espera en la prueba; la liberación es `controlVenta.liberar()` (resolve de una promesa). Los únicos `setTimeout` son `test.setTimeout(60000)`. Mutaciones en una copia temporal con node_modules copiado, puerto 4301, fuera del repositorio y sin tocar src/ real: quitar `[attr.aria-busy]` de btn-aceptar-venta → la prueba falla; quitar `guardando() ||` del `[disabled]` de Aceptar → falla; solo de Volver → falla; ambos → falla."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Tras `liberar()` la prueba espera `app-resumen-venta-modal` con count 0, comprueba conteo de INSERT=1 y en el expediente de Ana Pérez `tarjeta-factura` count 1. Mi prueba b4e-1 comprobó además filas en `ventas` = 1 y aplicadas=1 tras liberar."
+    },
+    {
+      "id": "C5",
+      "cumple": false,
+      "evidencia": "El implementador no cambió nada en esta ronda: `git diff --stat` sigue en 145 inserciones y 28 borrados en b4b-1.verificacion.spec.ts, y `src/` no se tocó (abono.modal.ts:81 sigue con `guardando() || abriendoResumen() || cerrando()`). En una copia temporal nueva (puerto 4301, fuera del repo) dejé esa línea como `[disabled]=\"abriendoResumen() || cerrando()\"` y corrí `npx playwright test e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts -g \"C1, C2\" --workers=1`: 1 passed. La prueba no falla, así que la comprobación que pide el criterio sigue sin cumplirse. Causa: `abriendoResumen()` ya deshabilita Cancelar durante todo el resumen del abono, antes de pulsar Aceptar. Las demás partes de C5 siguen cumpliéndose."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "`git diff --stat`: solo cambia e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts. En el diff no se tocan las mediciones de aporte, compra ni abono con monto 20000. Las aserciones C1 a C4 y las etiquetas de `BOTONES_MEDICION` quedan iguales; solo se añadieron las claves nuevas en el `poll`."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "`npm run lint`: exit 0 (eslint, typecheck:e2e y prettier --check). `npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --workers=1`: 5 passed. `--repeat-each=3 --workers=2`: 15 passed. Tras las pruebas no quedó ningún servidor en 4200 ni 4301."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [
+    {
+      "archivo": "e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts",
+      "criterio": "C5",
+      "bloqueante": true,
+      "descripcion": "El hallazgo bloqueante de las rondas 1 y 2 sigue abierto, sin ningún cambio. La medición de `btn-cancelar-abono` no depende de `guardando()`. Reproducción: en una copia, dejar `[disabled]=\"abriendoResumen() || cerrando()\"` en src/app/cartera/ui/abono.modal.ts:81 y correr `npx playwright test e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts -g \"C1, C2\"`; la prueba pasa. El criterio no se puede satisfacer con la app actual porque `abriendoResumen()` cubre el mismo estado. Esto necesita una decisión del orquestador: reformular C5 y su comprobación, o cambiar la app. Mientras el implementador no pueda tocar `src/`, repetir la ronda no lo resuelve.",
+      "linea": 392
+    }
+  ],
+  "resumenVerificador": "La ronda 2 no tuvo ningún cambio y el bloqueo de C5 sigue igual: quitar `guardando() ||` de `btn-cancelar-abono` deja la prueba en verde porque `abriendoResumen()` ya lo deshabilita. `npm run lint`, la corrida con `--workers=1` (5 passed) y la de `--repeat-each=3 --workers=2` (15 passed) pasan, y no quedó ningún servidor abierto.",
+  "archivosImplementador": [
+    "e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "e2e/verificacion/b4e-1/b4e-1.verificador.spec.ts"
+  ],
+  "pruebaFinal": null,
+  "conversaciones": {
+    "implementador": "b98d730c-a117-43d1-a665-074f4338b205",
+    "verificador": "8b43fcbd-4685-4f8b-9b90-4c271e154352"
+  },
+  "duracionSegundos": 2163,
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen-high",
+      "effort": null,
+      "estado": "SUCCESS",
+      "tokensEntrada": 128704,
+      "tokensCache": 1841623,
+      "tokensSalida": 23808,
+      "costoUsd": null,
+      "duracionSegundos": 515.1
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 123364,
+      "tokensCache": 2591059,
+      "tokensSalida": 17637,
+      "costoUsd": 0.9288319,
+      "duracionSegundos": 870.5
+    },
+    {
+      "turno": "r1-implementador",
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen-high",
+      "effort": null,
+      "estado": "SUCCESS",
+      "tokensEntrada": 234050,
+      "tokensCache": 2122175,
+      "tokensSalida": 28465,
+      "costoUsd": null,
+      "duracionSegundos": 38.6
+    },
+    {
+      "turno": "r1-verificador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 8882,
+      "tokensCache": 642366,
+      "tokensSalida": 2659,
+      "costoUsd": 0.1263306,
+      "duracionSegundos": 347.7
+    },
+    {
+      "turno": "r2-implementador",
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen-high",
+      "effort": null,
+      "estado": "SUCCESS",
+      "tokensEntrada": 243840,
+      "tokensCache": 2418395,
+      "tokensSalida": 30781,
+      "costoUsd": null,
+      "duracionSegundos": 22.2
+    },
+    {
+      "turno": "r2-verificador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 5342,
+      "tokensCache": 539220,
+      "tokensSalida": 2143,
+      "costoUsd": 0.0967,
+      "duracionSegundos": 344.6
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": {
+      "semanal": 0.5922932624816895,
+      "cincoHoras": 0.9886597394943237
+    },
+    "fin": {
+      "semanal": 0.5792683362960815,
+      "cincoHoras": 0.9665600061416626
+    }
+  },
+  "modelos": {
+    "implementador": "agy:gemini-4-hydrogen-high",
+    "verificador": "claude:sonnet@high"
+  },
+  "parUsado": "principal",
+  "presupuestoGemini": {
+    "presupuestoDia": 0.11315708756446838,
+    "gastadoHoy": 0.010335087776184082,
+    "reservado": 0,
+    "costoEstimado": 0.02,
+    "disponible": 0.44229326248168943,
+    "motivo": "presupuesto diario de Gemini: gastado hoy 1 %, reservado 0 % y este bloque 2 % de 11.3 %"
+  }
+}

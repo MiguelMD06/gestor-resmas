@@ -1,0 +1,75 @@
+{
+  "bloque": "B4D.1-tarjeta-en-modales",
+  "estado": "ESCALADO",
+  "codigo": "SIN_CUOTA",
+  "motivo": "cuota agotada en turno del verificador (r0)",
+  "correcciones": 0,
+  "criterios": [],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "",
+  "archivosImplementador": [
+    "e2e/aviso-en-modales.spec.ts",
+    "e2e/expediente-avisos.spec.ts",
+    "e2e/verificacion/b4b-2/b4b-2.verificacion.spec.ts",
+    "e2e/verificacion/b4b-3/b4b-3.verificacion.spec.ts",
+    "src/app/shared/ui/aviso.spec.ts",
+    "src/app/shared/ui/aviso.ts"
+  ],
+  "archivosVerificador": [],
+  "pruebaFinal": null,
+  "conversaciones": {
+    "implementador": "c5f215f6-dfb0-4424-907b-221d16b66d9c",
+    "verificador": "34833e5d-8c26-476b-b94d-1d18bb6b2be4"
+  },
+  "duracionSegundos": 1394,
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 180742,
+      "tokensCache": 4320935,
+      "tokensSalida": 39124,
+      "costoUsd": 1.5461855,
+      "duracionSegundos": 1272.6
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high",
+      "estado": "ERROR",
+      "tokensEntrada": 122104,
+      "tokensCache": 1063555,
+      "tokensSalida": 6847,
+      "costoUsd": 1.3263870000000002,
+      "duracionSegundos": 113.7
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": {
+      "semanal": 0.25331902503967285,
+      "cincoHoras": 0.6476428508758545
+    },
+    "fin": {
+      "semanal": 0.2610410451889038,
+      "cincoHoras": 0.6485309600830078
+    }
+  },
+  "modelos": {
+    "implementador": "claude:sonnet@high",
+    "verificador": "claude:opus@high"
+  },
+  "parUsado": "respaldo",
+  "presupuestoGemini": {
+    "presupuestoDia": 0.03315138419469198,
+    "gastadoHoy": 0.095589280128479,
+    "reservado": 0,
+    "costoEstimado": 0.02,
+    "disponible": 0.10331902503967286,
+    "motivo": "presupuesto diario de Gemini agotado: gastado hoy 9.6 %, reservado 0 % y este bloque 2 % de 3.3 %"
+  }
+}

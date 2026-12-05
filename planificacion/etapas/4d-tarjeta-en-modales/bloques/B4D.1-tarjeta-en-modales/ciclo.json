@@ -1,0 +1,48 @@
+{
+  "repo": "C:/Users/juand/Desktop/Universidad Surcolombiana/ProyectosPersonales/gestor-resmas",
+  "implementador": "gemini-4-hydrogen-high",
+  "verificador": {
+    "motor": "claude",
+    "modelo": "sonnet",
+    "effort": "high"
+  },
+  "respaldo": {
+    "implementador": {
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high"
+    },
+    "verificador": {
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high"
+    }
+  },
+  "permitidos": [
+    "src/app/shared/ui/aviso.ts",
+    "src/app/shared/ui/aviso.spec.ts",
+    "src/app/shared/ui/estilos/_aviso.scss",
+    "src/app/clientes/ui/cliente.modal.ts",
+    "src/app/finanzas/ui/aporte.modal.ts",
+    "src/app/inventario/ui/nueva-compra.modal.ts",
+    "src/app/ventas/ui/resumen-venta.modal.ts",
+    "src/app/cartera/ui/abono.modal.ts",
+    "e2e/expediente-avisos.spec.ts",
+    "e2e/verificacion/b4b-2/**",
+    "e2e/verificacion/b4b-3/**",
+    "e2e/helpers/**",
+    "e2e/aviso-en-modales.spec.ts",
+    "src/app/ventas/ui/vender.page.ts",
+    "src/app/ventas/ui/vender.page.spec.ts"
+  ],
+  "pruebasVerificador": "e2e/verificacion/b4d-1",
+  "comandoPrueba": "npm run lint && npx ng test --no-watch --runner-config planificacion/herramientas/vitest-pocos-workers.mts && npm run build && npx playwright test --workers=1 && npx playwright test e2e/aviso-en-modales.spec.ts e2e/expediente-avisos.spec.ts e2e/verificacion/b4b-2 e2e/verificacion/b4b-3 e2e/verificacion/b4d-1 --repeat-each=3 --workers=2",
+  "ignorar": [
+    "planificacion/**",
+    "test-results/**",
+    "playwright-report/**",
+    "www/**"
+  ],
+  "maxCorrecciones": 2,
+  "timeoutMinutos": 90
+}

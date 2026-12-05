@@ -307,10 +307,35 @@ describe('VenderPage', () => {
         alCambiarGuardando: expect.any(Function),
         alGuardar: expect.any(Function),
       },
-      canDismiss: soloCierreExplicito,
+      canDismiss: expect.any(Function),
     });
     expect(component.clienteSeleccionado()).toEqual(ana);
     expect(component.lineas()).toHaveLength(1);
+  });
+
+  it('lets the summary modal close with error, saved or cancel roles, but not by backdrop, gesture or no role', async () => {
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: null, role: ROL_CANCELAR }),
+    });
+    await component.ionViewWillEnter();
+    component.agregarLote(loteCartaA);
+    component.actualizarCantidad(loteCartaA.idLote, '1');
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+
+    await component.abrirResumen();
+
+    const { canDismiss } = mockModalCtrl.create.mock.calls[0][0] as {
+      canDismiss: (data?: unknown, role?: string) => Promise<boolean>;
+    };
+    await expect(canDismiss({ error: true }, ROL_ERROR)).resolves.toBe(true);
+    await expect(canDismiss({ guardado: true }, ROL_GUARDADO)).resolves.toBe(true);
+    await expect(canDismiss(null, ROL_CANCELAR)).resolves.toBe(true);
+    await expect(canDismiss(undefined, 'backdrop')).resolves.toBe(false);
+    await expect(canDismiss(undefined, 'gesture')).resolves.toBe(false);
+    await expect(canDismiss(undefined, undefined)).resolves.toBe(false);
+    // The shared guard of the other modals keeps rejecting the error role
+    await expect(soloCierreExplicito(undefined, ROL_ERROR)).resolves.toBe(false);
   });
 
   it('resets client to Mostrador and reloads lots after summary modal saves (D12, E13)', async () => {

@@ -286,6 +286,7 @@ interface PreviewAplicacion {
         [attr.aria-busy]="abriendoResumen() ? 'true' : null"
         (click)="abrirResumen()"
         data-testid="btn-revisar-abono"
+        data-boton-principal
       >
         {{ textoBotonRevisar() }}
       </ion-button>

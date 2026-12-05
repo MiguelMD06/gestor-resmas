@@ -1,0 +1,74 @@
+{
+  "bloque": "B4D.1-tarjeta-en-modales",
+  "estado": "ESCALADO",
+  "codigo": "SIN_CUOTA",
+  "motivo": "cuota agotada en turno del verificador (r0)",
+  "correcciones": 0,
+  "criterios": [],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "",
+  "archivosImplementador": [
+    "e2e/aviso-en-modales.spec.ts",
+    "e2e/helpers/falla-escritura.ts",
+    "e2e/helpers/zona-aviso.ts",
+    "src/app/ventas/ui/vender.page.spec.ts",
+    "src/app/ventas/ui/vender.page.ts"
+  ],
+  "archivosVerificador": [],
+  "pruebaFinal": null,
+  "conversaciones": {
+    "implementador": "a419ec73-b275-4d3a-aecd-daac00ece34c",
+    "verificador": "6f893ad9-21aa-4d16-9783-6ebf11e74223"
+  },
+  "duracionSegundos": 1391,
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 182876,
+      "tokensCache": 2493320,
+      "tokensSalida": 17902,
+      "costoUsd": 1.1597840000000001,
+      "duracionSegundos": 682
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high",
+      "estado": "ERROR",
+      "tokensEntrada": 0,
+      "tokensCache": 0,
+      "tokensSalida": 0,
+      "costoUsd": 1.858144,
+      "duracionSegundos": 700.3
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": {
+      "semanal": 0.2610410451889038,
+      "cincoHoras": 1
+    },
+    "fin": {
+      "semanal": 0.2610410451889038,
+      "cincoHoras": 1
+    }
+  },
+  "modelos": {
+    "implementador": "claude:sonnet@high",
+    "verificador": "claude:opus@high"
+  },
+  "parUsado": "respaldo",
+  "presupuestoGemini": {
+    "presupuestoDia": 0.03315138419469198,
+    "gastadoHoy": 0.08786725997924805,
+    "reservado": 0,
+    "costoEstimado": 0.02,
+    "disponible": 0.11104104518890381,
+    "motivo": "presupuesto diario de Gemini agotado: gastado hoy 8.8 %, reservado 0 % y este bloque 2 % de 3.3 %"
+  }
+}

@@ -7,6 +7,7 @@ import {
   fallarProximoGuardadoDeCliente,
   verificarTocableConTarjetaVisible,
 } from '../../helpers/falla-guardado-cliente';
+import { verificarTarjetaEnZonaDelModal } from '../../helpers/zona-aviso';
 
 interface Rect {
   left: number;
@@ -15,12 +16,6 @@ interface Rect {
   bottom: number;
   width: number;
   height: number;
-}
-
-function seCruzan(a: Rect, b: Rect): boolean {
-  const solapaX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-  const solapaY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-  return solapaX >= 1 && solapaY >= 1;
 }
 
 async function rectDe(locator: Locator): Promise<Rect> {
@@ -166,6 +161,10 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
         borderWidth: csTarjeta.borderTopWidth,
         borderColor: csTarjeta.borderTopColor,
         radius: csTarjeta.borderTopLeftRadius,
+        padding: csTarjeta.padding,
+        iconoMargen: csIcono.marginBottom,
+        svgW: getComputedStyle(icono.querySelector('svg')!).width,
+        svgH: getComputedStyle(icono.querySelector('svg')!).height,
         iconoW: csIcono.width,
         iconoH: csIcono.height,
         iconoBorderWidth: csIcono.borderTopWidth,
@@ -187,12 +186,16 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
       borderWidth: '1px',
       borderColor: 'rgb(42, 44, 49)',
       radius: '22px',
-      iconoW: '60px',
-      iconoH: '60px',
+      padding: '18px',
+      iconoMargen: '10px',
+      svgW: '22px',
+      svgH: '22px',
+      iconoW: '44px',
+      iconoH: '44px',
       iconoBorderWidth: '2px',
       iconoBorderColor: 'rgb(52, 211, 153)',
       iconoAriaHidden: 'true',
-      tituloSize: '17px',
+      tituloSize: '16px',
       tituloWeight: '600',
       tieneDetalle: false,
     });
@@ -238,7 +241,7 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
     await modalSelector.locator('[data-testid="btn-cerrar-selector-cliente"]').click();
     await expect(modalSelector).toBeHidden();
 
-    // 4. C2, C3 & C12: con una falla real al guardar el cliente, la tarjeta de error de 280 px queda por encima de ClienteModal, cumple estilos, cabe el detalle, no se cruza con Guardar y deja tocar Cancelar
+    // 4. C2, C3 & C12: con una falla real al guardar el cliente, la tarjeta de error de 280 px queda por encima de ClienteModal en su zona libre, cumple estilos, cabe el detalle, no se cruza con el encabezado, Cancelar ni Guardar y deja tocar Cancelar
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
     await clientesPage.locator('[data-testid="item-cliente"]', { hasText: 'Ana Prueba' }).click();
     const expedientePage = page.locator('app-expediente');
@@ -266,7 +269,9 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
     await expect(tarjetaError.locator('.app-aviso-titulo')).toHaveText('No se pudo guardar el cliente');
     await expect(tarjetaError.locator('.app-aviso-detalle')).toHaveText('Ocurrió un error inesperado');
 
-    const rectModalError = await esperarTarjetaEstable(page, 280);
+    // 280 px de ancho, centrada entre el encabezado y Guardar, sin cruzarse con ellos ni con Cancelar
+    const btnCancelarCliente = modalCliente.locator('[data-testid="btn-cancelar"]');
+    const rectModalError = await verificarTarjetaEnZonaDelModal(modalCliente, btnGuardarCliente, btnCancelarCliente);
     const estilosError = await page.evaluate(() => {
       const tarjeta = document.querySelector('[data-testid="tarjeta-aviso"]') as HTMLElement;
       const icono = tarjeta.querySelector('.app-aviso-icono') as HTMLElement;
@@ -283,6 +288,10 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
         borderWidth: csTarjeta.borderTopWidth,
         borderColor: csTarjeta.borderTopColor,
         radius: csTarjeta.borderTopLeftRadius,
+        padding: csTarjeta.padding,
+        iconoMargen: csIcono.marginBottom,
+        svgW: getComputedStyle(icono.querySelector('svg')!).width,
+        svgH: getComputedStyle(icono.querySelector('svg')!).height,
         iconoW: csIcono.width,
         iconoH: csIcono.height,
         iconoBorderWidth: csIcono.borderTopWidth,
@@ -291,40 +300,46 @@ test.describe('Verificacion independiente B4B.3 — Confirmaciones y errores al 
         tituloSize: csTitulo.fontSize,
         tituloWeight: csTitulo.fontWeight,
         detalleSize: csDetalle.fontSize,
+        detalleMargen: csDetalle.marginTop,
+        alto: tarjeta.offsetHeight,
         detalleColor: csDetalle.color,
       };
     });
 
-    expect(estilosError).toEqual({
+    const { alto: altoError, ...restoEstilosError } = estilosError;
+    expect(restoEstilosError).toEqual({
       role: 'alert',
       width: '280px',
       bg: 'rgb(23, 24, 27)',
       borderWidth: '1px',
       borderColor: 'rgb(42, 44, 49)',
       radius: '22px',
-      iconoW: '60px',
-      iconoH: '60px',
+      padding: '18px',
+      iconoMargen: '10px',
+      svgW: '22px',
+      svgH: '22px',
+      iconoW: '44px',
+      iconoH: '44px',
       iconoBorderWidth: '2px',
       iconoBorderColor: 'rgb(255, 107, 107)',
       iconoAriaHidden: 'true',
-      tituloSize: '17px',
+      tituloSize: '16px',
       tituloWeight: '600',
       detalleSize: '14px',
+      detalleMargen: '4px',
       detalleColor: 'rgb(161, 161, 170)',
     });
+    // Compact error card: 136 px tall, give or take the font rendering
+    expect(Math.abs(altoError - 136)).toBeLessThanOrEqual(2);
 
     expect(rectModalError.top).toBeGreaterThanOrEqual(0);
     expect(rectModalError.bottom).toBeLessThanOrEqual(844);
     expect(rectModalError.left).toBeGreaterThanOrEqual(0);
     expect(rectModalError.right).toBeLessThanOrEqual(390);
     expect(Math.abs(rectModalError.left + rectModalError.width / 2 - 195)).toBeLessThanOrEqual(2);
-    expect(Math.abs(rectModalError.top + rectModalError.height / 2 - 422)).toBeLessThanOrEqual(2);
     await expect(tarjetaError).toHaveAttribute('role', 'alert');
 
-    // La tarjeta puede tapar parte de Cancelar (se corrige en la issue #35), pero debe poder tocarse
-    await verificarTocableConTarjetaVisible(modalCliente.locator('[data-testid="btn-cancelar"]'));
-    const rectGuardar = await rectDe(btnGuardarCliente);
-    expect(seCruzan(rectModalError, rectGuardar)).toBe(false);
+    await verificarTocableConTarjetaVisible(btnCancelarCliente);
 
     // Verificar que la tarjeta esta por encima del modal y que el detalle cabe sin desbordar
     const sobreModalYCabe = await page.evaluate(() => {

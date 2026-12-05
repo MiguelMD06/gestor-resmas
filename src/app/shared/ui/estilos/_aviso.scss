@@ -42,6 +42,16 @@
   pointer-events: none;
 }
 
+// Read by aviso.ts to know the status bar height; env() cannot be resolved from the custom property alone
+.app-aviso-medida-barra {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: var(--ion-safe-area-top, 0px);
+  visibility: hidden;
+}
+
 .app-aviso-tarjeta {
   box-sizing: border-box;
   display: flex;
@@ -49,7 +59,7 @@
   align-items: center;
   text-align: center;
   max-width: calc(100vw - 32px);
-  padding: 24px 20px;
+  padding: 18px;
   background: #17181b;
   border: 1px solid #2a2c31;
   border-radius: 22px;
@@ -72,13 +82,13 @@
 
 .app-aviso-icono {
   box-sizing: border-box;
-  width: 60px;
-  height: 60px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   pointer-events: none;
 }
 
@@ -96,7 +106,7 @@
 
 .app-aviso-titulo {
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
   color: #ffffff;
@@ -104,7 +114,7 @@
 }
 
 .app-aviso-detalle {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.4;

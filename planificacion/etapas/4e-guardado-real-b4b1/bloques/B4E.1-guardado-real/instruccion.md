@@ -102,6 +102,14 @@ Si tu bloque corre en paralelo con otro, la tarea dice cuáles de estos comandos
 
 Cierra con una sección `## Key Learnings` de 1 a 5 puntos numerados, cada uno con un aprendizaje reutilizable en una oración completa. Omítela si no hubo ninguno.
 
+# Retoma del bloque B4E.1 (intento 2)
+
+El intento 1 dejó el trabajo hecho en el árbol: `e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts` ya mide la venta y el Cancelar del abono con guardado real, y cumplió C1, C2, C3, C4, C6 y C7. Además, en `e2e/verificacion/b4e-1/` quedaron las pruebas del verificador del intento 1; no las toques.
+
+El ciclo escaló solo por C5. El criterio estaba mal escrito: pedía que la prueba fallara al quitar `guardando() ||` del `[disabled]` de `btn-cancelar-abono`, pero con el resumen del abono abierto la app ya lo deshabilita por `abriendoResumen()` (`src/app/cartera/ui/abono.modal.ts:815-873`), así que eso no se puede distinguir desde la prueba sin tocar `src/`. **C5 está corregido** abajo: se mide el estado deshabilitado real con el resumen abierto y el guardado demorado, y la prueba debe fallar si se quita el `[disabled]` completo.
+
+Qué hacer: revisa el archivo contra los criterios corregidos. Si ya los cumple, no lo cambies (como mucho, ajusta el comentario de la medición del Cancelar para que diga que lo deshabilitan `abriendoResumen()` y `guardando()`). Después corre los comandos de "Verificación antes de terminar" y repórtalos.
+
 # Tarea del bloque B4E.1 — Guardado real en la verificación del B4B.1 (issue #34)
 
 ## Objetivo
@@ -167,7 +175,7 @@ await page.evaluate(() => {
 - C2: **Aceptar** del resumen de venta se mide mientras el `INSERT INTO ventas` real está demorado: `disabled`, `aria-busy="true"`, mismo fondo que habilitado y opacidad efectiva 0,6 ± 0,01. **Volver a editar** se mide en ese mismo momento con borde `rgb(58, 61, 68)`, texto `rgb(107, 111, 120)`, fondo transparente y opacidad 1.
 - C3: La demora se libera desde la prueba, no con un tiempo fijo: no hay `waitForTimeout`, `setTimeout` con tiempo fijo dentro de `evaluate`, `page.clock` ni bucles con espera fija. Si la app dejara de deshabilitar **Aceptar** o de poner `aria-busy` al guardar, la prueba falla.
 - C4: Tras liberar la demora, la venta termina sola: el modal del resumen se cierra y queda una sola venta nueva para Ana Pérez.
-- C5: `btn-cancelar-abono` se mide mientras el `INSERT INTO abonos` real está demorado (abono válido aceptado en el resumen): fondo transparente, mismo color que habilitado y opacidad efectiva menor que 1. Tras liberar, el abono queda registrado una sola vez.
+- C5: `btn-cancelar-abono` se mide en su estado deshabilitado real, con el resumen del abono abierto y el `INSERT INTO abonos` real demorado (abono válido aceptado en el resumen del abono): fondo `rgba(0, 0, 0, 0)`, mismo color que habilitado y opacidad efectiva menor que 1. Tras liberar, el abono queda registrado una sola vez. Con el resumen abierto, la app lo deshabilita por `abriendoResumen()` y, mientras guarda, también por `guardando()`: las dos condiciones se solapan, así que la prueba no tiene que distinguir cuál lo deshabilita.
 - C6: Las demás mediciones y los textos de `BOTONES_MEDICION` siguen iguales. No cambia ningún archivo fuera de la ruta permitida.
 - C7: `npm run lint` pasa y `npx playwright test e2e/verificacion/b4b-1 --workers=1` pasa; la prueba tocada pasa tres veces seguidas en paralelo (`npx playwright test e2e/verificacion/b4b-1 --repeat-each=3 --workers=2`).
 

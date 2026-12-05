@@ -1,6 +1,6 @@
 # Etapa 4E — Guardado real en la verificación del B4B.1 (issue #34)
 
-**Estado:** aprobado, B4E.1 en curso · **Rama:** `fix/guardado-real-b4b1` (sale de `main` en `a3891bf`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
+**Estado:** ✅ hecha (B4E.1), PR por abrir · **Rama:** `fix/guardado-real-b4b1` (sale de `main` en `a3891bf`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
 **Objetivo:** que la prueba de los botones del B4B.1 mida el estado "guardando" que pone la app durante un guardado real, no uno forzado a mano, como pide la issue #34. De paso, la etapa prueba los permisos por bloque de agy (`--settings`, D4) para proponérselo a Juan en la skill `ciclo-verificado`.
 
 ## Qué hay hoy
@@ -52,7 +52,7 @@ Criterios de aceptación de B4E.1 (los mismos de `bloques/B4E.1-guardado-real/cr
 - C3: La demora se libera desde la prueba, no con un tiempo fijo: no hay `waitForTimeout`, `setTimeout` con tiempo fijo dentro de `evaluate`, `page.clock` ni bucles con espera fija. Si la app dejara de deshabilitar **Aceptar** o de poner `aria-busy` al guardar, la prueba falla.
   Cómo comprobarlo: el verificador quita `[attr.aria-busy]` (o `guardando()` de `[disabled]`) en una copia temporal y confirma que la prueba falla; restaura el archivo.
 - C4: Tras liberar la demora, la venta termina sola: el modal del resumen se cierra y la base tiene una sola venta nueva para Ana Pérez.
-- C5: `btn-cancelar-abono` se mide mientras el `INSERT INTO abonos` real está demorado (abono válido aceptado en el resumen): fondo transparente, mismo color que habilitado y opacidad efectiva menor que 1. Tras liberar, el abono queda registrado una sola vez.
+- C5: `btn-cancelar-abono` se mide en su estado deshabilitado real, con el resumen del abono abierto y el `INSERT INTO abonos` real demorado (abono válido aceptado en el resumen del abono): fondo `rgba(0, 0, 0, 0)`, mismo color que habilitado y opacidad efectiva menor que 1. Tras liberar, el abono queda registrado una sola vez. Con el resumen abierto, la app lo deshabilita por `abriendoResumen()` y, mientras guarda, también por `guardando()`: las dos condiciones se solapan, así que la prueba no tiene que distinguir cuál lo deshabilita.
 - C6: Las demás mediciones (C1 con aporte, compra y abono con monto mayor que la deuda; C4 de aporte y Volver habilitados) y los textos del `console.log` (`BOTONES_MEDICION`) siguen iguales. No cambia ningún archivo fuera de las rutas del bloque.
 - C7: `npm run lint` pasa y `npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --workers=1` pasa; la prueba tocada pasa tres veces seguidas en paralelo (`--repeat-each=3 --workers=2`).
 
@@ -70,6 +70,19 @@ Criterios de aceptación de B4E.1 (los mismos de `bloques/B4E.1-guardado-real/cr
 
 El PR cierra la #34 (`Closes #34`). La propuesta a Juan (campo `permisosAgy` en `ciclo.json`) va aparte, en su repositorio de skills, con la evidencia de esta etapa.
 
+## Resultado
+
+| Bloque | Commit | Ciclo | Qué quedó |
+|--------|--------|-------|-----------|
+| B4E.1 | `2e574b3` | Par principal: Hydrogen `high` implementó y Sonnet `high` verificó. Intento 1: `NO_CONVERGE` solo por C5 mal planteado (L4); 36 min, 1,15 USD de Sonnet, semanal de Gemini 59,2 % → 57,9 %. Intento 2 con `retoma.md`: aprobado, 0 correcciones (C1–C7), 17 min, 0,64 USD de Sonnet, semanal de Gemini 58,0 % → 57,9 % | `b4b-1.verificacion.spec.ts` retiene la escritura real (`retenerEscrituraSqlite`: `run` de `jeep-sqlite` espera una promesa que la prueba libera) en `INSERT INTO ventas (` y `INSERT INTO abonos (`, mide **Aceptar**, **Volver a editar** y **Cancelar** del abono mientras la app guarda, y comprueba una sola venta y un solo abono. Sin `disabled` ni `aria-busy` forzados. Pruebas del verificador en `e2e/verificacion/b4e-1/` (se quedan) |
+
+- **Prueba final del ciclo:** `npm run lint`, `npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --workers=1` y las mismas con `--repeat-each=3 --workers=2`, código 0.
+- **Mutaciones del verificador** (copia temporal fuera del repositorio): la prueba falla al quitar `[attr.aria-busy]` de **Aceptar**, al quitar `guardando() ||` de su `[disabled]` y al quitar el `[disabled]` del **Cancelar** del abono.
+- **Permisos por bloque (D4):** 4 turnos de agy (intento 1: 3; intento 2: 1) con la lista de `agy-permisos.json`: **0 negaciones** (`denied_actions` vacío en los cuatro). agy corrió `npm.cmd run lint`, `npx.cmd playwright test e2e/verificacion/b4b-1 ...`, `git status` y `Select-String`. Control aparte: por el mismo envoltorio, `node --version` (permitido en la lista global, no en la del bloque) fue negado, así que la lista del bloque sí reemplaza a la global.
+- **Lint y pruebas sobre `2e574b3`** (Haiku): `npm run lint` 0; `npm run test:unit` 618/618; `npm run build` 0; `npx playwright test --workers=1` 47/47.
+- **Revisión del coordinador:** diff de la prueba leído completo: sin estados forzados, la demora se libera con una promesa, el `run` original se guarda una sola vez por elemento y la venta y el abono se cuentan por la escritura y en el expediente.
+- **Detalle sobre D4:** la salida JSON de agy trae `denied_actions`; el script podría copiarlo a `resultado.json` para ver las negaciones sin abrir los logs.
+
 ## Aprobado
 
 Aprobado por Miguel el 2026-12-04 (L3).
@@ -83,3 +96,5 @@ Aprobado por Miguel el 2026-12-04 (L3).
 - **L1** (2026-12-04): "Pues actualmente hay issues abiertas en el repositorio de gestor-resmas, podriamos atacar una de esas y probar esta función para plantearle este cambio a Juan por una PR y así tendriamos una prueba ya hecha con la que se le justifica esta PR." [Se propuso la #34.]
 - **L2** (2026-12-04): "Sí, vamos con la #34"
 - **L3** (2026-12-04): "apruebo, lanza el ciclo" [Se lanza B4E.1 con `agy-permisos.json` (D4).]
+- **L4** (2026-12-04): [B4E.1, intento 1: Hydrogen `high` implementó y Sonnet `high` verificó; C1-C4, C6 y C7 cumplen. Escaló `NO_CONVERGE` solo por C5: el criterio pedía que la prueba fallara al quitar `guardando() ||` del Cancelar del abono, pero `abriendoResumen()` ya lo deshabilita con el resumen abierto (`abono.modal.ts:815-873`). Error del criterio, no de la prueba: C5 corregido (falla al quitar el `[disabled]` completo) y se relanza con `retoma.md`. Permisos por bloque (D4): 0 negaciones en los 3 turnos de agy; comprobado aparte que el envoltorio aplica la lista (`node --version` negado).]
+- **L5** (2026-12-04): [B4E.1, intento 2: aprobado sin correcciones; 0 negaciones de permisos.]

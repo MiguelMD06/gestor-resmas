@@ -1,0 +1,15 @@
+{
+  "repo": "C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas",
+  "implementador": "gemini-4-hydrogen-high",
+  "verificador": { "motor": "claude", "modelo": "sonnet", "effort": "high" },
+  "respaldo": {
+    "implementador": { "motor": "claude", "modelo": "sonnet", "effort": "high" },
+    "verificador": { "motor": "claude", "modelo": "opus", "effort": "high" }
+  },
+  "permitidos": ["e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts"],
+  "pruebasVerificador": "e2e/verificacion/b4e-1",
+  "comandoPrueba": "npm run lint && npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --workers=1 && npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --repeat-each=3 --workers=2",
+  "ignorar": ["planificacion/**", "test-results/**", "playwright-report/**", "www/**"],
+  "maxCorrecciones": 2,
+  "timeoutMinutos": 60
+}

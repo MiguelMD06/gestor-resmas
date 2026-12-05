@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "command(regex:npm(\\.cmd)? run (lint|eslint|prettier|typecheck:e2e).*)",
+      "command(regex:npx(\\.cmd)? playwright test e2e/verificacion/b4b-1.*)",
+      "command(regex:npx(\\.cmd)? (tsc|eslint|prettier) .*)",
+      "command(regex:git (status|diff|log|show|ls-files|rev-parse|grep).*)",
+      "command(regex:(rg|ls|dir|cat|type|grep|findstr|head|tail|wc|pwd|echo).*)",
+      "command(regex:(Get-Content|Get-ChildItem|Select-String|Test-Path|Get-Location|Get-Item|Select-Object|Measure-Object|Write-Output).*)"
+    ]
+  }
+}

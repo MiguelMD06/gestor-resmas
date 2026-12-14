@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
+import { retenerEscrituraSqlite } from '../../helpers/retener-escritura';
 import { esperarIndicadorQuieto } from '../../helpers/segmento';
 
 interface MedicionBoton {
@@ -68,80 +69,6 @@ async function medirBoton(locator: Locator, etiqueta: string): Promise<MedicionB
       ariaBusy: el.getAttribute('aria-busy'),
     };
   }, etiqueta);
-}
-
-interface ControlEscrituraSqlite {
-  liberar: () => Promise<void>;
-  obtenerConteo: () => Promise<number>;
-}
-
-async function retenerEscrituraSqlite(page: Page, fragmentoSql: string): Promise<ControlEscrituraSqlite> {
-  await page.evaluate((fragmento) => {
-    const jeep = document.querySelector('jeep-sqlite') as unknown as {
-      run: (opts: { statement: string }) => Promise<unknown>;
-      __origRun?: (opts: { statement: string }) => Promise<unknown>;
-    } | null;
-    if (!jeep) {
-      throw new Error('jeep-sqlite element not found');
-    }
-    if (!jeep.__origRun) {
-      jeep.__origRun = jeep.run.bind(jeep);
-    }
-    const origRun = jeep.__origRun;
-
-    let liberado = false;
-    let resolveBloqueo!: () => void;
-    const promesaBloqueo = new Promise<void>((resolve) => {
-      resolveBloqueo = resolve;
-    });
-    let conteo = 0;
-
-    const win = window as unknown as {
-      __controlEscrituraSqlite?: {
-        liberar: () => void;
-        conteo: () => number;
-      };
-    };
-    win.__controlEscrituraSqlite = {
-      liberar: () => {
-        liberado = true;
-        resolveBloqueo();
-      },
-      conteo: () => conteo,
-    };
-
-    Object.defineProperty(jeep, 'run', {
-      configurable: true,
-      writable: true,
-      value: async (opts: { statement: string }) => {
-        if (opts.statement.includes(fragmento)) {
-          conteo += 1;
-          if (!liberado) {
-            await promesaBloqueo;
-          }
-        }
-        return origRun(opts);
-      },
-    });
-  }, fragmentoSql);
-
-  return {
-    liberar: async () => {
-      await page.evaluate(() => {
-        const win = window as unknown as {
-          __controlEscrituraSqlite?: { liberar: () => void };
-        };
-        win.__controlEscrituraSqlite?.liberar();
-      });
-    },
-    obtenerConteo: async () =>
-      page.evaluate(() => {
-        const win = window as unknown as {
-          __controlEscrituraSqlite?: { conteo: () => number };
-        };
-        return win.__controlEscrituraSqlite?.conteo() ?? 0;
-      }),
-  };
 }
 
 async function medirSegmento(segmento: Locator, nombre: string): Promise<MedicionSegmento> {
@@ -339,7 +266,7 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     await expect
       .poll(async () => {
         const m = await medirBoton(btnAceptar, 'venta-aceptar-guardando');
-        const escrituras = await controlVenta.obtenerConteo();
+        const escrituras = await controlVenta.obtenerIntentos();
         return {
           escrituras,
           disabled: m.disabled,
@@ -375,7 +302,7 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     // Liberar la escritura real y esperar a que el resumen se cierre con una sola venta registrada
     await controlVenta.liberar();
     await expect(modalResumen).toHaveCount(0);
-    expect(await controlVenta.obtenerConteo()).toBe(1);
+    expect(await controlVenta.obtenerIntentos()).toBe(1);
 
     // 4. Expediente -> verificar única factura de Ana Pérez -> Registrar abono -> monto mayor que la deuda (C1)
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
@@ -387,7 +314,7 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
     const modalAbono = page.locator('app-abono-modal');
     await expect(modalAbono).toBeVisible();
-    await modalAbono.locator('[data-testid="input-monto-abono"] input').fill('20000');
+    await modalAbono.locator('[data-testid="input-monto-abono"] input:not(.cloned-input)').fill('20000');
     const mAbonoDeshab = await medirBoton(modalAbono.locator('[data-testid="btn-revisar-abono"]'), 'abono-deshab');
 
     // C4: fill="clear" (Cancelar) habilitado y deshabilitado por abriendoResumen() y guardando() durante guardado real del abono
@@ -403,14 +330,18 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     await expect(modalResumenAbono).toBeVisible();
 
     const controlAbono = await retenerEscrituraSqlite(page, 'INSERT INTO abonos (');
-    await modalResumenAbono.locator('[data-testid="btn-aceptar-abono"]').click();
+    const btnAceptarAbono = modalResumenAbono.locator('[data-testid="btn-aceptar-abono"]');
+    await btnAceptarAbono.click();
 
     await expect
       .poll(async () => {
         const m = await medirBoton(btnCancelarAbono, 'abono-cancelar-deshab');
-        const escrituras = await controlAbono.obtenerConteo();
+        const mAceptar = await medirBoton(btnAceptarAbono, 'abono-aceptar-guardando');
+        const escrituras = await controlAbono.obtenerIntentos();
         return {
           escrituras,
+          aceptarDisabled: mAceptar.disabled,
+          aceptarAriaBusy: mAceptar.ariaBusy,
           disabled: m.disabled,
           backgroundColor: m.backgroundColor,
           color: m.color,
@@ -419,6 +350,8 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
       })
       .toEqual({
         escrituras: 1,
+        aceptarDisabled: true,
+        aceptarAriaBusy: 'true',
         disabled: true,
         backgroundColor: 'rgba(0, 0, 0, 0)',
         color: mCancelarAbonoHabil.color,
@@ -431,8 +364,10 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     await controlAbono.liberar();
     await expect(modalResumenAbono).toHaveCount(0);
     await expect(modalAbono).toHaveCount(0);
-    expect(await controlAbono.obtenerConteo()).toBe(1);
-    await expedientePage.locator('[data-testid="segment-abonos"]').click();
+    expect(await controlAbono.obtenerIntentos()).toBe(1);
+    const segmentoAbonos = expedientePage.locator('[data-testid="segment-abonos"]');
+    await expect(segmentoAbonos).toHaveText('Abonos · 1');
+    await segmentoAbonos.click();
     await expect(expedientePage.locator('[data-testid="tarjeta-abono"]')).toHaveCount(1);
 
     console.log(

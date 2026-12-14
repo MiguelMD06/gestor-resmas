@@ -1,0 +1,110 @@
+{
+  "bloque": "B4E.1-guardado-real",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 0,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "Corrí `rg -n \"disabled\\s*=|aria-busy|setAttribute|removeAttribute\" e2e/verificacion/b4b-1`. En b4b-1.verificacion.spec.ts solo quedan dos lecturas dentro de `medirBoton` (líneas 67-68: `.disabled === true`, `getAttribute('aria-busy')`) y ninguna asignación ni set/removeAttribute. Las asignaciones forzadas que aparecen están en b4b-1.adversarial.spec.ts, que es otro archivo, está sin modificar según git y no entra en el alcance del bloque."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Leí la prueba: retiene `INSERT INTO ventas (` con `retenerEscrituraSqlite`, hace clic real en btn-aceptar-venta y espera con `expect.poll` a `escrituras:1, disabled:true, ariaBusy:'true'`, fondo igual al habilitado y opacidad ≈0,6. En el mismo momento mide Volver con disabled, borde rgb(58, 61, 68), texto rgb(107, 111, 120), fondo rgba(0, 0, 0, 0) y opacidad 1. El test del verificador (b4e-1) confirma con la escritura retenida `aplicadas=0`, `filasEnBd=0`, `intentos=1`, y la prueba pasa."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "`rg` sobre b4b-1 no encuentra `waitForTimeout`, `page.clock` ni `setTimeout` dentro de `evaluate`; solo `test.setTimeout(60000)`, el límite de la prueba. La demora se libera con `controlVenta.liberar()` desde la prueba. Mutaciones en una copia temporal fuera del repo, con `src/` real intacto: (a) quitar `[attr.aria-busy]` de btn-aceptar-venta → la prueba falla (`ariaBusy: null` en vez de `'true'`); (b) quitar `guardando() ||` del `[disabled]` de Aceptar → falla (`disabled: false` en vez de `true`)."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Tras `liberar()` la prueba espera `app-resumen-venta-modal` con count 0, comprueba `obtenerConteo() === 1` y, en el expediente de Ana Pérez, `tarjeta-factura` con count 1. El test del verificador confirma `aplicadas=1`, `intentos=1`, `filasEnBd=1`."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "Leí la prueba: mide `mAbonoDeshab` con 20000, cambia el monto a 5000, hace clic en Revisar, espera el resumen del abono, retiene `INSERT INTO abonos (` y hace clic en btn-aceptar-abono. Con `expect.poll` espera `escrituras:1, disabled:true, backgroundColor rgba(0, 0, 0, 0)`, color igual al habilitado y opacidad <1. Después libera, comprueba que ambos modales se cierran, conteo 1 y una sola `tarjeta-abono`. Mutación en la copia temporal: quitar el `[disabled]` completo (y su aria-disabled) de btn-cancelar-abono → la prueba falla (`disabled: false`). El test del verificador confirma que con el INSERT retenido no hay fila aplicada y al liberar queda una sola."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "Revisé `git diff` del spec: aporte, compra, abono con monto mayor que la deuda, Cancelar y Volver habilitados, y el JSON de `BOTONES_MEDICION` con sus etiquetas no cambian. El título de la prueba se mantiene. `git status` de `src` y `e2e` solo muestra el spec permitido modificado y `e2e/verificacion/b4e-1/` sin seguimiento, que es del verificador; no hay cambios en `src/`."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "`npm run lint` terminó con EXIT=0 (eslint, typecheck:e2e y prettier --check, todo en verde). `npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --workers=1` → 5 passed. `npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --repeat-each=3 --workers=2` → 15 passed."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "Los siete criterios se cumplen. La prueba ahora mide el estado real de guardado con la escritura retenida, y falla al quitar `aria-busy`, `guardando()` de Aceptar o el `[disabled]` del Cancelar del abono. Lint, 5 pruebas en serie y 15 en paralelo (×3, 2 workers) pasan. No hay hallazgos.",
+  "archivosImplementador": [
+    "e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [],
+  "pruebaFinal": {
+    "comando": "npm run lint && npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --workers=1 && npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 --repeat-each=3 --workers=2",
+    "codigo": 0,
+    "log": "logs/r0-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": "f5a8e8ae-d470-4fb7-a811-a58a38a649c7",
+    "verificador": "4cd634cf-0444-46c8-bfa3-6ff5f8009a90"
+  },
+  "duracionSegundos": 1011,
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "agy",
+      "modelo": "gemini-4-hydrogen-high",
+      "effort": null,
+      "estado": "SUCCESS",
+      "tokensEntrada": 65115,
+      "tokensCache": 441229,
+      "tokensSalida": 5330,
+      "costoUsd": null,
+      "duracionSegundos": 241.4
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 90532,
+      "tokensCache": 1823048,
+      "tokensSalida": 9326,
+      "costoUsd": 0.6376128,
+      "duracionSegundos": 539
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": {
+      "semanal": 0.5802720189094543,
+      "cincoHoras": 0.9605745077133179
+    },
+    "fin": {
+      "semanal": 0.5793249607086182,
+      "cincoHoras": 0.9567864537239075
+    }
+  },
+  "modelos": {
+    "implementador": "agy:gemini-4-hydrogen-high",
+    "verificador": "claude:sonnet@high"
+  },
+  "parUsado": "principal",
+  "presupuestoGemini": {
+    "presupuestoDia": 0.11315708756446838,
+    "gastadoHoy": 0.02235633134841919,
+    "reservado": 0,
+    "costoEstimado": 0.02,
+    "disponible": 0.4302720189094543,
+    "motivo": "presupuesto diario de Gemini: gastado hoy 2.2 %, reservado 0 % y este bloque 2 % de 11.3 %"
+  }
+}

@@ -1,6 +1,6 @@
 # Etapa 4E — Guardado real en la verificación del B4B.1 (issue #34)
 
-**Estado:** B4E.1 hecho; PR #39 con cambios pedidos, B4E.2 por aprobar · **Rama:** `fix/guardado-real-b4b1` (sale de `main` en `a3891bf`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
+**Estado:** ✅ B4E.1 y B4E.2 hechos; PR #39 espera la nueva revisión de Juan · **Rama:** `fix/guardado-real-b4b1` (sale de `main` en `a3891bf`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
 **Objetivo:** que la prueba de los botones del B4B.1 mida el estado "guardando" que pone la app durante un guardado real, no uno forzado a mano, como pide la issue #34. De paso, la etapa prueba los permisos por bloque de agy (`--settings`, D4) para proponérselo a Juan en la skill `ciclo-verificado`.
 
 ## Qué hay hoy
@@ -132,6 +132,13 @@ Juan pidió cambios el 2026-12-05 (`CHANGES_REQUESTED`). Corrió lint y las e2e 
 2. `test(e2e): doble toque real y retención de escritura compartida (revisión del PR #39)`: el bloque B4E.2.
 3. `docs: cierre del B4E.2`: resultado del ciclo y fila del README.
 
+### Resultado de B4E.2
+
+- **Ciclo:** aprobado, 0 correcciones (C1–C10). Par de respaldo (semanal de Gemini en 3,2 %, dentro de la reserva): Sonnet `high` implementó y Opus `high` verificó; 17 min, 1,46 USD. Mutaciones del verificador: la prueba falla al quitar `this.guardando() ||` de `aceptar()` del resumen de venta, y al quitar `[attr.aria-busy]` o `guardando() ||` de **Aceptar** del abono; `src/` quedó idéntico. Las 2 pruebas del verificador quedan en `e2e/verificacion/b4e-2/` (una sola capa sobre el `run` original al combinar los ayudantes).
+- **Señales:** solo `pruebaBorrada` de `b4e-1.verificador.spec.ts`, que es el renombrado de C7. `accesosFuera`: escrituras dentro del repositorio (heredoc y mutaciones), sin accesos a otros repositorios ni a la web.
+- **Detalles corregidos por el coordinador** (13 líneas): `ControlEscrituraSqlite` ya no se exporta (regla 9); `liberar`, `obtenerIntentos` y `obtenerAplicadas` lanzan un error si el control no está en la página, en vez de `?.`/`?? 0` (regla 4); el `fill` del abono de `b4e-1` usa `input:not(.cloned-input)` como `b4b-1`.
+- **Lint y pruebas sobre el resultado** (Haiku): `npm run lint` 0; `npm run test:unit` 618/618; `npm run build` 0; `npx playwright test --workers=1` 49/49.
+
 ## Aprobado (B4E.2)
 
 Aprobado por Miguel el 2026-12-13 (L7).
@@ -156,3 +163,4 @@ Aprobado por Miguel el 2026-12-04 (L3).
 - **L5** (2026-12-04): [B4E.1, intento 2: aprobado sin correcciones; 0 negaciones de permisos.]
 - **L6** (2026-12-13): "Quiero saber en que estado está este proyecto" [PR #39 con cambios pedidos por Juan.] "Sí" [a armar el plan de las correcciones.] "Usaste la skill de ciclo verificado para hacer el plan?" [Se cargó antes de escribir los criterios; D10 sigue el par sin NaN de `referencia/agy.md`.]
 - **L7** (2026-12-13): "apruebo, lanza el ciclo" [P4 y P5 aprobados. C7 ajustado: sin `git mv`, porque el implementador no usa git. Se lanza B4E.2.]
+- **L8** (2026-12-13): [B4E.2 aprobado sin correcciones; tres detalles corregidos por el coordinador; lint, unitarias, build y 49 e2e en verde.]

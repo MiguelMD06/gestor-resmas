@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "command(regex:npm(\\.cmd)? run lint( [\\w ./:=,+'*-]*)?)",
+      "command(regex:npx(\\.cmd)? playwright test( [\\w ./:=,+'*-]*)?)",
+      "command(regex:npx(\\.cmd)? (tsc|eslint|prettier)( [\\w ./:=,+'*-]*)?)",
+      "command(regex:git (status|diff|log|show|ls-files|rev-parse|grep)( [\\w ./:=,+'*-]*)?)",
+      "command(regex:(rg|ls|dir|cat|type|grep|findstr|head|tail|wc|pwd)( [\\w ./:=,+'*-]*)?)",
+      "command(regex:(Get-Content|Get-ChildItem|Select-String|Test-Path|Get-Location|Get-Item|Measure-Object)( [\\w ./:=,+'*-]*)?)",
+      "command(regex:Remove-Item e2e/verificacion/b4e-1/b4e-1\\.verificador\\.spec\\.ts)"
+    ]
+  }
+}

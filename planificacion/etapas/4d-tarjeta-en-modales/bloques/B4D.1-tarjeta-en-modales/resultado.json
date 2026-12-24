@@ -104,8 +104,8 @@
     "log": "logs/r0-prueba.log"
   },
   "conversaciones": {
-    "implementador": "5fb15c26-a7bd-4059-895e-b1494c7cba53",
-    "verificador": "3bbfa6a0-5921-46ff-a04d-bf02a8ddda32"
+    "implementador": null,
+    "verificador": null
   },
   "duracionSegundos": 1311,
   "consumo": [

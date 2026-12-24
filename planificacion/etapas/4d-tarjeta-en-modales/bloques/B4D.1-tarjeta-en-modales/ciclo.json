@@ -1,5 +1,5 @@
 {
-  "repo": "C:/Users/juand/Desktop/Universidad Surcolombiana/ProyectosPersonales/gestor-resmas",
+  "repo": ".",
   "implementador": "gemini-4-hydrogen-high",
   "verificador": {
     "motor": "claude",

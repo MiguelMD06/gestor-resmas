@@ -18,8 +18,8 @@
   "archivosVerificador": [],
   "pruebaFinal": null,
   "conversaciones": {
-    "implementador": "a419ec73-b275-4d3a-aecd-daac00ece34c",
-    "verificador": "6f893ad9-21aa-4d16-9783-6ebf11e74223"
+    "implementador": null,
+    "verificador": null
   },
   "duracionSegundos": 1391,
   "consumo": [

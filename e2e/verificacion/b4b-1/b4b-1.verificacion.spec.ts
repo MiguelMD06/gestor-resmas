@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 
+import { retenerEscrituraSqlite } from '../../helpers/retener-escritura';
 import { esperarIndicadorQuieto } from '../../helpers/segmento';
 
 interface MedicionBoton {
@@ -258,27 +259,37 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     const mAceptarHabil = await medirBoton(btnAceptar, 'venta-aceptar-habil');
     const mVolverHabil = await medirBoton(btnVolver, 'venta-volver-habil');
 
-    // Forzar disabled + aria-busy="true" en Aceptar (C2) y disabled en Volver a editar (C3)
-    await modalResumen.evaluate((root) => {
-      const aceptar = root.querySelector('[data-testid="btn-aceptar-venta"]') as HTMLElement & { disabled: boolean };
-      aceptar.disabled = true;
-      aceptar.setAttribute('aria-busy', 'true');
-      const volver = root.querySelector('[data-testid="btn-volver-editar"]') as HTMLElement & { disabled: boolean };
-      volver.disabled = true;
-    });
+    // Retener INSERT INTO ventas en jeep-sqlite para medir el estado real de guardado (C2 y C3)
+    const controlVenta = await retenerEscrituraSqlite(page, 'INSERT INTO ventas (');
+    await btnAceptar.click();
+
     await expect
       .poll(async () => {
         const m = await medirBoton(btnAceptar, 'venta-aceptar-guardando');
-        return { backgroundColor: m.backgroundColor, opacidadEfectiva: m.opacidadEfectiva };
+        const escrituras = await controlVenta.obtenerIntentos();
+        return {
+          escrituras,
+          disabled: m.disabled,
+          ariaBusy: m.ariaBusy,
+          backgroundColor: m.backgroundColor,
+          opacidadEfectiva: m.opacidadEfectiva,
+        };
       })
-      .toEqual({ backgroundColor: mAceptarHabil.backgroundColor, opacidadEfectiva: expect.closeTo(0.6, 2) });
+      .toEqual({
+        escrituras: 1,
+        disabled: true,
+        ariaBusy: 'true',
+        backgroundColor: mAceptarHabil.backgroundColor,
+        opacidadEfectiva: expect.closeTo(0.6, 2),
+      });
     await expect
       .poll(async () => {
         const m = await medirBoton(btnVolver, 'venta-volver-deshab');
-        const { borderColor, color, backgroundColor, opacidadEfectiva } = m;
-        return { borderColor, color, backgroundColor, opacidadEfectiva };
+        const { disabled, borderColor, color, backgroundColor, opacidadEfectiva } = m;
+        return { disabled, borderColor, color, backgroundColor, opacidadEfectiva };
       })
       .toEqual({
+        disabled: true,
         borderColor: 'rgb(58, 61, 68)',
         color: 'rgb(107, 111, 120)',
         backgroundColor: 'rgba(0, 0, 0, 0)',
@@ -288,35 +299,76 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     const mAceptarGuardando = await medirBoton(btnAceptar, 'venta-aceptar-guardando');
     const mVolverDeshab = await medirBoton(btnVolver, 'venta-volver-deshab');
 
-    // Revertir para poder aceptar la venta real
-    await modalResumen.evaluate((root) => {
-      const aceptar = root.querySelector('[data-testid="btn-aceptar-venta"]') as HTMLElement & { disabled: boolean };
-      aceptar.disabled = false;
-      aceptar.removeAttribute('aria-busy');
-      const volver = root.querySelector('[data-testid="btn-volver-editar"]') as HTMLElement & { disabled: boolean };
-      volver.disabled = false;
-    });
-    await btnAceptar.click();
+    // Liberar la escritura real y esperar a que el resumen se cierre con una sola venta registrada
+    await controlVenta.liberar();
     await expect(modalResumen).toHaveCount(0);
+    expect(await controlVenta.obtenerIntentos()).toBe(1);
 
-    // 4. Expediente -> Registrar abono -> monto mayor que la deuda (C1)
+    // 4. Expediente -> verificar única factura de Ana Pérez -> Registrar abono -> monto mayor que la deuda (C1)
     await page.locator('ion-tab-bar ion-tab-button[tab="clientes"]').click();
     await clientesPage.locator('[data-testid="item-cliente"]', { hasText: 'Ana Pérez' }).click();
     await expect(page).toHaveURL(/\/clientes\/\d+$/);
-    await page.locator('app-expediente [data-testid="btn-registrar-abono"]').click();
+    const expedientePage = page.locator('app-expediente');
+    await expect(expedientePage.locator('[data-testid="tarjeta-factura"]')).toHaveCount(1);
+
+    await expedientePage.locator('[data-testid="btn-registrar-abono"]').click();
     const modalAbono = page.locator('app-abono-modal');
     await expect(modalAbono).toBeVisible();
-    await modalAbono.locator('[data-testid="input-monto-abono"] input').fill('20000');
+    await modalAbono.locator('[data-testid="input-monto-abono"] input:not(.cloned-input)').fill('20000');
     const mAbonoDeshab = await medirBoton(modalAbono.locator('[data-testid="btn-revisar-abono"]'), 'abono-deshab');
 
-    // C4: fill="clear" (Cancelar) habilitado y deshabilitado no cambian
+    // C4: fill="clear" (Cancelar) habilitado y deshabilitado por abriendoResumen() y guardando() durante guardado real del abono
     const btnCancelarAbono = modalAbono.locator('[data-testid="btn-cancelar-abono"]');
     const mCancelarAbonoHabil = await medirBoton(btnCancelarAbono, 'abono-cancelar-habil');
-    await btnCancelarAbono.evaluate((el) => {
-      (el as HTMLElement & { disabled: boolean }).disabled = true;
-    });
+
+    await modalAbono.locator('[data-testid="input-monto-abono"] input:not(.cloned-input)').fill('5000');
+    const btnRevisarAbono = modalAbono.locator('[data-testid="btn-revisar-abono"]');
+    await expect(btnRevisarAbono).not.toHaveAttribute('disabled', '');
+    await btnRevisarAbono.click();
+
+    const modalResumenAbono = page.locator('app-resumen-abono-modal');
+    await expect(modalResumenAbono).toBeVisible();
+
+    const controlAbono = await retenerEscrituraSqlite(page, 'INSERT INTO abonos (');
+    const btnAceptarAbono = modalResumenAbono.locator('[data-testid="btn-aceptar-abono"]');
+    await btnAceptarAbono.click();
+
+    await expect
+      .poll(async () => {
+        const m = await medirBoton(btnCancelarAbono, 'abono-cancelar-deshab');
+        const mAceptar = await medirBoton(btnAceptarAbono, 'abono-aceptar-guardando');
+        const escrituras = await controlAbono.obtenerIntentos();
+        return {
+          escrituras,
+          aceptarDisabled: mAceptar.disabled,
+          aceptarAriaBusy: mAceptar.ariaBusy,
+          disabled: m.disabled,
+          backgroundColor: m.backgroundColor,
+          color: m.color,
+          opacidadMenorQueUno: m.opacidadEfectiva < 1,
+        };
+      })
+      .toEqual({
+        escrituras: 1,
+        aceptarDisabled: true,
+        aceptarAriaBusy: 'true',
+        disabled: true,
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        color: mCancelarAbonoHabil.color,
+        opacidadMenorQueUno: true,
+      });
     await expect(btnCancelarAbono).toHaveClass(/button-disabled/);
     const mCancelarAbonoDeshab = await medirBoton(btnCancelarAbono, 'abono-cancelar-deshab');
+
+    // Liberar la escritura real y esperar a que los modales se cierren con un solo abono registrado
+    await controlAbono.liberar();
+    await expect(modalResumenAbono).toHaveCount(0);
+    await expect(modalAbono).toHaveCount(0);
+    expect(await controlAbono.obtenerIntentos()).toBe(1);
+    const segmentoAbonos = expedientePage.locator('[data-testid="segment-abonos"]');
+    await expect(segmentoAbonos).toHaveText('Abonos · 1');
+    await segmentoAbonos.click();
+    await expect(expedientePage.locator('[data-testid="tarjeta-abono"]')).toHaveCount(1);
 
     console.log(
       'BOTONES_MEDICION:',

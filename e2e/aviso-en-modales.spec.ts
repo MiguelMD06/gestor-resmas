@@ -11,6 +11,10 @@ interface HojaModal extends HTMLElement {
   setCurrentBreakpoint(breakpoint: number): Promise<void>;
 }
 
+interface Contenido extends HTMLElement {
+  getScrollElement(): Promise<HTMLElement>;
+}
+
 const tarjetaDe = (page: Page): Locator => page.locator('[data-testid="tarjeta-aviso"]');
 
 /** Waits until the sheet of `modal` is at `altura` and two consecutive readings of its top are equal. */
@@ -238,6 +242,36 @@ test.describe('B4D.1 — La tarjeta de error no tapa los modales (390x844)', () 
 
     const despues = await verificarTarjetaEnZonaDelModal(modal, guardar, cancelar);
     expect(antes.top - despues.top).toBeGreaterThan(150);
+  });
+
+  test('editar cliente: con la tarjeta visible, desplazar el contenido no deja Guardar debajo de ella', async ({
+    page,
+  }) => {
+    const modal = await abrirEditarClienteNuevo(page);
+    const guardar = modal.locator('[data-testid="btn-guardar-cliente"]');
+    const encabezado = modal.locator('ion-header').first();
+    // Room to scroll, like the keyboard or a larger font leave
+    await modal.locator('ion-content').evaluate((el) => {
+      const relleno = document.createElement('div');
+      relleno.style.height = '800px';
+      el.appendChild(relleno);
+    });
+    await guardarConFalla(page, guardar, 'UPDATE clientes', 'No se pudo guardar el cliente');
+    const antes = await verificarTarjetaEnZonaDelModal(modal, guardar, modal.locator('[data-testid="btn-cancelar"]'));
+    const botonAntes = await rectDe(guardar);
+
+    await modal
+      .locator('ion-content')
+      .evaluate(async (el) => (await (el as Contenido).getScrollElement()).scrollBy({ top: 120 }));
+
+    await expect.poll(async () => botonAntes.top - (await rectDe(guardar)).top).toBeCloseTo(120, 0);
+    // Where the card was, it would now be over the button
+    expect(seCruzan(antes, await rectDe(guardar))).toBe(true);
+    await expect.poll(async () => seCruzan(await rectDe(tarjetaDe(page)), await rectDe(guardar))).toBe(false);
+    const despues = await rectDe(tarjetaDe(page));
+    expect(seCruzan(despues, await rectDe(encabezado))).toBe(false);
+    expect(despues.top).toBeGreaterThanOrEqual(0);
+    expect(despues.bottom).toBeLessThanOrEqual(844);
   });
 
   test('resumen de venta: al fallar la venta se cierra solo, Vender recarga y la tarjeta queda al centro', async ({

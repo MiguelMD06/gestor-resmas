@@ -19,7 +19,7 @@ interface AvisoActivo {
   readonly capa: HTMLElement;
   readonly timerSalida: ReturnType<typeof setTimeout>;
   timerEliminar: ReturnType<typeof setTimeout> | null;
-  readonly dejarDeSeguir: () => void;
+  dejarDeSeguir: () => void;
 }
 
 /** Vertical strip of the screen, in viewport pixels. */
@@ -152,7 +152,7 @@ function paginaDelModal(modal: HTMLElement): Element | null {
  * Strips where the card does not cover the header or the main button of `modal`,
  * in order of preference.
  */
-function espaciosLibres(capa: HTMLElement, modal: HTMLElement): Espacio[] {
+function espaciosLibres(modal: HTMLElement, barraEstado: number): Espacio[] {
   const pagina = paginaDelModal(modal);
   if (!pagina) {
     return [];
@@ -165,8 +165,9 @@ function espaciosLibres(capa: HTMLElement, modal: HTMLElement): Espacio[] {
   const limite = boton ?? elementoDelModal(modal, 'ion-footer')?.getBoundingClientRect();
 
   const sobreElBoton = { inicio: finEncabezado, fin: Math.min(limite?.top ?? altoPantalla, altoPantalla) };
-  const bajoElBoton = boton ? [{ inicio: boton.bottom, fin: altoPantalla }] : [];
-  const sobreLaHoja = { inicio: altoBarraEstado(capa), fin: Math.min(bordeHoja, altoPantalla) };
+  // Scrolling the content can take the button behind the header
+  const bajoElBoton = boton ? [{ inicio: Math.max(boton.bottom, finEncabezado), fin: altoPantalla }] : [];
+  const sobreLaHoja = { inicio: barraEstado, fin: Math.min(bordeHoja, altoPantalla) };
 
   return [sobreElBoton, ...bajoElBoton, sobreLaHoja];
 }
@@ -175,13 +176,17 @@ function altoDe(espacio: Espacio): number {
   return espacio.fin - espacio.inicio;
 }
 
-/** Top of a card centered in the first strip that holds it, or else in the tallest one. */
-function posicionEnEspacios(espacios: readonly Espacio[], altoTarjeta: number): number {
+/**
+ * Top of a card centered in the first strip that holds it, or else in the tallest one
+ * without leaving the screen: its top, where the title is, is what is kept if it is taller.
+ */
+function posicionEnEspacios(espacios: readonly Espacio[], altoTarjeta: number, barraEstado: number): number {
   const destino =
     espacios.find((espacio) => altoTarjeta <= altoDe(espacio)) ??
     espacios.reduce((mayor, espacio) => (altoDe(espacio) > altoDe(mayor) ? espacio : mayor));
 
-  return destino.inicio + (altoDe(destino) - altoTarjeta) / 2;
+  const centrada = destino.inicio + (altoDe(destino) - altoTarjeta) / 2;
+  return Math.max(Math.min(centrada, window.innerHeight - altoTarjeta), barraEstado);
 }
 
 /**
@@ -192,15 +197,15 @@ function ubicarTarjeta(capa: HTMLElement, tarjeta: HTMLElement, modalCerrado: Ev
   let arriba: number | null = null;
   try {
     const modal = modalDeArriba(modalCerrado);
-    const espacios = modal ? espaciosLibres(capa, modal) : [];
+    const barraEstado = altoBarraEstado(capa);
+    const espacios = modal ? espaciosLibres(modal, barraEstado) : [];
     if (espacios.length > 0) {
-      arriba = posicionEnEspacios(espacios, tarjeta.offsetHeight);
+      arriba = posicionEnEspacios(espacios, tarjeta.offsetHeight, barraEstado);
     }
   } catch {
     arriba = null;
   }
 
-  // A margin, unlike a padding, also accepts the negative value of a card taller than every strip
   capa.style.alignItems = arriba === null ? '' : 'flex-start';
   capa.style.paddingTop = arriba === null ? '' : '0px';
   tarjeta.style.marginTop = arriba === null ? '' : `${arriba}px`;
@@ -216,14 +221,37 @@ function bordeDeLaHoja(): number | null {
   }
 }
 
-/** Keeps the card placed while the sheet or the screen changes; returns how to stop. */
+/**
+ * Calls `alDesplazar` when the content of an open modal scrolls; returns how to stop.
+ * `ion-content` scrolls inside its shadow root and that event never reaches the document.
+ */
+function escucharDesplazamiento(alDesplazar: () => void): () => void {
+  const desplazables: HTMLElement[] = [];
+  let activo = true;
+
+  const escuchar = async (contenido: HTMLIonContentElement): Promise<void> => {
+    try {
+      const desplazable = await contenido.getScrollElement();
+      if (activo) {
+        desplazable.addEventListener('scroll', alDesplazar);
+        desplazables.push(desplazable);
+      }
+    } catch {
+      // Without its scroll element, the card just does not follow this content
+    }
+  };
+  document.querySelectorAll<HTMLIonContentElement>('ion-modal ion-content').forEach((el) => void escuchar(el));
+
+  return () => {
+    activo = false;
+    desplazables.forEach((el) => el.removeEventListener('scroll', alDesplazar));
+  };
+}
+
+/** Keeps the card placed while the sheet, its content or the screen moves; returns how to stop. */
 function seguirHoja(capa: HTMLElement, tarjeta: HTMLElement): () => void {
   const reubicar = (): void => ubicarTarjeta(capa, tarjeta);
   const alCerrarModal = (evento: Event): void => ubicarTarjeta(capa, tarjeta, evento.target);
-
-  document.addEventListener('ionBreakpointDidChange', reubicar);
-  document.addEventListener('ionModalDidDismiss', alCerrarModal);
-  window.addEventListener('resize', reubicar);
 
   // The caller leaves its busy state right after showing the card (the progress bar of the
   // header goes away): measure again after that render, unless the sheet is already moving
@@ -236,11 +264,17 @@ function seguirHoja(capa: HTMLElement, tarjeta: HTMLElement): () => void {
     });
   });
 
+  document.addEventListener('ionBreakpointDidChange', reubicar);
+  document.addEventListener('ionModalDidDismiss', alCerrarModal);
+  window.addEventListener('resize', reubicar);
+  const dejarDeEscucharDesplazamiento = escucharDesplazamiento(reubicar);
+
   return () => {
     cancelAnimationFrame(cuadro);
     document.removeEventListener('ionBreakpointDidChange', reubicar);
     document.removeEventListener('ionModalDidDismiss', alCerrarModal);
     window.removeEventListener('resize', reubicar);
+    dejarDeEscucharDesplazamiento();
   };
 }
 
@@ -273,7 +307,6 @@ export async function mostrarAviso(opciones: OpcionesAviso): Promise<void> {
   try {
     const { capa, tarjeta } = construirTarjeta(opciones);
     document.body.appendChild(capa);
-    ubicarTarjeta(capa, tarjeta);
 
     const duracionVisible = opciones.tipo === 'exito' ? DURACION_EXITO_MS : DURACION_ERROR_MS;
     const estado: AvisoActivo = {
@@ -290,10 +323,13 @@ export async function mostrarAviso(opciones: OpcionesAviso): Promise<void> {
         }, DURACION_SALIDA_MS);
       }, duracionVisible),
       timerEliminar: null,
-      dejarDeSeguir: seguirHoja(capa, tarjeta),
+      dejarDeSeguir: () => undefined,
     };
 
+    // Active before placing it: if that fails, the card still shows its text and leaves on time
     avisoActivo = estado;
+    ubicarTarjeta(capa, tarjeta);
+    estado.dejarDeSeguir = seguirHoja(capa, tarjeta);
   } catch {
     // Never propagate DOM creation/insertion errors to callers
   }

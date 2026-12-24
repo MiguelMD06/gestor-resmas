@@ -212,6 +212,8 @@ function armarModal(medidas: Medidas, zIndex = 20001, padre: Element = document.
 /** Edit client sheet at 0.65: 204 px between the header and the button. */
 const EDITAR_CLIENTE: Medidas = { hoja: 295, encabezado: [295, 358], boton: [562, 610] };
 
+const OFFSET_HEIGHT_DE_JSDOM = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+
 describe('aviso placement over modals', () => {
   let altoTarjeta = 136;
   let altoBarra = 0;
@@ -226,11 +228,8 @@ describe('aviso placement over modals', () => {
     altoBarra = 0;
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: ALTO_PANTALLA });
     // jsdom has no layout: the card height and the status bar are simulated by class
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-      configurable: true,
-      get(this: HTMLElement) {
-        return this.classList.contains('app-aviso-tarjeta') ? altoTarjeta : 0;
-      },
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('app-aviso-tarjeta') ? altoTarjeta : 0;
     });
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       return rect(this.classList.contains('app-aviso-medida-barra') ? [0, altoBarra] : [0, 0]);
@@ -240,7 +239,6 @@ describe('aviso placement over modals', () => {
   afterEach(() => {
     descartarAviso();
     document.querySelectorAll('ion-modal').forEach((modal) => modal.remove());
-    delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: innerHeightOriginal });
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -327,7 +325,41 @@ describe('aviso placement over modals', () => {
     altoBarra = 40;
     altoTarjeta = 256;
 
-    expect(await mostrarYMedir()).toBe(39.5);
+    // Centered it would start at 39.5, under the status bar
+    expect(await mostrarYMedir()).toBe(40);
+  });
+
+  it('keeps the title below the status bar when the tallest strip is a short one above the sheet', async () => {
+    // Landscape, or the keyboard open: 100 px above the sheet and less in the other two
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 260 });
+    armarModal({ hoja: 124, encabezado: [124, 180], boton: [200, 248] });
+    altoBarra = 24;
+
+    // centered it would start at 24 + (100 - 136) / 2 = 6
+    expect(await mostrarYMedir()).toBe(24);
+  });
+
+  it('keeps the bottom of the card on the screen when the tallest strip is a short one below the button', async () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 300 });
+    armarModal({ hoja: 60, encabezado: [60, 120], boton: [150, 198] });
+
+    // below the button: 198..300 = 102 px; centered it would end at 317
+    expect(await mostrarYMedir()).toBe(300 - 136);
+  });
+
+  it('starts at the status bar when the card is taller than the whole screen', async () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 130 });
+    armarModal({ hoja: 40, encabezado: [40, 100], boton: [110, 158] });
+    altoBarra = 24;
+
+    expect(await mostrarYMedir()).toBe(24);
+  });
+
+  it('does not cover the header when the content scrolled the button behind it', async () => {
+    armarModal({ hoja: 100, encabezado: [100, 160], boton: [90, 138] });
+
+    // 160..844, not 138..844
+    expect(await mostrarYMedir()).toBe(160 + (684 - 136) / 2);
   });
 
   it('centers on the zone when none holds the card and the zone is the tallest', async () => {
@@ -458,6 +490,64 @@ describe('aviso placement over modals', () => {
     expect(posicion()).toBe(392);
   });
 
+  /** Gives the modal an `ion-content` that scrolls in an element of its own, like the real one. */
+  function agregarContenido(pagina: Element, getScrollElement?: () => Promise<HTMLElement>): HTMLElement {
+    const desplazable = document.createElement('div');
+    const contenido = document.createElementNS(SVG_NS, 'ion-content');
+    Object.assign(contenido, { getScrollElement: getScrollElement ?? (async () => desplazable) });
+    pagina.appendChild(contenido);
+    return desplazable;
+  }
+
+  it('moves the card when the content of the modal scrolls, until the card leaves', async () => {
+    const { pagina, cambiar } = armarModal(EDITAR_CLIENTE);
+    const desplazable = agregarContenido(pagina);
+    expect(await mostrarYMedir()).toBe(392);
+    const primera = elementos();
+
+    // 100 px up: the zone above the button (104 px) no longer holds the card
+    cambiar({ ...EDITAR_CLIENTE, boton: [462, 510] });
+    desplazable.dispatchEvent(new Event('scroll'));
+    expect(posicion()).toBe(510 + (334 - 136) / 2);
+
+    descartarAviso();
+    cambiar(EDITAR_CLIENTE);
+    desplazable.dispatchEvent(new Event('scroll'));
+    expect(posicion(primera)).toBe(510 + (334 - 136) / 2);
+  });
+
+  it('does not listen to a scroll element that arrives after the card left', async () => {
+    const { pagina } = armarModal(EDITAR_CLIENTE);
+    let entregar!: (el: HTMLElement) => void;
+    const desplazable = agregarContenido(pagina, () => new Promise((resolve) => (entregar = resolve)));
+    const agregar = vi.spyOn(desplazable, 'addEventListener');
+    await mostrarAviso(ERROR_CLIENTE);
+
+    descartarAviso();
+    entregar(desplazable);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(agregar).not.toHaveBeenCalled();
+  });
+
+  it('shows the card and removes it on time, with no listeners left, when following the sheet fails', async () => {
+    const { cambiar } = armarModal(EDITAR_CLIENTE);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => {
+      throw new Error('frame boom');
+    });
+
+    await expect(mostrarAviso(ERROR_CLIENTE)).resolves.toBeUndefined();
+    expect(posicion()).toBe(392);
+    const mostrada = elementos();
+    expect(mostrada.tarjeta.textContent).toContain('No se pudo guardar el cliente');
+
+    vi.advanceTimersByTime(DURACION_ERROR_MS + DURACION_SALIDA_MS);
+    expect(document.querySelector('.app-aviso-capa')).toBeNull();
+    cambiar({ hoja: 100, encabezado: [100, 160], boton: [660, 708] });
+    window.dispatchEvent(new Event('resize'));
+    expect(posicion(mostrada)).toBe(392);
+  });
+
   const SALIDAS: readonly (readonly [string, () => Promise<void>])[] = [
     ['its time is over', async () => void vi.advanceTimersByTime(DURACION_ERROR_MS + DURACION_SALIDA_MS)],
     ['descartarAviso is called', async () => descartarAviso()],
@@ -532,4 +622,11 @@ describe('aviso placement over modals', () => {
 
     expect(posicion()).toBeNull();
   });
+});
+
+// Specs share the prototypes (the unit-test builder does not isolate them)
+it('leaves the offsetHeight of jsdom as it was for the specs that run later', () => {
+  expect(OFFSET_HEIGHT_DE_JSDOM?.get).toBeDefined();
+  expect(Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')).toEqual(OFFSET_HEIGHT_DE_JSDOM);
+  expect(document.createElement('div').offsetHeight).toBe(0);
 });

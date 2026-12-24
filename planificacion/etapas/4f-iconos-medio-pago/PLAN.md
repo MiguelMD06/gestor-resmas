@@ -31,7 +31,7 @@ El nombre del medio está escrito tres veces (`etiquetaMedioPago`, `formatearMed
 |----|--------|--------|
 | B4F.1 | Selector y chip de medio de pago compartidos | en curso |
 
-Tarea, rutas y criterios C1–C13: `bloques/B4F.1-medio-pago-compartido/`.
+Tarea, rutas y criterios C1–C14: `bloques/B4F.1-medio-pago-compartido/`.
 
 ## Verificación del coordinador
 

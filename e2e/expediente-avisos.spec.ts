@@ -7,29 +7,7 @@ import {
   fallarProximoGuardadoDeCliente,
   verificarTocableConTarjetaVisible,
 } from './helpers/falla-guardado-cliente';
-import { verificarTarjetaEnZonaDelModal } from './helpers/zona-aviso';
-
-interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-}
-
-function seCruzan(a: Rect, b: Rect): boolean {
-  const solapaX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-  const solapaY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-  return solapaX >= 1 && solapaY >= 1;
-}
-
-async function rectDe(locator: Locator): Promise<Rect> {
-  return locator.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-  });
-}
+import { rectDe, seCruzan, verificarTarjetaEnZonaDelModal, type Rect } from './helpers/zona-aviso';
 
 async function esperarModalEstable(modal: Locator): Promise<void> {
   await expect(modal).toBeVisible();

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { capturarErroresConsola } from '../../helpers/errores-consola';
 import {
@@ -7,23 +7,7 @@ import {
   fallarProximoGuardadoDeCliente,
   verificarTocableConTarjetaVisible,
 } from '../../helpers/falla-guardado-cliente';
-import { verificarTarjetaEnZonaDelModal } from '../../helpers/zona-aviso';
-
-interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-}
-
-async function rectDe(locator: Locator): Promise<Rect> {
-  return locator.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-  });
-}
+import { rectDe, verificarTarjetaEnZonaDelModal, type Rect } from '../../helpers/zona-aviso';
 
 async function esperarTarjetaEstable(page: Page, anchoEsperado: 200 | 280): Promise<Rect> {
   const tarjeta = page.locator('[data-testid="tarjeta-aviso"]');

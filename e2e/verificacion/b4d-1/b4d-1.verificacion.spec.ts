@@ -2,15 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { capturarErroresConsola } from '../../helpers/errores-consola';
 import { contarEscriturasFallidas, fallarProximaEscritura } from '../../helpers/falla-escritura';
-
-interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-}
+import { rectDe, seCruzan, type Rect } from '../../helpers/zona-aviso';
 
 interface HojaModal extends HTMLElement {
   getCurrentBreakpoint(): Promise<number | undefined>;
@@ -18,19 +10,6 @@ interface HojaModal extends HTMLElement {
 }
 
 const DETALLE = 'Ocurrió un error inesperado';
-
-function seCruzan(a: Rect, b: Rect): boolean {
-  const solapaX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-  const solapaY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-  return solapaX >= 1 && solapaY >= 1;
-}
-
-async function rectDe(locator: Locator): Promise<Rect> {
-  return locator.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-  });
-}
 
 const tarjetaDe = (page: Page): Locator => page.locator('[data-testid="tarjeta-aviso"]');
 

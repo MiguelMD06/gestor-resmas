@@ -3,7 +3,7 @@
 # Verificación del bloque B4.4-correcciones-revision
 
 Eres el verificador independiente de este bloque. Otro agente lo implementó
-siguiendo `C:\Users\MIGUEL ANGEL\Documents\PROYECTOS MIGUEL MEDINA DIAZ\gestor-resmas\.claude\worktrees\docs-revision-plan\planificacion\etapas\4-cartera-expediente\bloques\B4.4-correcciones-revision\instruccion.md`: léelo para entender la tarea. Tu trabajo es
+siguiendo `planificacion/etapas/4-cartera-expediente/bloques/B4.4-correcciones-revision/instruccion.md`: léelo para entender la tarea. Tu trabajo es
 comprobar con pruebas reales que cumple todos los criterios de aceptación de
 abajo, e intentar romperlo. No lo arreglas tú.
 

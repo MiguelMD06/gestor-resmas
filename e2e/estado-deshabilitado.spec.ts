@@ -9,7 +9,7 @@ const porId = (raiz: Page | Locator, id: string): Locator => raiz.locator(`[data
  * If a template writes it, the control keeps announcing the state it had at that moment.
  */
 async function esperarEstado(control: Locator, estado: 'habilitado' | 'deshabilitado'): Promise<void> {
-  const nativo = control.locator('button.button-native, input.native-input');
+  const nativo = control.locator('button.button-native, input.native-input:not(.cloned-input)');
   await expect(nativo).toHaveCount(1);
   await expect(nativo).toHaveJSProperty('disabled', estado === 'deshabilitado');
   await expect(nativo).not.toHaveAttribute('aria-disabled');

@@ -1,0 +1,251 @@
+{
+  "bloque": "B4F.1-medio-pago-compartido",
+  "estado": "APROBADO",
+  "codigo": "OK",
+  "motivo": "",
+  "correcciones": 1,
+  "criterios": [
+    {
+      "id": "C1",
+      "cumple": true,
+      "evidencia": "`e2e/medio-pago.spec.ts` (verificarSelector, a 390, 360 y 320 px) pasó en la corrida e2e. En las cuatro vistas comprueba texto, `cash-outline` con rgb(143,203,107), `swap-horizontal-outline` con rgb(180,156,240), con cada opción elegida y sin elegir, icono de 18 px y separación de 6 px. Las cuatro vistas usan `app-selector-medio` según `git diff HEAD`."
+    },
+    {
+      "id": "C2",
+      "cumple": true,
+      "evidencia": "Las unitarias de expediente, resumen-venta, resumen-abono y compra prueban los dos medios; las 685 unitarias pasan. La e2e mide el chip en los cuatro sitios y comprueba que Fiado no tiene chip."
+    },
+    {
+      "id": "C3",
+      "cumple": true,
+      "evidencia": "Unitarias: 685 de 685 pasan, incluidos los textos que ya existían, sin cambiar lo que esperan. Las señales `pruebaCambiada` son solo los cambios de selector y de argumento de la tabla de ajustables. E2e del comando: 24 de 24 pasan y comprueban «Contado · Efectivo», «Abono inicial de $ 25.000 · Transferencia», «Fiado» y «Saldo disponible en …». El `textContent` exacto es «Saldo disponible en Efectivo: » (igual con Transferencia). El defecto de la ronda 1 quedó corregido: barrí todos los anchos de 320 a 430 px, con saldos de $ 0, $ 400.000, $ 12.000.000 y $ 999.999.999 agregados a cada bolsillo y con los dos medios. Los dos puntos nunca quedan solos, el monto va en un renglón, dentro de la fila y sin montarse sobre el chip. Cuando no caben, el chip y los dos puntos bajan juntos. Quité temporalmente el `nowrap` de `.saldo-medio` y la prueba nueva de `e2e/medio-pago.spec.ts` falló a 390 y 360 px; a 320 px pasó."
+    },
+    {
+      "id": "C4",
+      "cumple": true,
+      "evidencia": "Pasan las unitarias del selector: un aviso por cambio; ninguno al cargar, al cambiar desde el código, al repetir la opción, con valores inválidos ni deshabilitado. La e2e toca T, E, T y lee TRANSFERENCIA en la base. Las mutaciones M1, M2 y M3 fueron atrapadas."
+    },
+    {
+      "id": "C5",
+      "cumple": true,
+      "evidencia": "La unitaria de compra comprueba 0 llamadas a `previsualizar` al abrir, una por cada cambio y ninguna al repetir. La e2e guarda el último medio en las cuatro vistas. En mi prueba, tras 8 toques seguidos sin esperar, la vista previa mostró el saldo vigente y se guardó EFECTIVO, el último medio."
+    },
+    {
+      "id": "C6",
+      "cumple": true,
+      "evidencia": "La e2e «guarda el último medio tocado…» pasó: compra, aporte y abono vuelven a Efectivo tras cancelar y reabrir, y Vender vuelve a Efectivo tras vender con Transferencia."
+    },
+    {
+      "id": "C7",
+      "cumple": true,
+      "evidencia": "La e2e de bloqueo pasó en las cuatro vistas (fallo de escritura: queda libre; escritura retenida: `aria-disabled=\"true\"`). La carga en Vender la cubre la unitaria V5. Las mutaciones M4, M5 y M21 a M26 fueron atrapadas. El diff de producción no agrega `aria-disabled` a ningún `ion-button`."
+    },
+    {
+      "id": "C8",
+      "cumple": true,
+      "evidencia": "`getByRole('tablist', {name: 'Medio de pago'})` dio 1 elemento en aporte, compra, Vender y abono con mis pruebas. Los iconos tienen `aria-hidden=\"true\"` y el texto está siempre presente (e2e). Con Enter sobre el botón interno cambia el medio."
+    },
+    {
+      "id": "C9",
+      "cumple": true,
+      "evidencia": "La e2e a 390, 360 y 320 px pasó (una línea, sin recorte, dentro de la opción; chip de 24 px dentro de su fila). Con montos grandes a 320 px, el chip del resumen de venta, del resumen de abono y del expediente no se sale. Hay 9 capturas en `capturas/`. El salto de los dos puntos en la compra se anota en C3."
+    },
+    {
+      "id": "C10",
+      "cumple": true,
+      "evidencia": "`git grep`/`grep`: fuera de `shared/ui` y `finanzas/domain` no quedan comparaciones con los literales, ni `.icono-*`, `.medio-opcion` o `etiquetaMedioPago` en las vistas. Nombre e icono están en `medio-pago.ts` y los colores en `_medio-pago.scss`. `npm run lint` pasa."
+    },
+    {
+      "id": "C11",
+      "cumple": true,
+      "evidencia": "`git grep -E \"select-medio|segment-medio-efectivo|segment-medio-transferencia|segment-efectivo|segment-transferencia\"` fuera de `planificacion` no devuelve nada."
+    },
+    {
+      "id": "C12",
+      "cumple": true,
+      "evidencia": "`npm run lint` y `npm run build` pasan; unitarias 78 archivos y 685 pruebas en verde; e2e del comando: 23 pasan y 1 falla (4,5 min). La única falla es mi prueba nueva de `b4f-1`, por el defecto de C3; por ella el `comandoPrueba` completo sale con código 1. `estilos-compartidos` y las pruebas del repositorio pasan."
+    },
+    {
+      "id": "C13",
+      "cumple": true,
+      "evidencia": "Revisé `git diff HEAD` de las pruebas. Las líneas cambiadas de las señales `pruebaCambiada` (inventario 171 y 183, vender 179, b4b-1 453, abono 343 y 770, aporte 165, compra 381, b4b-6 566) son exactamente las de la tabla de ajustables. El resto son pruebas añadidas e imports. No hay `skip`, `only`, `fit` ni cambios de configuración o dependencias."
+    },
+    {
+      "id": "C14",
+      "cumple": true,
+      "evidencia": "`impeccable detect --json` sobre los 14 archivos de interfaz cambiados o nuevos, y sobre su versión de HEAD, no reportó ningún hallazgo. Con un HTML de control sí reportó `side-tab` y `gradient-text`."
+    }
+  ],
+  "detalles": [],
+  "hallazgosPendientes": [],
+  "resumenVerificador": "El hallazgo bloqueante de C3 está corregido, el detalle del `?.` se resolvió quitándolo y el comando de prueba completo pasa (lint, 685 unitarias, build y 24 e2e). La corrección no agregó ramas, así que no hubo mutaciones de lógica nuevas; `impeccable` sigue sin hallazgos en los dos archivos de interfaz tocados y las fuentes quedaron idénticas.",
+  "archivosImplementador": [
+    "e2e/inventario.acceptance.spec.ts",
+    "e2e/medio-pago.spec.ts",
+    "e2e/vender.spec.ts",
+    "e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts",
+    "src/app/cartera/ui/abono-ui.helpers.ts",
+    "src/app/cartera/ui/abono.modal.spec.ts",
+    "src/app/cartera/ui/abono.modal.ts",
+    "src/app/cartera/ui/resumen-abono.modal.spec.ts",
+    "src/app/cartera/ui/resumen-abono.modal.ts",
+    "src/app/clientes/ui/expediente.page.spec.ts",
+    "src/app/clientes/ui/expediente.page.ts",
+    "src/app/finanzas/ui/aporte.modal.spec.ts",
+    "src/app/finanzas/ui/aporte.modal.ts",
+    "src/app/inventario/ui/nueva-compra.modal.spec.ts",
+    "src/app/inventario/ui/nueva-compra.modal.ts",
+    "src/app/shared/ui/chip-medio.component.spec.ts",
+    "src/app/shared/ui/chip-medio.component.ts",
+    "src/app/shared/ui/estilos/_chips.scss",
+    "src/app/shared/ui/estilos/_index.scss",
+    "src/app/shared/ui/estilos/_medio-pago.scss",
+    "src/app/shared/ui/medio-pago.spec.ts",
+    "src/app/shared/ui/medio-pago.ts",
+    "src/app/shared/ui/selector-medio.component.spec.ts",
+    "src/app/shared/ui/selector-medio.component.ts",
+    "src/app/ventas/ui/resumen-venta.modal.spec.ts",
+    "src/app/ventas/ui/resumen-venta.modal.ts",
+    "src/app/ventas/ui/vender.page.spec.ts",
+    "src/app/ventas/ui/vender.page.ts",
+    "src/verificacion/b4b-6/b4b-6.verificacion.spec.ts"
+  ],
+  "archivosVerificador": [
+    "e2e/verificacion/b4f-1/b4f-1.verificacion.spec.ts"
+  ],
+  "pruebaFinal": {
+    "comando": "npm run lint && npx ng test --no-watch --runner-config planificacion/herramientas/vitest-pocos-workers.mts && npm run build && npx playwright test e2e/medio-pago.spec.ts e2e/estilos-compartidos.spec.ts e2e/inventario.acceptance.spec.ts e2e/vender.spec.ts e2e/etapa-3.acceptance.spec.ts e2e/verificacion/b4b-1 e2e/verificacion/b4b-4 e2e/verificacion/b4f-1 --workers=1",
+    "codigo": 0,
+    "log": "logs/r1-prueba.log"
+  },
+  "conversaciones": {
+    "implementador": null,
+    "verificador": null
+  },
+  "duracionSegundos": 4467,
+  "horaInicio": "2026-12-24T22:44:16.726Z",
+  "consumo": [
+    {
+      "turno": "r0-implementador",
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 262659,
+      "tokensCache": 3280818,
+      "tokensSalida": 53710,
+      "costoUsd": 3.8314836000000003,
+      "duracionSegundos": 1291.7,
+      "accionesNegadas": null
+    },
+    {
+      "turno": "r0-verificador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 151283,
+      "tokensCache": 2066247,
+      "tokensSalida": 35858,
+      "costoUsd": 1.1702607,
+      "duracionSegundos": 1833,
+      "accionesNegadas": null
+    },
+    {
+      "turno": "r1-implementador",
+      "motor": "claude",
+      "modelo": "opus",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 12679,
+      "tokensCache": 1370619,
+      "tokensSalida": 5006,
+      "costoUsd": 0.4756358,
+      "duracionSegundos": 337.6,
+      "accionesNegadas": null
+    },
+    {
+      "turno": "r1-verificador",
+      "motor": "claude",
+      "modelo": "sonnet",
+      "effort": "high",
+      "estado": "SUCCESS",
+      "tokensEntrada": 36143,
+      "tokensCache": 1629454,
+      "tokensSalida": 9679,
+      "costoUsd": 0.4042714,
+      "duracionSegundos": 594.5,
+      "accionesNegadas": null
+    }
+  ],
+  "cuotaGemini": {
+    "inicio": null,
+    "fin": null
+  },
+  "modelos": {
+    "implementador": "claude:opus@high",
+    "verificador": "claude:sonnet@high"
+  },
+  "parUsado": "principal",
+  "presupuestoGemini": null,
+  "permisosAgy": null,
+  "turnosSinAuditar": [],
+  "cupoNan": null,
+  "salidasMovidas": [],
+  "senalesDebilitamiento": [
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "e2e/inventario.acceptance.spec.ts",
+      "linea": 171,
+      "detalle": "HEAD 171: antes: await seleccionarSegmento(page, 'segment-medio-transferencia'); | ahora: await seleccionarSegmento(page, 'medio-transferencia');"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "e2e/inventario.acceptance.spec.ts",
+      "linea": 183,
+      "detalle": "HEAD 183: antes: await seleccionarSegmento(page, 'segment-medio-transferencia'); | ahora: await seleccionarSegmento(page, 'medio-transferencia');"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "e2e/vender.spec.ts",
+      "linea": 179,
+      "detalle": "HEAD 179: antes: await venderPage.locator('[data-testid=\"segment-transferencia\"]').click(); | ahora: await venderPage.locator('[data-testid=\"medio-transferencia\"]').click();"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "e2e/verificacion/b4b-1/b4b-1.verificacion.spec.ts",
+      "linea": 453,
+      "detalle": "HEAD 453: antes: mediciones.push(await medirSegmento(modalCompra.locator('[data-testid=\"select-medio\"]'), 'compra-medio')); | ahora: mediciones.push(await medirSegmento(modalCompra.locator('[data-testid=\"segment-medio\"]'), 'compra-medio'));"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "src/app/cartera/ui/abono.modal.spec.ts",
+      "linea": 343,
+      "detalle": "HEAD 343: antes: component.onMedioChange({ detail: { value: 'TRANSFERENCIA' } } as CustomEvent); | ahora: component.onMedioChange('TRANSFERENCIA');"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "src/app/cartera/ui/abono.modal.spec.ts",
+      "linea": 770,
+      "detalle": "HEAD 770: antes: component.onMedioChange(new CustomEvent('ionChange', { detail: { value: 'TRANSFERENCIA' } })); | ahora: component.onMedioChange('TRANSFERENCIA');"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "src/app/finanzas/ui/aporte.modal.spec.ts",
+      "linea": 165,
+      "detalle": "HEAD 165: antes: const selectMedio = fixture.debugElement.query(By.css('[data-testid=\"select-medio\"]')); | ahora: const selectMedio = fixture.debugElement.query(By.css('[data-testid=\"segment-medio\"]'));"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "src/app/inventario/ui/nueva-compra.modal.spec.ts",
+      "linea": 381,
+      "detalle": "HEAD 381: antes: const selectMedio = fixture.debugElement.query(By.css('[data-testid=\"select-medio\"]')); | ahora: const selectMedio = fixture.debugElement.query(By.css('[data-testid=\"segment-medio\"]'));"
+    },
+    {
+      "tipo": "pruebaCambiada",
+      "archivo": "src/verificacion/b4b-6/b4b-6.verificacion.spec.ts",
+      "linea": 566,
+      "detalle": "HEAD 566: antes: cascada.component.onMedioChange(new CustomEvent('ionChange', { detail: { value: 'TRANSFERENCIA' } })); | ahora: cascada.component.onMedioChange('TRANSFERENCIA');"
+    }
+  ]
+}

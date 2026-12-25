@@ -9,6 +9,7 @@
 | `a1480a2`, `5665a70` | `docs`: plan de la etapa |
 | `c78ee38` | `feat(ui): Efectivo y Transferencia con su ícono y su color en toda la app (#30)`: bloque B4F.1 |
 | `7f8f08e` | `docs: cierre de la Etapa 4F` |
+| `a2c058e` | `fix(ui): el selector muestra siempre el medio que se guarda (#30)`: revisión del PR #41 |
 
 ## Bloques
 
@@ -26,15 +27,21 @@
 - CI del PR #41 en verde sobre `7f8f08e`, con la suite e2e completa.
 - Revisión visual a 390×844 de los cuatro selectores y los cuatro chips: [revision/](revision/).
 
+## Revisión del PR #41
+
+- **Corregido:** al guardar con un dedo sobre la otra opción, `ion-segment` cambiaba su valor al bloquearse y el selector descartaba el aviso sin devolverlo. Quedaba a la vista un medio y se guardaba el otro. Ahora el segmento vuelve al medio vigente.
+- **Pruebas:** las que simulan `ion-segment` cambian su valor antes de emitir, como el de verdad. Hay una unitaria con guardado fallido y reintento en el aporte y otra en la compra, y una e2e con el gesto real en las dos vistas. Todas fallan sin el arreglo.
+- **Detalles:** `onMedioChange` del abono ya no repite el bloqueo, y los fondos de los chips están en `estilos/_medio-pago.scss`, junto a su color, con el mismo valor de antes.
+
 ## Pendientes
 
 - Revisión del PR #41 antes de integrarlo.
 - El `aria-disabled` de los botones, que esta etapa no tocaba, se corrige en la Etapa 4G (issue #37).
-- Registros y rutas locales de etapas anteriores en `planificacion/`: issue #42.
+- El formulario del abono sigue habilitado mientras se abre el resumen, de antes de esta etapa: issue #45.
 
 ## Escapes
 
-Ninguno hasta ahora.
+- El selector podía mostrar un medio y guardarse el otro (revisión del PR #41). Las pruebas emitían `ionChange` sin cambiar antes el valor del segmento, así que no lo veían.
 
 ## Métricas del ciclo
 

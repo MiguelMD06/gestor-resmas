@@ -77,7 +77,6 @@ function formatearFechaCorta(fechaStr: string): string {
             class="btn-cancelar"
             (click)="cancelar()"
             [disabled]="guardando()"
-            [attr.aria-disabled]="guardando()"
             data-testid="btn-cancelar"
           >
             Cancelar
@@ -147,7 +146,6 @@ function formatearFechaCorta(fechaStr: string): string {
               type="number"
               [value]="cajas()"
               [disabled]="guardando()"
-              [attr.aria-disabled]="guardando() ? 'true' : null"
               [attr.aria-invalid]="errorCajas() !== null ? 'true' : null"
               [class.ion-invalid]="errorCajas() !== null"
               [class.ion-touched]="errorCajas() !== null"
@@ -244,7 +242,6 @@ function formatearFechaCorta(fechaStr: string): string {
                   fill="outline"
                   color="secondary"
                   [disabled]="guardando()"
-                  [attr.aria-disabled]="guardando()"
                   (click)="abrirModalAporte()"
                   data-testid="btn-aportar-capital"
                 >
@@ -267,7 +264,6 @@ function formatearFechaCorta(fechaStr: string): string {
             color="primary"
             expand="block"
             [disabled]="!puedeGuardar()"
-            [attr.aria-disabled]="!puedeGuardar()"
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="guardar()"
             data-testid="btn-guardar-compra"

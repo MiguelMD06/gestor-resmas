@@ -117,7 +117,6 @@ describe('AbonoModalComponent', () => {
     );
     expect(botonRevisar().textContent?.trim()).toBe('Revisar abono');
     expect(Boolean(botonRevisar().disabled)).toBe(true);
-    expect(botonRevisar().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('C2: A la deuda with $35.000 previews F1 pagada ($30.000) then F2 debiendo $5.000 ($5.000) and enables button', () => {
@@ -437,7 +436,6 @@ describe('AbonoModalComponent', () => {
 
     const btnCancelar = fixture.debugElement.query(By.css('[data-testid="btn-cancelar-abono"]')).nativeElement;
     expect(Boolean(btnCancelar.disabled)).toBe(true);
-    expect(btnCancelar.getAttribute('aria-disabled')).toBe('true');
 
     await component.cancelar();
     expect(mockModalCtrl.dismiss).not.toHaveBeenCalled();
@@ -487,7 +485,6 @@ describe('AbonoModalComponent', () => {
     expect(component.puedeRevisar()).toBe(false);
     const btnRevisar = botonRevisar();
     expect(Boolean(btnRevisar.disabled)).toBe(true);
-    expect(btnRevisar.getAttribute('aria-disabled')).toBe('true');
 
     mockModalCtrl.create.mockClear();
     await component.abrirResumen();
@@ -554,13 +551,11 @@ describe('AbonoModalComponent', () => {
     fixture.detectChanges();
     expect(botonRevisar().textContent?.trim()).toBe('Revisar abono');
     expect(Boolean(botonRevisar().disabled)).toBe(true);
-    expect(botonRevisar().getAttribute('aria-disabled')).toBe('true');
 
     component.monto.set(5000);
     fixture.detectChanges();
     expect(botonRevisar().textContent?.trim()).toBe('Revisar abono');
     expect(Boolean(botonRevisar().disabled)).toBe(true);
-    expect(botonRevisar().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('B4.5 C2 & C3: updates review button text and validation error when selecting and switching invoices', () => {
@@ -650,7 +645,6 @@ describe('AbonoModalComponent', () => {
     fixture.detectChanges();
     expect(botonRevisar().getAttribute('aria-busy')).toBeNull();
     expect(Boolean(botonRevisar().disabled)).toBe(false);
-    expect(botonRevisar().getAttribute('aria-disabled')).toBeNull();
   });
 
   function segmentoMedio(): HTMLElement & { value?: unknown } {
@@ -711,7 +705,6 @@ describe('AbonoModalComponent', () => {
     expect(btnCancelarInicial.textContent?.trim()).toBe('Cerrar');
     expect(Boolean(btnCancelarInicial.disabled)).toBe(false);
     expect(Boolean(botonRevisar().disabled)).toBe(true);
-    expect(botonRevisar().getAttribute('aria-disabled')).toBe('true');
 
     mockModalCtrl.dismiss.mockResolvedValueOnce(true);
     await component.cancelar();
@@ -800,7 +793,6 @@ describe('AbonoModalComponent', () => {
     expect(btnFecha.getAttribute('aria-disabled')).toBe('true');
     expect(campoPesos.disabled()).toBe(true);
     expect(Boolean(botonRevisar().disabled)).toBe(true);
-    expect(botonRevisar().getAttribute('aria-disabled')).toBe('true');
 
     // Check locked controls in FACTURA_INDIVIDUAL (first, second, and last radio)
     component.modo.set('FACTURA_INDIVIDUAL');
@@ -820,7 +812,6 @@ describe('AbonoModalComponent', () => {
     fixture.detectChanges();
     const inputPagarTodo = fixture.debugElement.query(By.css('[data-testid="input-monto-pagar-todo"]')).nativeElement;
     expect(Boolean(inputPagarTodo.disabled)).toBe(true);
-    expect(inputPagarTodo.getAttribute('aria-disabled')).toBe('true');
 
     // Double-tap cancelar(): single dismiss, disabled + aria-busy while closing, restores if dismiss returns false
     let resolverCierre!: (val: boolean) => void;
@@ -836,7 +827,6 @@ describe('AbonoModalComponent', () => {
 
     expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
     expect(Boolean(btnCancelar.disabled)).toBe(true);
-    expect(btnCancelar.getAttribute('aria-disabled')).toBe('true');
     expect(btnCancelar.getAttribute('aria-busy')).toBe('true');
 
     resolverCierre(false);

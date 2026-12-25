@@ -36,7 +36,6 @@ import { validarNombre, validarTelefono, type Cliente } from '../domain/cliente'
             class="btn-cancelar"
             (click)="cancelar()"
             [disabled]="guardando()"
-            [attr.aria-disabled]="guardando()"
             data-testid="btn-cancelar"
           >
             Cancelar
@@ -59,7 +58,6 @@ import { validarNombre, validarTelefono, type Cliente } from '../domain/cliente'
             [maxlength]="80"
             [value]="nombre()"
             [disabled]="guardando()"
-            [attr.aria-disabled]="guardando() ? 'true' : null"
             [attr.aria-invalid]="errorNombre() !== null ? 'true' : null"
             [class.ion-invalid]="errorNombre() !== null"
             [class.ion-touched]="errorNombre() !== null"
@@ -86,7 +84,6 @@ import { validarNombre, validarTelefono, type Cliente } from '../domain/cliente'
             inputmode="numeric"
             [value]="telefono()"
             [disabled]="guardando()"
-            [attr.aria-disabled]="guardando() ? 'true' : null"
             [attr.aria-invalid]="errorTelefono() !== null ? 'true' : null"
             [class.ion-invalid]="errorTelefono() !== null"
             [class.ion-touched]="errorTelefono() !== null"
@@ -107,7 +104,6 @@ import { validarNombre, validarTelefono, type Cliente } from '../domain/cliente'
             color="primary"
             expand="block"
             [disabled]="!puedeGuardar()"
-            [attr.aria-disabled]="!puedeGuardar()"
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="guardar()"
             data-testid="btn-guardar-cliente"

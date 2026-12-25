@@ -87,7 +87,6 @@ import { leerValorEvento } from './venta-ui.helpers';
               color="primary"
               (click)="reintentar.emit()"
               [disabled]="buscando()"
-              [attr.aria-disabled]="buscando() ? 'true' : null"
               data-testid="btn-reintentar-clientes"
             >
               Reintentar

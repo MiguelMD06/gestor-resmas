@@ -135,7 +135,6 @@ type FiltroClientes = 'todos' | 'con_deuda';
               class="btn-reintentar"
               (click)="cargarClientes()"
               [disabled]="cargando()"
-              [attr.aria-disabled]="cargando()"
               data-testid="btn-reintentar"
             >
               Reintentar

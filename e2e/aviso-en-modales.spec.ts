@@ -56,10 +56,6 @@ async function guardarConFalla(page: Page, boton: Locator, fragmento: string, ti
   await esperarBotonLibre(boton);
 }
 
-/**
- * Reads the class of the host: the native button inside keeps the `aria-disabled="true"`
- * Ionic copied when the form started incomplete, so `toBeEnabled` cannot be used on it.
- */
 async function esperarBotonLibre(boton: Locator): Promise<void> {
   await expect(boton).not.toHaveClass(/button-disabled/);
 }

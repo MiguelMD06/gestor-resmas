@@ -242,7 +242,7 @@ describe('ResumenAbonoModalComponent', () => {
     expect(mockRegistrarAbono.registrar).toHaveBeenCalledTimes(1);
   });
 
-  it('C11 & C12: double tap on Aceptar calls registrar once; disables buttons with aria-disabled and shows Guardando…', async () => {
+  it('C11 & C12: double tap on Aceptar calls registrar once; disables buttons and shows Guardando…', async () => {
     let resolver: (val: { idAbono: number; aplicaciones: [] }) => void = () => undefined;
     mockRegistrarAbono.registrar.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -263,9 +263,7 @@ describe('ResumenAbonoModalComponent', () => {
     const btnVolver = fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]')).nativeElement;
     expect(btnAceptar.textContent).toContain('Guardando…');
     expect(Boolean(btnAceptar.disabled)).toBe(true);
-    expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
     expect(Boolean(btnVolver.disabled)).toBe(true);
-    expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
 
     await component.volverAEditar();
     expect(mockModalCtrl.dismiss).not.toHaveBeenCalled();
@@ -349,9 +347,7 @@ describe('ResumenAbonoModalComponent', () => {
     const btnAceptar = fixture.debugElement.query(By.css('[data-testid="btn-aceptar-abono"]')).nativeElement;
     const btnVolver = fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]')).nativeElement;
     expect(Boolean(btnAceptar.disabled)).toBe(true);
-    expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
     expect(Boolean(btnVolver.disabled)).toBe(true);
-    expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
 
     await component.aceptar();
     expect(mockRegistrarAbono.registrar).not.toHaveBeenCalled();
@@ -412,9 +408,7 @@ describe('ResumenAbonoModalComponent', () => {
     const btnVolver = fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]'))
       .nativeElement as HTMLButtonElement;
     expect(Boolean(btnAceptar.disabled)).toBe(true);
-    expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
     expect(Boolean(btnVolver.disabled)).toBe(true);
-    expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
 
     let rechazarSegundo!: (err: Error) => void;
     mockModalCtrl.dismiss.mockReturnValueOnce(
@@ -430,7 +424,6 @@ describe('ResumenAbonoModalComponent', () => {
     expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
     expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
     expect(Boolean(btnCerrar.disabled)).toBe(true);
-    expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
     expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
 
     rechazarSegundo(new Error('Second dismiss failed'));
@@ -438,7 +431,6 @@ describe('ResumenAbonoModalComponent', () => {
     fixture.detectChanges();
 
     expect(Boolean(btnCerrar.disabled)).toBe(false);
-    expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
     expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
     // Retry returning false also leaves Cerrar enabled

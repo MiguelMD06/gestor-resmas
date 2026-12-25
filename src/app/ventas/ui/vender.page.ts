@@ -164,7 +164,6 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
               color="primary"
               (click)="cargarDatos()"
               [disabled]="cargando()"
-              [attr.aria-disabled]="cargando() ? 'true' : null"
               data-testid="btn-reintentar"
             >
               Reintentar
@@ -252,7 +251,6 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                       class="btn-quitar"
                       aria-label="Quitar línea"
                       [disabled]="guardando()"
-                      [attr.aria-disabled]="guardando() ? 'true' : null"
                       (click)="quitarLinea(linea.idLote)"
                       data-testid="btn-quitar-linea"
                     >
@@ -272,7 +270,6 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                         [disabled]="guardando()"
                         [class.ion-invalid]="linea.errorCantidad !== null"
                         [class.ion-touched]="linea.errorCantidad !== null"
-                        [attr.aria-disabled]="guardando() ? 'true' : null"
                         [attr.aria-invalid]="linea.errorCantidad ? 'true' : null"
                         (ionInput)="onCantidadInput(linea.idLote, $event)"
                         data-testid="input-cantidad"
@@ -432,7 +429,6 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
         expand="block"
         color="primary"
         [disabled]="!puedeConfirmar()"
-        [attr.aria-disabled]="!puedeConfirmar() ? 'true' : null"
         [attr.aria-busy]="abriendoResumen() || guardando() ? 'true' : null"
         (click)="abrirResumen()"
         data-testid="btn-confirmar-venta"

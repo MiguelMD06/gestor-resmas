@@ -507,7 +507,6 @@ describe('VenderPage', () => {
 
     expect(mockModalCtrl.create).toHaveBeenCalledTimes(1);
     expect(estaDeshabilitado(botonConfirmar())).toBe(true);
-    expect(botonConfirmar().attributes['aria-disabled']).toBe('true');
 
     resolverModal({
       present: vi.fn().mockResolvedValue(undefined),
@@ -634,7 +633,6 @@ describe('VenderPage', () => {
     expect(selectorFixture.debugElement.query(By.css('[data-testid="estado-error-clientes"]'))).toBeTruthy();
     const btnDurante = selectorFixture.debugElement.query(By.css('[data-testid="btn-reintentar-clientes"]'));
     expect(Boolean(btnDurante.nativeElement.disabled)).toBe(true);
-    expect(btnDurante.attributes['aria-disabled']).toBe('true');
 
     resolverReintento([mostrador, ana]);
     await Promise.resolve();

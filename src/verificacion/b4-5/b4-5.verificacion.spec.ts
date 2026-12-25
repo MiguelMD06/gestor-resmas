@@ -120,14 +120,12 @@ describe('Verificacion independiente B4.5-detalles-cierre', () => {
       expect(component.idVentaSeleccionada()).toBeNull();
       expect(botonRevisar(fixture).textContent?.trim()).toBe('Revisar abono');
       expect(Boolean(botonRevisar(fixture).disabled)).toBe(true);
-      expect(botonRevisar(fixture).getAttribute('aria-disabled')).toBe('true');
 
       // Now $5.000 without invoice selected
       component.monto.set(5000);
       fixture.detectChanges();
       expect(botonRevisar(fixture).textContent?.trim()).toBe('Revisar abono');
       expect(Boolean(botonRevisar(fixture).disabled)).toBe(true);
-      expect(botonRevisar(fixture).getAttribute('aria-disabled')).toBe('true');
 
       // Amount input should also be disabled while no invoice is selected
       const campoPesos = fixture.debugElement.query(By.css('[data-testid="input-monto-abono"]'));
@@ -143,13 +141,11 @@ describe('Verificacion independiente B4.5-detalles-cierre', () => {
       simularEntradaPesos(fixture, '10000');
       expect(botonRevisar(fixture).textContent?.trim()).toBe('Revisar abono · $ 10.000');
       expect(Boolean(botonRevisar(fixture).disabled)).toBe(false);
-      expect(botonRevisar(fixture).getAttribute('aria-disabled')).toBeNull();
       expect(fixture.debugElement.query(By.css('[data-testid="error-monto"]'))).toBeNull();
 
       simularEntradaPesos(fixture, '10001');
       expect(botonRevisar(fixture).textContent?.trim()).toBe('Revisar abono');
       expect(Boolean(botonRevisar(fixture).disabled)).toBe(true);
-      expect(botonRevisar(fixture).getAttribute('aria-disabled')).toBe('true');
       expect(fixture.debugElement.query(By.css('[data-testid="error-monto"]')).nativeElement.textContent.trim()).toBe(
         MENSAJES_ERROR.MONTO_SUPERA_SALDO_FACTURA,
       );
@@ -165,13 +161,11 @@ describe('Verificacion independiente B4.5-detalles-cierre', () => {
       elegirFacturaEnDom(fixture, 1);
       expect(botonRevisar(fixture).textContent?.trim()).toBe('Revisar abono');
       expect(Boolean(botonRevisar(fixture).disabled)).toBe(true);
-      expect(botonRevisar(fixture).getAttribute('aria-disabled')).toBe('true');
 
       // Switch to F1 (saldo $30.000 >= $15.000)
       elegirFacturaEnDom(fixture, 0);
       expect(botonRevisar(fixture).textContent?.trim()).toBe('Revisar abono · $ 15.000');
       expect(Boolean(botonRevisar(fixture).disabled)).toBe(false);
-      expect(botonRevisar(fixture).getAttribute('aria-disabled')).toBeNull();
 
       // Repeat: switch back to F2
       elegirFacturaEnDom(fixture, 1);

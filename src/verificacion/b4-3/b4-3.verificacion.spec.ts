@@ -453,7 +453,6 @@ describe('Verificacion independiente B4.3 — C10, C21, C22, C23 en modales', ()
 
     const btnRevisar = fixture.debugElement.query(By.css('[data-testid="btn-revisar-abono"]')).nativeElement;
     expect(Boolean(btnRevisar.disabled)).toBe(true);
-    expect(btnRevisar.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('C21 y C23: present() falla antes de guardar muestra toast y libera UI; si ya guardo y dismiss falla no muestra toast', async () => {

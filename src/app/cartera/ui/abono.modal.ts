@@ -80,7 +80,6 @@ interface PreviewAplicacion {
             color="secondary"
             class="abono-cancelar"
             [disabled]="guardando() || abriendoResumen() || cerrando()"
-            [attr.aria-disabled]="guardando() || abriendoResumen() || cerrando() ? 'true' : null"
             [attr.aria-busy]="cerrando() ? 'true' : null"
             (click)="cancelar()"
             data-testid="btn-cancelar-abono"
@@ -160,7 +159,6 @@ interface PreviewAplicacion {
               [readonly]="true"
               aria-readonly="true"
               [disabled]="formularioBloqueado()"
-              [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
               class="campo-fijo"
               data-testid="input-monto-pagar-todo"
             ></ion-input>
@@ -268,7 +266,6 @@ interface PreviewAplicacion {
         expand="block"
         color="primary"
         [disabled]="!puedeRevisar()"
-        [attr.aria-disabled]="!puedeRevisar() ? 'true' : null"
         [attr.aria-busy]="abriendoResumen() ? 'true' : null"
         (click)="abrirResumen()"
         data-testid="btn-revisar-abono"

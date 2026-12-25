@@ -1315,4 +1315,518 @@ describe('VenderPage', () => {
     expect(segmento.disabled).toBe(false);
     expect(segmento.getAttribute('aria-disabled')).toBeNull();
   });
+
+  /** A third lot, never part of the sale built by `prepararVenta`. */
+  const loteCartaD: Lote = { ...loteCartaA, idLote: 13 };
+
+  const nuevoCliente: Cliente = { idCliente: 9, nombre: 'Luis Gómez', telefono: null, esMostrador: false };
+
+  type ElementoCampo = HTMLElement & { value?: unknown; disabled?: boolean };
+
+  function elementos(selector: string): ElementoCampo[] {
+    // Much faster than `debugElement.queryAll`, which matters with this many reads
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<ElementoCampo>(selector));
+  }
+
+  function elemento(selector: string): ElementoCampo {
+    return elementos(selector)[0];
+  }
+
+  /** Lots in the list, in order: first in the sale, not in the sale, second in the sale. */
+  function botonesLote(): ElementoCampo[] {
+    return elementos('[data-testid="item-lote"]');
+  }
+
+  /** Two-line sale of Ana, with a third lot left to add and a date edited by hand. */
+  async function prepararVenta(modalidad: 'CONTADO' | 'FIADO' | 'ABONO_INICIAL'): Promise<void> {
+    mockConsultarInventario.activos.mockResolvedValue({ CARTA: [loteCartaA, loteCartaD], OFICIO: [loteOficioC] });
+    await component.ionViewWillEnter();
+    component.seleccionarCliente(ana);
+    component.agregarLote(loteCartaA);
+    component.actualizarCantidad(loteCartaA.idLote, '2');
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+    component.agregarLote(loteOficioC);
+    component.actualizarCantidad(loteOficioC.idLote, '3');
+    component.actualizarPrecio(loteOficioC.idLote, 17000);
+    component.modalidad.set(modalidad);
+    component.onMedioChange('TRANSFERENCIA');
+    if (modalidad === 'ABONO_INICIAL') {
+      component.montoAbonoInicial.set(20000);
+    }
+    component.onFechaSeleccionada('2026-11-14T10:00:00');
+    fixture.detectChanges();
+  }
+
+  /** Taps Confirmar venta and leaves `create` and `onDidDismiss` of the summary unresolved. */
+  function abrirResumenPendiente() {
+    let resolverCreate: (modal: unknown) => void = () => undefined;
+    let resolverDismiss: (res: { data: unknown; role: string }) => void = () => undefined;
+    const modal = {
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockReturnValue(
+        new Promise((resolve) => {
+          resolverDismiss = resolve;
+        }),
+      ),
+    };
+    mockModalCtrl.create.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverCreate = resolve;
+      }),
+    );
+    const apertura = component.abrirResumen();
+    fixture.detectChanges();
+
+    return {
+      apertura,
+      async mostrar(): Promise<void> {
+        resolverCreate(modal);
+        await vi.waitFor(() => expect(modal.onDidDismiss).toHaveBeenCalled());
+        fixture.detectChanges();
+      },
+      async cerrar(role: string): Promise<void> {
+        resolverDismiss({ data: null, role });
+        await apertura;
+        fixture.detectChanges();
+      },
+    };
+  }
+
+  function propsResumen(llamada: number) {
+    return (mockModalCtrl.create.mock.calls[llamada][0] as { componentProps: Record<string, unknown> }).componentProps;
+  }
+
+  /** Like ion-segment: it changes its own value first and emits afterwards. */
+  function elegirEnSegmento(selector: string, value: string): void {
+    const segmento = elemento(selector);
+    segmento.value = value;
+    segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+  }
+
+  function escribir(selector: string, value: string): void {
+    elemento(selector).dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));
+  }
+
+  /** Disabled state, read from the DOM, of every field shown. Lots already in the sale are left out. */
+  function camposDeshabilitados(): Record<string, boolean> {
+    const campos: Record<string, boolean> = {
+      cliente: Boolean(elemento('[data-testid="selector-cliente"]').disabled),
+      fecha: Boolean(elemento('[data-testid="btn-fecha-venta"]').disabled),
+      loteSinAgregar: Boolean(botonesLote()[1].disabled),
+      modalidad: Boolean(elemento('[data-testid="segment-modalidad"]').disabled),
+    };
+    for (const [i, boton] of elementos('[data-testid="btn-quitar-linea"]').entries()) {
+      campos[`quitar${i}`] = Boolean(boton.disabled);
+    }
+    for (const [i, input] of elementos('[data-testid="input-cantidad"]').entries()) {
+      campos[`cantidad${i}`] = Boolean(input.disabled);
+    }
+    const camposPesos = fixture.debugElement.queryAll(By.css('app-campo-pesos'));
+    for (const [i, campo] of camposPesos.entries()) {
+      campos[`pesos${i}`] = campo.componentInstance.disabled();
+      campos[`pesosInput${i}`] = Boolean((campo.nativeElement as HTMLElement).querySelector('ion-input')!['disabled']);
+    }
+    if (elemento('[data-testid="segment-medio"]')) {
+      campos['medio'] = Boolean(elemento('[data-testid="segment-medio"]').disabled);
+    }
+    return campos;
+  }
+
+  function esperarCampos(deshabilitados: boolean): void {
+    const campos = camposDeshabilitados();
+    expect(campos).toEqual(Object.fromEntries(Object.keys(campos).map((nombre) => [nombre, deshabilitados])));
+
+    // Where the template announces the state, it must match
+    const anunciados = [
+      elemento('[data-testid="selector-cliente"]'),
+      elemento('[data-testid="btn-fecha-venta"]'),
+      botonesLote()[1],
+      elemento('[data-testid="segment-modalidad"]'),
+      ...elementos('[data-testid="segment-medio"]'),
+      ...elementos('app-campo-pesos'),
+    ];
+    for (const anunciado of anunciados) {
+      expect(anunciado.getAttribute('aria-disabled')).toBe(deshabilitados ? 'true' : null);
+    }
+    for (const id of ['selector-cliente', 'btn-fecha-venta']) {
+      const contenedor = elemento(`[data-testid="${id}"]`).parentElement!;
+      expect(contenedor.classList.contains('campo-inactivo')).toBe(deshabilitados);
+    }
+    // Lots already in the sale stay disabled either way
+    expect([botonesLote()[0].disabled, botonesLote()[2].disabled]).toEqual([true, true]);
+  }
+
+  /** What the form holds and what its controls show. */
+  function valores(): Record<string, unknown> {
+    return {
+      cliente: component.clienteSeleccionado(),
+      clienteMostrado: elemento('[data-testid="selector-cliente"]').textContent?.trim(),
+      fecha: component.fechaSeleccionada(),
+      fechaMostrada: elemento('[data-testid="btn-fecha-venta"]').textContent?.trim(),
+      lineas: component.lineas(),
+      cantidadesMostradas: elementos('[data-testid="input-cantidad"]').map((input) => input.value),
+      pesosMostrados: elementos('app-campo-pesos ion-input').map((input) => input.value),
+      modalidad: component.modalidad(),
+      modalidadMostrada: elemento('[data-testid="segment-modalidad"]').value,
+      medio: component.medio(),
+      medioMostrado: elemento('[data-testid="segment-medio"]')?.value,
+      abono: component.montoAbonoInicial(),
+      selectorClienteAbierto: component.selectorClienteAbierto(),
+      selectorFechaAbierto: component.selectorFechaAbierto(),
+    };
+  }
+
+  /** Tries to change the fields a person can reach: a real tap on each button, a change on each segment. */
+  function tocarCampos(): void {
+    elemento('[data-testid="selector-cliente"]').click();
+    elemento('[data-testid="btn-fecha-venta"]').click();
+    botonesLote()[1].click();
+    const quitar = elementos('[data-testid="btn-quitar-linea"]');
+    quitar[0].click();
+    quitar[quitar.length - 1].click();
+    elegirEnSegmento('[data-testid="segment-modalidad"]', component.modalidad() === 'CONTADO' ? 'FIADO' : 'CONTADO');
+    if (elemento('[data-testid="segment-medio"]')) {
+      elegirEnSegmento(
+        '[data-testid="segment-medio"]',
+        component.medio() === 'EFECTIVO' ? 'TRANSFERENCIA' : 'EFECTIVO',
+      );
+    }
+    fixture.detectChanges();
+  }
+
+  it.each(['ABONO_INICIAL', 'FIADO', 'CONTADO'] as const)(
+    'locks every field while the summary opens and while it is open in %s, and unlocks them on Volver a editar',
+    async (modalidad) => {
+      await prepararVenta(modalidad);
+      esperarCampos(false);
+      const antes = valores();
+
+      // The summary is still being created
+      const resumen = abrirResumenPendiente();
+      esperarCampos(true);
+      tocarCampos();
+      expect(valores()).toEqual(antes);
+
+      // The summary is open
+      await resumen.mostrar();
+      esperarCampos(true);
+      tocarCampos();
+      expect(valores()).toEqual(antes);
+
+      // The summary keeps what the form held when Confirmar venta was tapped
+      expect(propsResumen(0)).toEqual({
+        cliente: ana,
+        lineas: [
+          { idLote: 10, tipoPapel: 'CARTA', cantidad: 2, precioUnitario: 15000, subtotalVenta: 30000 },
+          { idLote: 11, tipoPapel: 'OFICIO', cantidad: 3, precioUnitario: 17000, subtotalVenta: 51000 },
+        ],
+        totalVenta: 81000,
+        pago: {
+          CONTADO: { modalidad: 'CONTADO', medio: 'TRANSFERENCIA' },
+          FIADO: { modalidad: 'FIADO' },
+          ABONO_INICIAL: { modalidad: 'ABONO_INICIAL', monto: 20000, medio: 'TRANSFERENCIA' },
+        }[modalidad],
+        fecha: '2026-11-14 10:00:00',
+        alCambiarGuardando: expect.any(Function),
+        alGuardar: expect.any(Function),
+      });
+
+      await resumen.cerrar(ROL_CANCELAR);
+      esperarCampos(false);
+      expect(valores()).toEqual(antes);
+    },
+  );
+
+  it('ignores every handler that changes the form while the summary opens', async () => {
+    await prepararVenta('ABONO_INICIAL');
+    const antes = valores();
+    const resumen = abrirResumenPendiente();
+
+    component.agregarLote(loteCartaD);
+    component.quitarLinea(loteCartaA.idLote);
+    component.quitarLinea(loteOficioC.idLote);
+    component.abrirSelectorCliente();
+    // Checked here: picking a customer below closes the selector
+    expect(component.selectorClienteAbierto()).toBe(false);
+    component.abrirSelectorFecha();
+    component.seleccionarCliente(mostrador);
+    component.onFechaSeleccionada('2026-11-12T08:00:00');
+    elegirEnSegmento('[data-testid="segment-modalidad"]', 'FIADO');
+    await component.crearNuevoCliente();
+    fixture.detectChanges();
+
+    expect(valores()).toEqual(antes);
+    // Only the summary was created: no customer modal
+    expect(mockModalCtrl.create).toHaveBeenCalledTimes(1);
+
+    await resumen.mostrar();
+    await resumen.cerrar(ROL_CANCELAR);
+  });
+
+  it('keeps customer and mode when a customer is picked in a selector already open, and closes it', async () => {
+    await prepararVenta('ABONO_INICIAL');
+    component.abrirSelectorCliente();
+    const resumen = abrirResumenPendiente();
+    expect(component.selectorClienteAbierto()).toBe(true);
+
+    component.seleccionarCliente(mostrador);
+
+    expect(component.clienteSeleccionado()).toEqual(ana);
+    expect(component.modalidad()).toBe('ABONO_INICIAL');
+    expect(component.selectorClienteAbierto()).toBe(false);
+
+    await resumen.mostrar();
+    await resumen.cerrar(ROL_CANCELAR);
+  });
+
+  it('keeps the customer when a new customer modal already open saves after the summary started opening', async () => {
+    await prepararVenta('FIADO');
+    let guardarCliente: (res: { data: Cliente; role: string }) => void = () => undefined;
+    const onDidDismiss = vi.fn().mockReturnValue(
+      new Promise((resolve) => {
+        guardarCliente = resolve;
+      }),
+    );
+    mockModalCtrl.create.mockResolvedValueOnce({ present: vi.fn().mockResolvedValue(undefined), onDidDismiss });
+    component.abrirSelectorCliente();
+    const creacion = component.crearNuevoCliente();
+    await vi.waitFor(() => expect(onDidDismiss).toHaveBeenCalled());
+
+    const resumen = abrirResumenPendiente();
+    guardarCliente({ data: nuevoCliente, role: ROL_GUARDADO });
+    await creacion;
+
+    expect(component.clienteSeleccionado()).toEqual(ana);
+    expect(component.modalidad()).toBe('FIADO');
+    expect(component.selectorClienteAbierto()).toBe(false);
+
+    await resumen.mostrar();
+    await resumen.cerrar(ROL_CANCELAR);
+  });
+
+  it('ignores a date picked in a selector already open, and does not count it as edited by hand', async () => {
+    await component.ionViewWillEnter();
+    component.agregarLote(loteCartaA);
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+    component.abrirSelectorFecha();
+    fixture.detectChanges();
+    expect(component.selectorFechaAbierto()).toBe(true);
+
+    const resumen = abrirResumenPendiente();
+    component.onFechaSeleccionada('2026-11-12T08:00:00');
+    expect(component.fechaSeleccionada()).toBe(ahoraFija);
+    await resumen.mostrar();
+    await resumen.cerrar(ROL_CANCELAR);
+
+    mockClock.ahora.mockReturnValue('2026-11-15 18:00:00');
+    const siguiente = abrirResumenPendiente();
+    expect(propsResumen(1)['fecha']).toBe('2026-11-15 18:00:00');
+    await siguiente.mostrar();
+    await siguiente.cerrar(ROL_CANCELAR);
+  });
+
+  /** Changes every field through its control and checks that the form took each change. */
+  function cambiarCampos(): void {
+    component.seleccionarCliente(nuevoCliente);
+    component.onFechaSeleccionada('2026-11-13T09:00:00');
+    escribir('[data-testid="input-cantidad"]', '4');
+    escribir('[data-testid="input-precio-unitario"] ion-input', '16000');
+    escribir('[data-testid="input-abono-inicial"] ion-input', '25000');
+    elegirEnSegmento('[data-testid="segment-medio"]', 'EFECTIVO');
+    elegirEnSegmento('[data-testid="segment-modalidad"]', 'CONTADO');
+    botonesLote()[1].click();
+    fixture.detectChanges();
+    elementos('[data-testid="btn-quitar-linea"]')[1].click();
+    fixture.detectChanges();
+
+    expect(component.clienteSeleccionado()).toEqual(nuevoCliente);
+    expect(component.fechaSeleccionada()).toBe('2026-11-13 09:00:00');
+    expect(component.lineas().map((l) => [l.idLote, l.cantidadTexto, l.precioUnitario])).toEqual([
+      [10, '4', 16000],
+      [13, '1', null],
+    ]);
+    expect(component.montoAbonoInicial()).toBe(25000);
+    expect(component.medio()).toBe('EFECTIVO');
+    expect(component.modalidad()).toBe('CONTADO');
+  }
+
+  it.each(['create', 'present'] as const)(
+    'unlocks every field with its previous value, ready to change, when %s of the summary fails',
+    async (paso) => {
+      await prepararVenta('ABONO_INICIAL');
+      const antes = valores();
+
+      let rechazar: (motivo: Error) => void = () => undefined;
+      const pendiente = new Promise((_resolve, reject) => {
+        rechazar = reject;
+      });
+      const present = vi.fn().mockReturnValue(pendiente);
+      if (paso === 'create') {
+        mockModalCtrl.create.mockReturnValueOnce(pendiente);
+      } else {
+        mockModalCtrl.create.mockResolvedValueOnce({ present, onDidDismiss: vi.fn() });
+      }
+
+      const apertura = component.abrirResumen();
+      fixture.detectChanges();
+      esperarCampos(true);
+
+      rechazar(new Error('Modal failed'));
+      await apertura;
+      fixture.detectChanges();
+      esperarCampos(false);
+      expect(valores()).toEqual(antes);
+
+      cambiarCampos();
+    },
+  );
+
+  it('unlocks every field, ready to change, after Volver a editar', async () => {
+    await prepararVenta('ABONO_INICIAL');
+    const resumen = abrirResumenPendiente();
+    await resumen.mostrar();
+    await resumen.cerrar(ROL_CANCELAR);
+
+    cambiarCampos();
+  });
+
+  it('sends the value changed between two summaries after Volver a editar', async () => {
+    await prepararVenta('CONTADO');
+    const primero = abrirResumenPendiente();
+    await primero.mostrar();
+    await primero.cerrar(ROL_CANCELAR);
+
+    elegirEnSegmento('[data-testid="segment-medio"]', 'EFECTIVO');
+    fixture.detectChanges();
+
+    const segundo = abrirResumenPendiente();
+    await segundo.mostrar();
+    await segundo.cerrar(ROL_CANCELAR);
+    esperarCampos(false);
+
+    expect(propsResumen(0)['pago']).toEqual({ modalidad: 'CONTADO', medio: 'TRANSFERENCIA' });
+    expect(propsResumen(1)['pago']).toEqual({ modalidad: 'CONTADO', medio: 'EFECTIVO' });
+  });
+
+  it('keeps the sale and frees the form when saving fails and the summary closes itself', async () => {
+    await prepararVenta('ABONO_INICIAL');
+    const antes = valores();
+    const resumen = abrirResumenPendiente();
+    await resumen.mostrar();
+
+    const alCambiarGuardando = propsResumen(0)['alCambiarGuardando'] as (estado: boolean) => void;
+    alCambiarGuardando(true);
+    alCambiarGuardando(false);
+    fixture.detectChanges();
+    // The summary is still open
+    esperarCampos(true);
+
+    await resumen.cerrar(ROL_ERROR);
+
+    esperarCampos(false);
+    expect(valores()).toEqual(antes);
+  });
+
+  it.each(['CONTADO', 'ABONO_INICIAL'] as const)(
+    'restarts the form unlocked after saving a %s sale, even if the mode was touched while locked',
+    async (modalidad) => {
+      await prepararVenta(modalidad);
+      const resumen = abrirResumenPendiente();
+      elegirEnSegmento('[data-testid="segment-modalidad"]', 'FIADO');
+      await resumen.mostrar();
+      elegirEnSegmento('[data-testid="segment-modalidad"]', 'FIADO');
+
+      (propsResumen(0)['alGuardar'] as () => void)();
+      await resumen.cerrar(ROL_GUARDADO);
+
+      expect(component.clienteSeleccionado()).toEqual(mostrador);
+      expect(component.lineas()).toEqual([]);
+      expect(component.modalidad()).toBe('CONTADO');
+      expect(elemento('[data-testid="segment-modalidad"]').value).toBe('CONTADO');
+      expect(component.medio()).toBe('EFECTIVO');
+      expect(elemento('[data-testid="segment-medio"]').value).toBe('EFECTIVO');
+      expect(component.montoAbonoInicial()).toBeNull();
+      expect(elemento('[data-testid="input-abono-inicial"]')).toBeUndefined();
+      for (const id of ['selector-cliente', 'btn-fecha-venta', 'segment-modalidad', 'segment-medio']) {
+        expect(Boolean(elemento(`[data-testid="${id}"]`).disabled)).toBe(false);
+      }
+      expect(botonesLote().map((boton) => boton.disabled)).toEqual([false, false, false]);
+    },
+  );
+
+  it('puts the modality segment back when it changes just before the view locks', async () => {
+    await prepararVenta('CONTADO');
+    component.abriendoResumen.set(true);
+    // The view has not refreshed: the segment is still enabled
+    elegirEnSegmento('[data-testid="segment-modalidad"]', 'FIADO');
+
+    expect(component.modalidad()).toBe('CONTADO');
+    expect(elemento('[data-testid="segment-modalidad"]').value).toBe('CONTADO');
+
+    // An event without target is also ignored
+    component.onModalidadChange({ detail: { value: 'FIADO' } } as CustomEvent);
+    expect(component.modalidad()).toBe('CONTADO');
+
+    // Unlocked, the segment keeps the chosen modality
+    component.abriendoResumen.set(false);
+    fixture.detectChanges();
+    elegirEnSegmento('[data-testid="segment-modalidad"]', 'FIADO');
+    fixture.detectChanges();
+
+    expect(component.modalidad()).toBe('FIADO');
+    expect(elemento('[data-testid="segment-modalidad"]').value).toBe('FIADO');
+  });
+
+  it('locks every field while saving', async () => {
+    await prepararVenta('ABONO_INICIAL');
+    component.guardando.set(true);
+    fixture.detectChanges();
+
+    esperarCampos(true);
+  });
+
+  it('locks only customer, date, modality and payment method while loading', async () => {
+    await prepararVenta('ABONO_INICIAL');
+    component.cargando.set(true);
+    fixture.detectChanges();
+
+    const campos = camposDeshabilitados();
+    const bloqueados = Object.keys(campos).filter((nombre) => campos[nombre]);
+    expect(bloqueados).toEqual(['cliente', 'fecha', 'modalidad', 'medio']);
+    for (const id of ['selector-cliente', 'btn-fecha-venta']) {
+      expect(elemento(`[data-testid="${id}"]`).parentElement!.classList.contains('campo-inactivo')).toBe(true);
+    }
+    expect(elemento('[data-testid="selector-cliente"]').getAttribute('aria-disabled')).toBe('true');
+
+    component.abrirSelectorCliente();
+    component.abrirSelectorFecha();
+    expect(component.selectorClienteAbierto()).toBe(false);
+    expect(component.selectorFechaAbierto()).toBe(false);
+  });
+
+  it('switches to Contado when Mostrador is picked, and keeps the modality for any other customer', async () => {
+    await prepararVenta('FIADO');
+
+    component.seleccionarCliente(nuevoCliente);
+    expect(component.clienteSeleccionado()).toEqual(nuevoCliente);
+    expect(component.modalidad()).toBe('FIADO');
+
+    component.seleccionarCliente(mostrador);
+    expect(component.clienteSeleccionado()).toEqual(mostrador);
+    expect(component.modalidad()).toBe('CONTADO');
+  });
+
+  it('locks the customer field while the load error is shown', async () => {
+    mockConsultarInventario.activos.mockRejectedValueOnce(new Error('DB error'));
+    await component.ionViewWillEnter();
+    fixture.detectChanges();
+
+    const cliente = elemento('[data-testid="selector-cliente"]');
+    expect(cliente.disabled).toBe(true);
+    expect(cliente.getAttribute('aria-disabled')).toBe('true');
+    expect(cliente.parentElement!.classList.contains('campo-inactivo')).toBe(true);
+
+    component.abrirSelectorCliente();
+    expect(component.selectorClienteAbierto()).toBe(false);
+  });
 });

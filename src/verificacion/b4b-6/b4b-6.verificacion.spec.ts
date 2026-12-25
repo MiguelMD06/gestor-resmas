@@ -563,7 +563,7 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         const fechaOriginal = cascada.component.fechaSeleccionada();
         cascada.component.onModoChange(new CustomEvent('ionChange', { detail: { value: 'FACTURA_INDIVIDUAL' } }));
         cascada.component.seleccionarFactura(20);
-        cascada.component.onMedioChange(new CustomEvent('ionChange', { detail: { value: 'TRANSFERENCIA' } }));
+        cascada.component.onMedioChange('TRANSFERENCIA');
         cascada.component.abrirSelectorFecha();
         cascada.component.onFechaSeleccionada('2026-11-18T08:30:00');
         expect(cascada.component.modo()).toBe('CASCADA_GLOBAL');

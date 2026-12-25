@@ -1,4 +1,4 @@
-import type { FechaHora, MedioPago } from '../../shared/domain';
+import type { FechaHora } from '../../shared/domain';
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -50,8 +50,4 @@ export function formatearFechaDiaMes(fecha: FechaHora): string {
   const [, , mesStr, diaStr] = match;
   const mes = MESES_CORTOS[Number(mesStr) - 1] ?? mesStr;
   return `${Number(diaStr)} ${mes}`;
-}
-
-export function etiquetaMedioPago(medio: MedioPago): string {
-  return medio === 'EFECTIVO' ? 'Efectivo' : 'Transferencia';
 }

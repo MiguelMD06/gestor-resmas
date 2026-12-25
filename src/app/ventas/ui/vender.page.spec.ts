@@ -1268,4 +1268,51 @@ describe('VenderPage', () => {
     fixture.detectChanges();
     expect(botonConfirmar().nativeElement.getAttribute('aria-busy')).toBeNull();
   });
+
+  it('sends the last payment method chosen, named after its visible label, and goes back to Efectivo after the sale', async () => {
+    mockModalCtrl.create.mockResolvedValueOnce({
+      present: vi.fn().mockResolvedValue(undefined),
+      onDidDismiss: vi.fn().mockResolvedValue({ data: { guardado: true }, role: ROL_GUARDADO }),
+    });
+    await component.ionViewWillEnter();
+    component.agregarLote(loteCartaA);
+    component.actualizarPrecio(loteCartaA.idLote, 15000);
+    fixture.detectChanges();
+
+    const segmento = fixture.debugElement.query(By.css('[data-testid="segment-medio"]'))
+      .nativeElement as HTMLElement & {
+      value?: unknown;
+    };
+    const etiqueta = document.getElementById(segmento.getAttribute('aria-labelledby') ?? '');
+    expect(etiqueta?.textContent?.trim()).toBe('Medio de pago');
+
+    for (const value of ['TRANSFERENCIA', 'EFECTIVO', 'TRANSFERENCIA']) {
+      segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+      fixture.detectChanges();
+      expect(component.medio()).toBe(value);
+    }
+    await component.abrirResumen();
+    fixture.detectChanges();
+
+    expect(mockModalCtrl.create.mock.calls[0][0].componentProps.pago).toEqual({
+      modalidad: 'CONTADO',
+      medio: 'TRANSFERENCIA',
+    });
+    expect(component.medio()).toBe('EFECTIVO');
+    expect(segmento.value).toBe('EFECTIVO');
+  });
+
+  it('disables the payment method selector while the sale is being saved and enables it afterwards', async () => {
+    await component.ionViewWillEnter();
+    component.guardando.set(true);
+    fixture.detectChanges();
+    const segmento = fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement;
+    expect(segmento.disabled).toBe(true);
+    expect(segmento.getAttribute('aria-disabled')).toBe('true');
+
+    component.guardando.set(false);
+    fixture.detectChanges();
+    expect(segmento.disabled).toBe(false);
+    expect(segmento.getAttribute('aria-disabled')).toBeNull();
+  });
 });

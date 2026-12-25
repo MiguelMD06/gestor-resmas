@@ -5,11 +5,8 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
-  IonLabel,
   IonModal,
   IonProgressBar,
-  IonSegment,
-  IonSegmentButton,
   IonTitle,
   IonToolbar,
   ModalController,
@@ -23,6 +20,7 @@ import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
 import { MENSAJES_ERROR, TITULOS_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
+import { SelectorMedioComponent } from '../../shared/ui/selector-medio.component';
 import { RegistrarAporte } from '../application/registrar-aporte';
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -86,21 +84,12 @@ function formatearFechaCorta(fechaStr: string): string {
 
         <div class="grupo-campo">
           <span class="etiqueta-grupo" id="lbl-medio-aporte">Medio de pago</span>
-          <ion-segment
-            [value]="medio()"
+          <app-selector-medio
+            etiquetadoPor="lbl-medio-aporte"
+            [medio]="medio()"
             [disabled]="guardando()"
-            [attr.aria-disabled]="guardando() ? 'true' : null"
-            aria-labelledby="lbl-medio-aporte"
-            (ionChange)="onMedioChange($event)"
-            data-testid="select-medio"
-          >
-            <ion-segment-button value="EFECTIVO" data-testid="segment-medio-efectivo">
-              <ion-label>Efectivo</ion-label>
-            </ion-segment-button>
-            <ion-segment-button value="TRANSFERENCIA" data-testid="segment-medio-transferencia">
-              <ion-label>Transferencia</ion-label>
-            </ion-segment-button>
-          </ion-segment>
+            (medioChange)="onMedioChange($event)"
+          />
         </div>
 
         <div class="grupo-campo">
@@ -244,6 +233,7 @@ function formatearFechaCorta(fechaStr: string): string {
   imports: [
     CampoPesosComponent,
     HojaFechaComponent,
+    SelectorMedioComponent,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -251,11 +241,8 @@ function formatearFechaCorta(fechaStr: string): string {
     IonButton,
     IonContent,
     IonIcon,
-    IonLabel,
     IonModal,
     IonProgressBar,
-    IonSegment,
-    IonSegmentButton,
   ],
 })
 export class AporteModalComponent {
@@ -346,11 +333,8 @@ export class AporteModalComponent {
     this.horaSeleccionada.set(horaParte ?? null);
   }
 
-  onMedioChange(event: CustomEvent): void {
-    const val = event.detail.value as MedioPago;
-    if (val === 'EFECTIVO' || val === 'TRANSFERENCIA') {
-      this.medio.set(val);
-    }
+  onMedioChange(medio: MedioPago): void {
+    this.medio.set(medio);
   }
 
   async cancelar(): Promise<void> {

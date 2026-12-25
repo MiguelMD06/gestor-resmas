@@ -168,7 +168,7 @@ test.describe('Independent verification V2: E8, E9 and adversarial UI flows', ()
     await fabAporte.click();
 
     await expect(modalAporte).toBeVisible();
-    await seleccionarSegmento(page, 'segment-medio-transferencia');
+    await seleccionarSegmento(page, 'medio-transferencia');
     await modalAporte.locator('[data-testid="input-monto"] input').fill('130000');
     await modalAporte.locator('[data-testid="btn-guardar-aporte"]').click();
     await expect(modalAporte).toHaveCount(0);
@@ -180,7 +180,7 @@ test.describe('Independent verification V2: E8, E9 and adversarial UI flows', ()
     await expect(modalCompra).toBeVisible();
 
     await seleccionarSegmento(page, 'segment-papel-oficio');
-    await seleccionarSegmento(page, 'segment-medio-transferencia');
+    await seleccionarSegmento(page, 'medio-transferencia');
     const fechaOficio = new Date();
     fechaOficio.setDate(fechaOficio.getDate() - 1);
     const fechaOficioStr = formatearFechaLocal(fechaOficio);

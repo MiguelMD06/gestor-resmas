@@ -10,6 +10,7 @@ import { descartarAviso } from '../../shared/ui/aviso';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { MENSAJES_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarVenta } from '../application/registrar-venta';
+import type { PagoVenta } from '../domain/venta';
 
 import { ResumenVentaModalComponent, ROL_ERROR } from './resumen-venta.modal';
 
@@ -374,5 +375,35 @@ describe('ResumenVentaModalComponent', () => {
     expect(f2.debugElement.query(By.css('[data-testid="resumen-debiendo"]')).nativeElement.textContent.trim()).toBe(
       '$ 50.000',
     );
+  });
+
+  it('shows the payment method as a chip for Contado and Abono inicial, and no chip for Fiado', () => {
+    function datoPago(pago: PagoVenta) {
+      const f = TestBed.createComponent(ResumenVentaModalComponent);
+      f.componentInstance.cliente = ana;
+      f.componentInstance.lineas = component.lineas;
+      f.componentInstance.totalVenta = pesos(75000);
+      f.componentInstance.pago = pago;
+      f.componentInstance.fecha = fechaHora('2026-11-15 14:30:00');
+      f.detectChanges();
+      return f.debugElement.query(By.css('[data-testid="resumen-pago"]'));
+    }
+
+    for (const [medio, nombre, clase] of [
+      ['EFECTIVO', 'Efectivo', 'app-chip-efectivo'],
+      ['TRANSFERENCIA', 'Transferencia', 'app-chip-transferencia'],
+    ] as const) {
+      const contado = datoPago({ modalidad: 'CONTADO', medio });
+      expect(contado.nativeElement.textContent.trim()).toBe(`Contado · ${nombre}`);
+      expect(contado.query(By.css('app-chip-medio')).nativeElement.classList.contains(clase)).toBe(true);
+
+      const abono = datoPago({ modalidad: 'ABONO_INICIAL', monto: 25000, medio });
+      expect(abono.nativeElement.textContent.trim()).toBe(`Abono inicial de $ 25.000 · ${nombre}`);
+      expect(abono.query(By.css('app-chip-medio')).nativeElement.classList.contains(clase)).toBe(true);
+    }
+
+    const fiado = datoPago({ modalidad: 'FIADO' });
+    expect(fiado.nativeElement.textContent.trim()).toBe('Fiado');
+    expect(fiado.query(By.css('app-chip-medio'))).toBeNull();
   });
 });

@@ -17,11 +17,12 @@ import { alertCircleOutline } from 'ionicons/icons';
 import type { Cliente } from '../../clientes/domain/cliente';
 import { formatearPesos, pesos, restarPesos, sumarPesos, type FechaHora, type Pesos } from '../../shared/domain';
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
+import { ChipMedioComponent } from '../../shared/ui/chip-medio.component';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { mensajeDeError } from '../../shared/ui/mensajes-error';
 import { RegistrarAbono, type SolicitudRegistrarAbono } from '../application/registrar-abono';
 
-import { etiquetaMedioPago, formatearFechaHoraRelativa } from './abono-ui.helpers';
+import { formatearFechaHoraRelativa } from './abono-ui.helpers';
 
 export interface LineaResumenAbono {
   readonly idVenta: number;
@@ -57,7 +58,7 @@ export interface LineaResumenAbono {
           </div>
           <div class="resumen-dato">
             <dt>Medio de pago</dt>
-            <dd data-testid="resumen-medio">{{ etiquetaMedioPago(solicitud.medio) }}</dd>
+            <dd data-testid="resumen-medio"><app-chip-medio [medio]="solicitud.medio" /></dd>
           </div>
         </dl>
 
@@ -302,7 +303,18 @@ export interface LineaResumenAbono {
       margin-inline-end: 8px;
     }
   `,
-  imports: [IonHeader, IonToolbar, IonTitle, IonProgressBar, IonContent, IonIcon, IonNote, IonButton, IonSpinner],
+  imports: [
+    ChipMedioComponent,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonProgressBar,
+    IonContent,
+    IonIcon,
+    IonNote,
+    IonButton,
+    IonSpinner,
+  ],
 })
 export class ResumenAbonoModalComponent {
   private readonly registrarAbono = inject(RegistrarAbono);
@@ -344,7 +356,6 @@ export class ResumenAbonoModalComponent {
 
   private readonly clock = inject(CLOCK);
   readonly formatearPesos = formatearPesos;
-  readonly etiquetaMedioPago = etiquetaMedioPago;
 
   formatearFecha(fecha: FechaHora): string {
     return formatearFechaHoraRelativa(fecha, this.clock.ahora());

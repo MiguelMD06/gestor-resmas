@@ -176,7 +176,7 @@ test.describe('Vender flow: POS sales, touches, multilote, lot exhaustion and pe
     await lineas.nth(1).locator('[data-testid="input-cantidad"] input').fill('2');
     await lineas.nth(1).locator('[data-testid="input-precio-unitario"] input').fill('16000');
 
-    await venderPage.locator('[data-testid="segment-transferencia"]').click();
+    await venderPage.locator('[data-testid="medio-transferencia"]').click();
     await expect(venderPage.locator('[data-testid="resumen-totales"]')).toContainText('$ 77.000');
 
     await venderPage.locator('[data-testid="btn-confirmar-venta"]').click();

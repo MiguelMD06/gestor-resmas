@@ -378,7 +378,7 @@ describe('NuevaCompraModalComponent', () => {
     const inputCosto = fixture.debugElement.query(By.css('[data-testid="input-costo-caja"]'));
     expect(inputCosto.nativeElement.disabled || inputCosto.attributes['disabled'] !== undefined).toBe(true);
 
-    const selectMedio = fixture.debugElement.query(By.css('[data-testid="select-medio"]'));
+    const selectMedio = fixture.debugElement.query(By.css('[data-testid="segment-medio"]'));
     expect(selectMedio.nativeElement.disabled || selectMedio.attributes['disabled'] !== undefined).toBe(true);
 
     // 3. Calling cancelar() does nothing (does not dismiss)
@@ -697,5 +697,65 @@ describe('NuevaCompraModalComponent', () => {
       medio: 'EFECTIVO',
     });
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ idLote: 1, guardado: true }, 'guardado');
+  });
+
+  function elegirMedio(value: string): void {
+    fixture.debugElement
+      .query(By.css('[data-testid="segment-medio"]'))
+      .nativeElement.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+  }
+
+  it('recalculates the preview once per payment method change and saves with the last one', async () => {
+    component.cajas.set(2);
+    component.costoPorCaja.set(120000);
+    fixture.detectChanges();
+    expect(mockRegistrarCompra.previsualizar).not.toHaveBeenCalled();
+
+    elegirMedio('TRANSFERENCIA');
+    await fixture.whenStable();
+    expect(mockRegistrarCompra.previsualizar).toHaveBeenCalledTimes(1);
+    expect(mockRegistrarCompra.previsualizar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ medio: 'TRANSFERENCIA' }),
+    );
+
+    elegirMedio('EFECTIVO');
+    await fixture.whenStable();
+    expect(mockRegistrarCompra.previsualizar).toHaveBeenCalledTimes(2);
+    expect(mockRegistrarCompra.previsualizar).toHaveBeenLastCalledWith(expect.objectContaining({ medio: 'EFECTIVO' }));
+
+    elegirMedio('EFECTIVO');
+    await fixture.whenStable();
+    expect(mockRegistrarCompra.previsualizar).toHaveBeenCalledTimes(2);
+
+    elegirMedio('TRANSFERENCIA');
+    await fixture.whenStable();
+    await component.guardar();
+    expect(mockRegistrarCompra.previsualizar).toHaveBeenCalledTimes(3);
+    expect(mockRegistrarCompra.registrar).toHaveBeenCalledWith(expect.objectContaining({ medio: 'TRANSFERENCIA' }));
+  });
+
+  it('names the pocket of the available balance with the payment method chip, without extra spaces', async () => {
+    component.cajas.set(2);
+    component.costoPorCaja.set(120000);
+
+    for (const [medio, nombre, clase] of [
+      ['EFECTIVO', 'Efectivo', 'app-chip-efectivo'],
+      ['TRANSFERENCIA', 'Transferencia', 'app-chip-transferencia'],
+    ] as const) {
+      component.medio.set(medio);
+      await component.actualizarPrevisualizacion();
+      fixture.detectChanges();
+
+      const chip = fixture.debugElement.query(By.css('ion-card app-chip-medio')).nativeElement as HTMLElement;
+      expect(chip.classList.contains(clase)).toBe(true);
+      expect(chip.closest('.previa-fila > span')?.textContent).toBe(`Saldo disponible en ${nombre}: `);
+    }
+  });
+
+  it('names the payment method selector after its visible label', () => {
+    const segmento = fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement as HTMLElement;
+    const etiqueta = document.getElementById(segmento.getAttribute('aria-labelledby') ?? '');
+
+    expect(etiqueta?.textContent?.trim()).toBe('Medio de pago');
   });
 });

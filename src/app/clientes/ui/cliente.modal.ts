@@ -111,6 +111,7 @@ import { validarNombre, validarTelefono, type Cliente } from '../domain/cliente'
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="guardar()"
             data-testid="btn-guardar-cliente"
+            data-boton-principal
           >
             Guardar cliente
           </ion-button>

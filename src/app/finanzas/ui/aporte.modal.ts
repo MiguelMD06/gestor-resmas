@@ -140,6 +140,7 @@ function formatearFechaCorta(fechaStr: string): string {
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="guardar()"
             data-testid="btn-guardar-aporte"
+            data-boton-principal
           >
             {{ guardando() ? 'Guardando aporte…' : 'Guardar aporte' }}
           </ion-button>

@@ -78,8 +78,8 @@ Thumbs.db
 # Local agent tooling
 .claude/
 CLAUDE.local.md
-planificacion/etapas/*/logs/
-planificacion/etapas/*/bloques/*/logs/
+planificacion/etapas/*/logs*/
+planificacion/etapas/*/bloques/*/logs*/
 
 # Environment
 .env

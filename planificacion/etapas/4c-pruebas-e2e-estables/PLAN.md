@@ -1,6 +1,6 @@
 # Etapa 4C — Pruebas e2e estables (issue #33)
 
-**Estado:** ✅ hecha (B4C.1), PR #36 abierto · **Rama:** `fix/pruebas-e2e-estables` (sale de `main` en `5ffc8a6`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
+**Estado:** ✅ hecha (B4C.1 y B4C.2), PR #36 fusionado con rebase (`a3891bf`) · **Rama:** `fix/pruebas-e2e-estables` (sale de `main` en `5ffc8a6`) · **Entrega:** un PR a `main` · **Pruebas:** Playwright (`e2e/`)
 **Objetivo:** quitar las esperas fijas de las pruebas e2e y hacer que la tarjeta de error que se mide la cree la app, como pide la issue #33 (puntos 11 y 12 de la revisión del PR #32).
 
 ## Qué hay hoy
@@ -62,16 +62,17 @@ El PR cierra la #33 (`Closes #33`).
 
 | Bloque | Commit | Ciclo | Qué quedó |
 |--------|--------|-------|-----------|
-| B4C.1 | `99fe582` | intento 1: Sonnet `high` implementó (16 min, 1,55 USD); el verificador Opus `high` se cortó por el límite de uso de Claude (`SIN_CUOTA`, 1,29 USD). Intento 2 con `retoma.md` y D6: aprobado, 0 correcciones (C1–C9), Sonnet 0,74 USD y Opus 2,07 USD. Par de respaldo (sin presupuesto de Gemini) | Sin `waitForTimeout` en `e2e/`: ayudante `e2e/helpers/segmento.ts` (`esperarIndicadorQuieto`) y `expect.poll` sobre el estilo; la tarjeta de éxito con `toHaveCount(0, { timeout: 2000 })`. La tarjeta de error de `expediente-avisos`, `b4b-2` y `b4b-3` sale de una falla real de `UPDATE clientes` (`e2e/helpers/falla-guardado-cliente.ts`), con reintento de un solo guardado y **Cancelar** tocable con la tarjeta visible (D6). Pruebas del verificador en `e2e/verificacion/b4c-1/` (5 pruebas, se quedan en el repositorio) |
+| B4C.1 | `16c61d7` | intento 1: Sonnet `high` implementó (16 min, 1,55 USD); el verificador Opus `high` se cortó por el límite de uso de Claude (`SIN_CUOTA`, 1,29 USD). Intento 2 con `retoma.md` y D6: aprobado, 0 correcciones (C1–C9), Sonnet 0,74 USD y Opus 2,07 USD. Par de respaldo (sin presupuesto de Gemini) | Sin `waitForTimeout` en `e2e/`: ayudante `e2e/helpers/segmento.ts` (`esperarIndicadorQuieto`) y `expect.poll` sobre el estilo; la tarjeta de éxito con `toHaveCount(0, { timeout: 2000 })`. La tarjeta de error de `expediente-avisos`, `b4b-2` y `b4b-3` sale de una falla real de `UPDATE clientes` (`e2e/helpers/falla-guardado-cliente.ts`), con reintento de un solo guardado y **Cancelar** tocable con la tarjeta visible (D6). Pruebas del verificador en `e2e/verificacion/b4c-1/` (5 pruebas, se quedan en el repositorio) |
 
 - **Prueba final del ciclo:** `npm run lint`, `npx playwright test --workers=1` y las pruebas tocadas con `--repeat-each=3 --workers=2`, con código 0.
-- **Lint y pruebas sobre `99fe582`:** lint y todas las e2e en la prueba final del ciclo; `npm run test:unit` (618/618) y `npm run build` en verde.
+- **Lint y pruebas sobre `16c61d7`:** lint y todas las e2e en la prueba final del ciclo; `npm run test:unit` (618/618) y `npm run build` en verde.
 - **Revisión del coordinador:** ayudantes, las tres pruebas de la tarjeta y las esperas de `b4b-1` leídas en el diff. C6b no lo contó el script (solo lee ids numéricos); lo revisó el verificador y el coordinador en el código.
 - **Detalles aceptados (no bloquean):** (1) las mediciones de la tarjeta de error deben terminar en los 3 s que dura; hoy tardan mucho menos y el CI reintenta dos veces. (2) El detalle medido es "Ocurrió un error inesperado", más corto que el texto de la tarjeta armada a mano, así que "el detalle cabe" ya no prueba un texto de varias líneas.
 - **Issues abiertas en la etapa:** #34 (D5) y #35 (D6).
 
 ## Revisión del PR #36
 
+- Los hashes de esta sección son los de la rama; tras el rebase quedaron así en `main`: `99fe582` → `16c61d7` y `52ff8dd` → `0c18042`.
 - **Coordinador:** diff de `e2e/` leído completo (`99fe582`), sin bloqueantes.
 - **Revisor de otro modelo, ronda 1** (encargo acotado sobre `99fe582`, sin correr pruebas porque el CI pasó; 878 s, semanal de Gemini 34,9 % → 27,9 %, 5 h 100 % → 74 %): **CAMBIOS NECESARIOS**. Los cuatro hallazgos se reprodujeron en el código; ninguno se descartó:
   1. **Bloqueante:** el doble toque de C7 (`b4c-1.verificacion.spec.ts:139-140`) usa `click({ force: true, noWaitAfter: true }).catch(() => undefined)`. Sin `actionTimeout` en `playwright.config.ts`, si el modal sale del DOM antes del segundo clic, este espera hasta los 60 s de la prueba; el `.catch` oculta errores, y el segundo clic suele llegar con el guardado ya terminado, así que no ejercita la guarda `guardando`.
@@ -81,6 +82,7 @@ El PR cierra la #33 (`Closes #33`).
 - Los cuatro se corrigen en el bloque B4C.2 (menos de 20 líneas cada uno).
 - **B4C.2:** aprobado, 0 correcciones (C1–C7). Par de respaldo: Sonnet `high` implementó (8 min, 0,67 USD) y Opus `high` verificó (9 min, 1,60 USD). Los dos toques de C7 van en el mismo turno del navegador (con la escritura demorada, el segundo toque llega antes de que empiece el único `UPDATE clientes`); `verificarTocableConTarjetaVisible` exige también `visibility`, `opacity` y que la tarjeta no esté saliendo; la prueba del ayudante del segmento exige la causa exacta en la línea `Received:`; el `run` original se guarda una sola vez por página. Las 4 pruebas del verificador quedan en `e2e/verificacion/b4c-2/`. Prueba final del ciclo: lint, las 45 e2e con `--workers=1` y las que usan los ayudantes con `--repeat-each=3 --workers=2`, código 0.
 - **Detalle aceptado:** el `run` original queda atado al elemento `jeep-sqlite` de la primera llamada; si la app reemplazara ese elemento sin recargar, el ayudante usaría el viejo. Hoy el elemento vive lo mismo que la página.
+- **Revisor de otro modelo, ronda 2** (solo los cuatro puntos, sobre `52ff8dd`; 378 s, semanal de Gemini 28,4 % → 25,3 %, 5 h 74 % → 64 %): **APROBADO**, sin bloqueantes ni detalles. El CI pasó sobre `d4c13de` y el PR se fusionó con rebase el 2026-12-04 (`a3891bf`); la issue #33 se cerró.
 
 ## Aprobado
 

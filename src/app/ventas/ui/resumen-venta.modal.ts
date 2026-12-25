@@ -119,6 +119,7 @@ export interface LineaResumenVenta {
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="aceptar()"
             data-testid="btn-aceptar-venta"
+            data-boton-principal
           >
             @if (guardando()) {
               <ion-spinner name="crescent" class="spinner-guardando" aria-hidden="true"></ion-spinner>

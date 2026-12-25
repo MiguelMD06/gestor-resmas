@@ -1135,7 +1135,8 @@ export class VenderPage {
             recargaPendiente = this.cargarDatos();
           },
         },
-        canDismiss: soloCierreExplicito,
+        // The summary also closes by itself when registering fails, so the view reloads
+        canDismiss: async (data: unknown, role?: string) => role === ROL_ERROR || soloCierreExplicito(data, role),
       });
 
       await modal.present();

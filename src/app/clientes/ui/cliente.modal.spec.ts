@@ -210,7 +210,7 @@ describe('ClienteModalComponent', () => {
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith(null, ROL_CANCELAR);
   });
 
-  it('sets aria-disabled="true" on Nombre completo and Celular inputs while saving (V5)', async () => {
+  it('disables Nombre completo and Celular inputs while saving (V5)', async () => {
     let resolver: (val: { idCliente: number }) => void = () => undefined;
     mockRegistrar.registrar.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -227,15 +227,15 @@ describe('ClienteModalComponent', () => {
 
     const inputNombre = fixture.debugElement.query(By.css('[data-testid="input-nombre"]'));
     const inputTelefono = fixture.debugElement.query(By.css('[data-testid="input-telefono"]'));
-    expect(inputNombre.attributes['aria-disabled']).toBe('true');
-    expect(inputTelefono.attributes['aria-disabled']).toBe('true');
+    expect(Boolean(inputNombre.nativeElement.disabled)).toBe(true);
+    expect(Boolean(inputTelefono.nativeElement.disabled)).toBe(true);
 
     resolver({ idCliente: 9 });
     await p;
     fixture.detectChanges();
 
-    expect(inputNombre.attributes['aria-disabled']).toBeUndefined();
-    expect(inputTelefono.attributes['aria-disabled']).toBeUndefined();
+    expect(Boolean(inputNombre.nativeElement.disabled)).toBe(false);
+    expect(Boolean(inputTelefono.nativeElement.disabled)).toBe(false);
   });
 
   it('does not show save error or re-enable Guardar cliente if dismiss fails after registrar or editar resolves (F14)', async () => {
@@ -317,7 +317,7 @@ describe('ClienteModalComponent', () => {
     fixture.detectChanges();
     expect(btn.getAttribute('aria-busy')).toBeNull();
 
-    // Error path: aria-busy is cleared, button is re-enabled and aria-disabled is not "true"
+    // Error path: aria-busy is cleared, button is re-enabled
     const editFixture = TestBed.createComponent(ClienteModalComponent);
     const editComp = editFixture.componentInstance;
     editComp.nombre.set('Luis Gómez');
@@ -346,6 +346,5 @@ describe('ClienteModalComponent', () => {
     editFixture.detectChanges();
     expect(editBtn.getAttribute('aria-busy')).toBeNull();
     expect(Boolean(editBtn.disabled)).toBe(false);
-    expect(editBtn.getAttribute('aria-disabled')).not.toBe('true');
   });
 });

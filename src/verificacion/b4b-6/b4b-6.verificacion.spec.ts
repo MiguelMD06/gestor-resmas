@@ -205,7 +205,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         .nativeElement as HTMLButtonElement;
       expect(btnCerrar.textContent?.trim()).toBe('Cerrar');
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
       const btnAceptar = fixture.debugElement.query(By.css('[data-testid="btn-aceptar-abono"]'))
@@ -213,9 +212,7 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
       const btnVolver = fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]'))
         .nativeElement as HTMLButtonElement;
       expect(Boolean(btnAceptar.disabled)).toBe(true);
-      expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
       expect(Boolean(btnVolver.disabled)).toBe(true);
-      expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
 
       await component.aceptar();
       await component.volverAEditar();
@@ -239,19 +236,16 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         .nativeElement as HTMLButtonElement;
       expect(btnCerrar.textContent?.trim()).toBe('Cerrar');
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
 
       const btnAceptar = fixture.debugElement.query(By.css('[data-testid="btn-aceptar-abono"]'))
         .nativeElement as HTMLButtonElement;
       const btnVolver = fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]'))
         .nativeElement as HTMLButtonElement;
       expect(Boolean(btnAceptar.disabled)).toBe(true);
-      expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
       expect(Boolean(btnVolver.disabled)).toBe(true);
-      expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
     });
 
-    it('C3: cerrarTrasGuardar() no llama dismiss con falloCierre falso, bloquea toques concurrentes con aria-busy y aria-disabled, rehabilita Cerrar tras rechazo o false y registra una sola vez', async () => {
+    it('C3: cerrarTrasGuardar() no llama dismiss con falloCierre falso, bloquea toques concurrentes con aria-busy y disabled, rehabilita Cerrar tras rechazo o false y registra una sola vez', async () => {
       await component.cerrarTrasGuardar();
       expect(mockModalCtrl.dismiss).not.toHaveBeenCalled();
 
@@ -290,7 +284,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
       expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
       expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
       expect(Boolean(btnCerrar.disabled)).toBe(true);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
       expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
 
       rechazarReintento(new Error('Segundo fallo de cierre'));
@@ -299,7 +292,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
 
       expect(component.falloCierre()).toBe(true);
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
       // Nuevo fallo devolviendo false -> Cerrar sigue habilitado
@@ -309,7 +301,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
 
       expect(component.falloCierre()).toBe(true);
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
       // Finalmente resuelve true -> nunca se volvió a llamar registrar
@@ -411,7 +402,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         .nativeElement as HTMLButtonElement;
       expect(btnCancelar.textContent?.trim()).toBe('Cerrar');
       expect(Boolean(btnCancelar.disabled)).toBe(false);
-      expect(btnCancelar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCancelar.getAttribute('aria-busy')).toBeNull();
     }
 
@@ -536,7 +526,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         expect(btnFecha.getAttribute('aria-disabled')).toBe('true');
         expect(contenedorFecha.classList.contains('campo-inactivo')).toBe(true);
         expect(Boolean(btnRevisar.disabled)).toBe(true);
-        expect(btnRevisar.getAttribute('aria-disabled')).toBe('true');
       }
 
       // 1) Modo CASCADA_GLOBAL (valor límite mínimo: $ 1)
@@ -557,7 +546,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         expect(instanciaMontoDeuda.disabled()).toBe(true);
         expect(hostMontoDeuda.getAttribute('aria-disabled')).toBe('true');
         expect(Boolean(ionInputDeuda.disabled)).toBe(true);
-        expect(ionInputDeuda.getAttribute('aria-disabled')).toBe('true');
 
         // Manejadores inertes
         const fechaOriginal = cascada.component.fechaSeleccionada();
@@ -626,7 +614,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         const inputPagarTodo = total.fixture.debugElement.query(By.css('[data-testid="input-monto-pagar-todo"]'))
           .nativeElement as HTMLElement & { disabled?: boolean };
         expect(Boolean(inputPagarTodo.disabled)).toBe(true);
-        expect(inputPagarTodo.getAttribute('aria-disabled')).toBe('true');
       } finally {
         total.limpiar();
       }
@@ -675,7 +662,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2); // 1 en abrirResumen + 1 en cancelar
         expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
         expect(Boolean(btnCerrar.disabled)).toBe(true);
-        expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
         expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
 
         resolverCierre(true);
@@ -910,7 +896,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         .nativeElement as HTMLButtonElement;
       expect(btnCerrar.textContent?.trim()).toBe('Cerrar');
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
       const btnAceptar = fixture.debugElement.query(By.css('[data-testid="btn-aceptar-venta"]'))
@@ -918,11 +903,9 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
       const btnVolver = fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]'))
         .nativeElement as HTMLButtonElement;
       expect(Boolean(btnAceptar.disabled)).toBe(true);
-      expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
       expect(Boolean(btnVolver.disabled)).toBe(true);
-      expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
 
-      // Doble toque en Cerrar mientras cierra -> un solo dismiss, con aria-busy y aria-disabled
+      // Doble toque en Cerrar mientras cierra -> un solo dismiss, con aria-busy y disabled
       let rechazarSegundo!: (err: Error) => void;
       mockModalCtrl.dismiss.mockReturnValueOnce(
         new Promise((_resolve, reject) => {
@@ -937,7 +920,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
       expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
       expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
       expect(Boolean(btnCerrar.disabled)).toBe(true);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
       expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
 
       rechazarSegundo(new Error('Reintento rechazado'));
@@ -945,7 +927,6 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
       fixture.detectChanges();
 
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
       // Reintento que devuelve false también deja Cerrar habilitado

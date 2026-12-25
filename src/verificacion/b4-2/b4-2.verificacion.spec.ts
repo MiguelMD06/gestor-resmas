@@ -143,7 +143,6 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
       .nativeElement as HTMLButtonElement;
     expect(btn.textContent?.trim()).toBe('Revisar abono');
     expect(Boolean(btn.disabled)).toBe(true);
-    expect(btn.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('C2: typing $35.000 via campo-pesos in A la deuda shows cascade preview and enables button', () => {
@@ -166,7 +165,6 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
       .nativeElement as HTMLButtonElement;
     expect(btn.textContent?.trim()).toBe('Revisar abono · $ 35.000');
     expect(Boolean(btn.disabled)).toBe(false);
-    expect(btn.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('C3: exact limits in A la deuda ($40.000, $40.001, $0, $1, decimals, cleared)', () => {
@@ -641,9 +639,7 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
     expect(mockRegistrarAbono.registrar).toHaveBeenCalledTimes(1);
     expect(btnAceptar.textContent).toContain('Guardando…');
     expect(Boolean(btnAceptar.disabled)).toBe(true);
-    expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
     expect(Boolean(btnVolver.disabled)).toBe(true);
-    expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
 
     resolveReg({ idAbono: 1, aplicaciones: [] });
     await Promise.resolve();
@@ -707,10 +703,8 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
     expect(await opts.canDismiss!(undefined, ROL_GUARDADO)).toBe(false);
 
     expect(
-      fixture.debugElement
-        .query(By.css('[data-testid="btn-cancelar-abono"]'))
-        .nativeElement.getAttribute('aria-disabled'),
-    ).toBe('true');
+      Boolean(fixture.debugElement.query(By.css('[data-testid="btn-cancelar-abono"]')).nativeElement.disabled),
+    ).toBe(true);
     expect(
       fixture.debugElement.query(By.css('[data-testid="segment-modo"]')).nativeElement.getAttribute('aria-disabled'),
     ).toBe('true');
@@ -721,16 +715,11 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
       fixture.debugElement.query(By.css('[data-testid="btn-fecha-abono"]')).nativeElement.getAttribute('aria-disabled'),
     ).toBe('true');
     expect(
-      fixture.debugElement
-        .query(By.css('[data-testid="btn-revisar-abono"]'))
-        .nativeElement.getAttribute('aria-disabled'),
-    ).toBe('true');
+      Boolean(fixture.debugElement.query(By.css('[data-testid="btn-revisar-abono"]')).nativeElement.disabled),
+    ).toBe(true);
     const inputPagarTodoEl = fixture.debugElement.query(By.css('[data-testid="input-monto-pagar-todo"]'))
-      .nativeElement as HTMLElement;
-    const ariaDisabledInput =
-      inputPagarTodoEl.getAttribute('aria-disabled') ??
-      inputPagarTodoEl.querySelector('input')?.getAttribute('aria-disabled');
-    expect(ariaDisabledInput).toBe('true');
+      .nativeElement as HTMLElement & { disabled?: boolean };
+    expect(Boolean(inputPagarTodoEl.disabled)).toBe(true);
 
     (opts.componentProps!['alCambiarGuardando'] as (g: boolean) => void)(false);
     resolverDismiss({ data: null, role: ROL_CANCELAR });

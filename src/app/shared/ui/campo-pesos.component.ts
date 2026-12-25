@@ -31,7 +31,6 @@ function contarPuntos(texto: string): number {
         inputmode="numeric"
         [value]="textoMostrado()"
         [disabled]="disabled()"
-        [attr.aria-disabled]="disabled() ? 'true' : null"
         [attr.aria-invalid]="errorMostrado() ? 'true' : null"
         [class.ion-invalid]="errorMostrado() !== null"
         [class.ion-touched]="errorMostrado() !== null"

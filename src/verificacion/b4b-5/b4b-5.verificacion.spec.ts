@@ -585,12 +585,9 @@ describe('Verificacion B4B.5 — Correcciones revision PR #32 (C1-C10)', () => {
       const btnCerrar = fixture.debugElement.query(By.css('[data-testid="btn-cerrar-resumen-abono"]')).nativeElement;
 
       expect(Boolean(btnAceptar.disabled)).toBe(true);
-      expect(btnAceptar.getAttribute('aria-disabled')).toBe('true');
       expect(Boolean(btnVolver.disabled)).toBe(true);
-      expect(btnVolver.getAttribute('aria-disabled')).toBe('true');
 
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
       // Dos toques seguidos en Cerrar con el primero en curso -> una sola llamada a dismiss
@@ -608,7 +605,6 @@ describe('Verificacion B4B.5 — Correcciones revision PR #32 (C1-C10)', () => {
       expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
       expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
       expect(Boolean(btnCerrar.disabled)).toBe(true);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
       expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
 
       rechazarCierre(new Error('Dismiss fail 2'));
@@ -616,7 +612,6 @@ describe('Verificacion B4B.5 — Correcciones revision PR #32 (C1-C10)', () => {
       fixture.detectChanges();
 
       expect(Boolean(btnCerrar.disabled)).toBe(false);
-      expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
       expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
       // Intentar aceptar o volver a editar tras guardado() = true no vuelve a registrar

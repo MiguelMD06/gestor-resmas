@@ -112,7 +112,6 @@ export interface LineaResumenAbono {
               expand="block"
               color="primary"
               [disabled]="cerrando()"
-              [attr.aria-disabled]="cerrando() ? 'true' : null"
               [attr.aria-busy]="cerrando() ? 'true' : null"
               (click)="cerrarTrasGuardar()"
               data-testid="btn-cerrar-resumen-abono"
@@ -124,7 +123,6 @@ export interface LineaResumenAbono {
             expand="block"
             color="primary"
             [disabled]="guardando() || guardado() || volviendo()"
-            [attr.aria-disabled]="guardando() || guardado() || volviendo() ? 'true' : null"
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="aceptar()"
             data-testid="btn-aceptar-abono"
@@ -141,7 +139,6 @@ export interface LineaResumenAbono {
             fill="outline"
             color="secondary"
             [disabled]="guardando() || guardado() || volviendo()"
-            [attr.aria-disabled]="guardando() || guardado() || volviendo() ? 'true' : null"
             (click)="volverAEditar()"
             data-testid="btn-volver-editar"
           >

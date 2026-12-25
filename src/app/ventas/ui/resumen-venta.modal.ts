@@ -110,7 +110,6 @@ export interface LineaResumenVenta {
               expand="block"
               color="primary"
               [disabled]="cerrando()"
-              [attr.aria-disabled]="cerrando() ? 'true' : null"
               [attr.aria-busy]="cerrando() ? 'true' : null"
               (click)="cerrarTrasGuardar()"
               data-testid="btn-cerrar-resumen-venta"
@@ -122,7 +121,6 @@ export interface LineaResumenVenta {
             expand="block"
             color="primary"
             [disabled]="guardando() || guardado()"
-            [attr.aria-disabled]="guardando() || guardado() ? 'true' : null"
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="aceptar()"
             data-testid="btn-aceptar-venta"
@@ -140,7 +138,6 @@ export interface LineaResumenVenta {
             fill="outline"
             color="secondary"
             [disabled]="guardando() || guardado()"
-            [attr.aria-disabled]="guardando() || guardado() ? 'true' : null"
             (click)="volverAEditar()"
             data-testid="btn-volver-editar"
           >

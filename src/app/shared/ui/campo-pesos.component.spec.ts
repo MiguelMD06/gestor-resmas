@@ -116,13 +116,11 @@ describe('CampoPesosComponent', () => {
     const campo = fixture.debugElement.query(By.css('app-campo-pesos'));
     const ionInput = getIonInput();
     expect(ionInput.nativeElement.disabled).toBe(true);
-    expect(ionInput.attributes['aria-disabled']).toBe('true');
     expect(campo.attributes['aria-disabled']).toBe('true');
 
     host.disabled.set(false);
     fixture.detectChanges();
     expect(ionInput.nativeElement.disabled).toBe(false);
-    expect(ionInput.attributes['aria-disabled']).toBeUndefined();
   });
 
   it('displays error message next to the field when error is set', () => {

@@ -89,7 +89,6 @@ import { NuevaCompraModalComponent } from './nueva-compra.modal';
               class="btn-reintentar"
               (click)="cargarLotes()"
               [disabled]="cargando()"
-              [attr.aria-disabled]="cargando()"
               data-testid="btn-reintentar"
             >
               Reintentar

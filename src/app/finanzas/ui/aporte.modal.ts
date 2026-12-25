@@ -50,7 +50,6 @@ function formatearFechaCorta(fechaStr: string): string {
             class="btn-cancelar"
             (click)="cancelar()"
             [disabled]="guardando()"
-            [attr.aria-disabled]="guardando()"
             data-testid="btn-cancelar"
           >
             Cancelar
@@ -125,7 +124,6 @@ function formatearFechaCorta(fechaStr: string): string {
             color="primary"
             expand="block"
             [disabled]="!puedeGuardar()"
-            [attr.aria-disabled]="!puedeGuardar()"
             [attr.aria-busy]="guardando() ? 'true' : null"
             (click)="guardar()"
             data-testid="btn-guardar-aporte"

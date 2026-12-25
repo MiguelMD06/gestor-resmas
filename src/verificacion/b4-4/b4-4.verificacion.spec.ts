@@ -84,7 +84,7 @@ describe('Verificacion B4.4 - ResumenAbonoModalComponent (C1-C3)', () => {
     return fixture.debugElement.query(By.css('[data-testid="btn-volver-editar"]')).nativeElement;
   }
 
-  it('C1 & C2: blocks aceptar() (direct and DOM click), disables both buttons with aria-disabled="true" while volverAEditar() dismiss is pending', async () => {
+  it('C1 & C2: blocks aceptar() (direct and DOM click), disables both buttons while volverAEditar() dismiss is pending', async () => {
     let resolverDismiss: (ok: boolean) => void = () => undefined;
     mockModalCtrl.dismiss.mockReturnValueOnce(
       new Promise<boolean>((resolve) => {
@@ -96,9 +96,7 @@ describe('Verificacion B4.4 - ResumenAbonoModalComponent (C1-C3)', () => {
     fixture.detectChanges();
 
     expect(Boolean(btnAceptar().disabled)).toBe(true);
-    expect(btnAceptar().getAttribute('aria-disabled')).toBe('true');
     expect(Boolean(btnVolver().disabled)).toBe(true);
-    expect(btnVolver().getAttribute('aria-disabled')).toBe('true');
 
     // Second tap on volverAEditar() and aceptar() while dismiss is pending
     const pVolver2 = component.volverAEditar();
@@ -114,9 +112,7 @@ describe('Verificacion B4.4 - ResumenAbonoModalComponent (C1-C3)', () => {
     fixture.detectChanges();
 
     expect(Boolean(btnAceptar().disabled)).toBe(false);
-    expect(btnAceptar().getAttribute('aria-disabled')).toBeNull();
     expect(Boolean(btnVolver().disabled)).toBe(false);
-    expect(btnVolver().getAttribute('aria-disabled')).toBeNull();
   });
 
   it('C3: recovers cleanly on volverAEditar() dismiss rejection, re-enables buttons, and allows subsequent aceptar() once', async () => {
@@ -137,9 +133,7 @@ describe('Verificacion B4.4 - ResumenAbonoModalComponent (C1-C3)', () => {
     fixture.detectChanges();
 
     expect(Boolean(btnAceptar().disabled)).toBe(false);
-    expect(btnAceptar().getAttribute('aria-disabled')).toBeNull();
     expect(Boolean(btnVolver().disabled)).toBe(false);
-    expect(btnVolver().getAttribute('aria-disabled')).toBeNull();
     expect(mockRegistrarAbono.registrar).not.toHaveBeenCalled();
 
     await component.aceptar();
@@ -217,7 +211,6 @@ describe('Verificacion B4.4 - AbonoModalComponent (C4-C6)', () => {
 
     expect(component.puedeRevisar()).toBe(false);
     expect(Boolean(btnRevisar().disabled)).toBe(true);
-    expect(btnRevisar().getAttribute('aria-disabled')).toBe('true');
 
     // Attempt to bypass by changing mode and amount
     component.onModoChange({ detail: { value: 'LIQUIDACION_TOTAL' } } as CustomEvent);

@@ -115,13 +115,7 @@ interface ErrorExpediente {
             <section class="app-tarjeta deuda-tarjeta" aria-label="Deuda del cliente">
               <ion-skeleton-text [animated]="true" style="width: 45%; height: 28px"></ion-skeleton-text>
               <div class="acciones-deuda">
-                <ion-button
-                  expand="block"
-                  color="primary"
-                  [disabled]="true"
-                  aria-disabled="true"
-                  data-testid="btn-registrar-abono"
-                >
+                <ion-button expand="block" color="primary" [disabled]="true" data-testid="btn-registrar-abono">
                   Registrar abono
                 </ion-button>
                 <ion-button
@@ -129,7 +123,6 @@ interface ErrorExpediente {
                   fill="outline"
                   color="secondary"
                   [disabled]="true"
-                  aria-disabled="true"
                   data-testid="btn-pagar-todo"
                 >
                   Pagar todo

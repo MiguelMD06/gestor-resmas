@@ -273,7 +273,6 @@ describe('ResumenVentaModalComponent', () => {
     expect(mockModalCtrl.dismiss).toHaveBeenCalledTimes(2);
     expect(mockModalCtrl.dismiss).toHaveBeenLastCalledWith({ guardado: true }, ROL_GUARDADO);
     expect(Boolean(btnCerrar.disabled)).toBe(true);
-    expect(btnCerrar.getAttribute('aria-disabled')).toBe('true');
     expect(btnCerrar.getAttribute('aria-busy')).toBe('true');
 
     rechazarSegundo(new Error('Second dismiss failed'));
@@ -281,7 +280,6 @@ describe('ResumenVentaModalComponent', () => {
     fixture.detectChanges();
 
     expect(Boolean(btnCerrar.disabled)).toBe(false);
-    expect(btnCerrar.getAttribute('aria-disabled')).toBeNull();
     expect(btnCerrar.getAttribute('aria-busy')).toBeNull();
 
     // Retry returning false also leaves Cerrar enabled

@@ -340,7 +340,7 @@ describe('AbonoModalComponent', () => {
 
   it('C10 & C14: sends LIQUIDACION_TOTAL without monto, keeps data intact on Volver a editar, and cancels on Cancelar', async () => {
     crearModal([f1, f2], 'LIQUIDACION_TOTAL');
-    component.onMedioChange({ detail: { value: 'TRANSFERENCIA' } } as CustomEvent);
+    component.onMedioChange('TRANSFERENCIA');
     component.onFechaSeleccionada('2026-11-19 08:30:00');
     fixture.detectChanges();
 
@@ -767,7 +767,7 @@ describe('AbonoModalComponent', () => {
     expect(component.modo()).toBe('CASCADA_GLOBAL');
     component.seleccionarFactura(f2.idVenta);
     expect(component.idVentaSeleccionada()).toBeNull();
-    component.onMedioChange(new CustomEvent('ionChange', { detail: { value: 'TRANSFERENCIA' } }));
+    component.onMedioChange('TRANSFERENCIA');
     expect(component.medio()).toBe('EFECTIVO');
     component.abrirSelectorFecha();
     expect(component.selectorFechaAbierto()).toBe(false);
@@ -917,5 +917,22 @@ describe('AbonoModalComponent', () => {
     expect(ionModal.style.opacity).not.toBe('0');
     expect(ionModal.animated).toBe(true);
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith(null, ROL_CANCELAR);
+  });
+
+  it('sends the last payment method chosen in the selector, named after its visible label', async () => {
+    const segmento = fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement as HTMLElement;
+    const etiqueta = document.getElementById(segmento.getAttribute('aria-labelledby') ?? '');
+    expect(etiqueta?.textContent?.trim()).toBe('Medio de pago');
+
+    component.monto.set(35000);
+    for (const value of ['TRANSFERENCIA', 'EFECTIVO', 'TRANSFERENCIA']) {
+      segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+      fixture.detectChanges();
+      expect(component.medio()).toBe(value);
+    }
+    await component.abrirResumen();
+
+    expect(mockModalCtrl.create).toHaveBeenCalledTimes(1);
+    expect(mockModalCtrl.create.mock.calls[0][0].componentProps.solicitud.medio).toBe('TRANSFERENCIA');
   });
 });

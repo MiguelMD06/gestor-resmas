@@ -28,10 +28,10 @@
 
 .app-chip-efectivo {
   background: rgba(143, 203, 107, 0.14);
-  color: #8fcb6b;
+  color: var(--app-medio-efectivo);
 }
 
 .app-chip-transferencia {
   background: rgba(155, 123, 234, 0.16);
-  color: #b49cf0;
+  color: var(--app-medio-transferencia);
 }

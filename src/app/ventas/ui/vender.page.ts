@@ -54,6 +54,7 @@ import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
 import { MENSAJES_ERROR, MENSAJE_ERROR_GENERICO, TITULOS_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
+import { SelectorMedioComponent } from '../../shared/ui/selector-medio.component';
 import { evaluarLinea, perdida } from '../domain/margen';
 import { ultimaFechaCompra, type PagoVenta } from '../domain/venta';
 
@@ -386,21 +387,13 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
 
             @if (modalidad() === 'CONTADO' || modalidad() === 'ABONO_INICIAL') {
               <div class="cierre-grupo">
-                <span class="cierre-etiqueta">Medio de pago</span>
-                <ion-segment
-                  [value]="medio()"
+                <span id="lbl-medio-venta" class="cierre-etiqueta">Medio de pago</span>
+                <app-selector-medio
+                  etiquetadoPor="lbl-medio-venta"
+                  [medio]="medio()"
                   [disabled]="guardando() || cargando()"
-                  [attr.aria-disabled]="guardando() || cargando() ? 'true' : null"
-                  (ionChange)="onMedioChange($event)"
-                  data-testid="segment-medio"
-                >
-                  <ion-segment-button value="EFECTIVO" data-testid="segment-efectivo">
-                    <ion-label>Efectivo</ion-label>
-                  </ion-segment-button>
-                  <ion-segment-button value="TRANSFERENCIA" data-testid="segment-transferencia">
-                    <ion-label>Transferencia</ion-label>
-                  </ion-segment-button>
-                </ion-segment>
+                  (medioChange)="onMedioChange($event)"
+                />
               </div>
             }
 
@@ -653,6 +646,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
   imports: [
     CampoPesosComponent,
     HojaFechaComponent,
+    SelectorMedioComponent,
     IonHeader,
     IonTitle,
     IonToolbar,
@@ -1073,11 +1067,8 @@ export class VenderPage {
     }
   }
 
-  onMedioChange(event: CustomEvent): void {
-    const val = event.detail?.value as MedioPago | undefined;
-    if (val === 'EFECTIVO' || val === 'TRANSFERENCIA') {
-      this.medio.set(val);
-    }
+  onMedioChange(medio: MedioPago): void {
+    this.medio.set(medio);
   }
 
   async abrirResumen(): Promise<void> {

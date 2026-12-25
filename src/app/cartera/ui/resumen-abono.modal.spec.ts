@@ -518,4 +518,23 @@ describe('ResumenAbonoModalComponent', () => {
 
     expect(() => TestBed.createComponent(ResumenAbonoModalComponent)).toThrow(/CLOCK/);
   });
+
+  it('shows the payment method of the payment as a chip', () => {
+    for (const [medio, nombre, clase] of [
+      ['EFECTIVO', 'Efectivo', 'app-chip-efectivo'],
+      ['TRANSFERENCIA', 'Transferencia', 'app-chip-transferencia'],
+    ] as const) {
+      const f = TestBed.createComponent(ResumenAbonoModalComponent);
+      f.componentInstance.cliente = ana;
+      f.componentInstance.solicitud = { ...component.solicitud, medio };
+      f.componentInstance.montoTotal = pesos(35000);
+      f.componentInstance.deudaAnterior = pesos(40000);
+      f.componentInstance.lineas = lineasCascada35k;
+      f.detectChanges();
+
+      const dato = f.debugElement.query(By.css('[data-testid="resumen-medio"]'));
+      expect(dato.nativeElement.textContent).toBe(nombre);
+      expect(dato.query(By.css('app-chip-medio')).nativeElement.classList.contains(clase)).toBe(true);
+    }
+  });
 });

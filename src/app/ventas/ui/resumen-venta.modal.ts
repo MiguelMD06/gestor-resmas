@@ -22,6 +22,7 @@ import {
   type TipoPapel,
 } from '../../shared/domain';
 import { mostrarAviso } from '../../shared/ui/aviso';
+import { ChipMedioComponent } from '../../shared/ui/chip-medio.component';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { mensajeDeError, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
 import { RegistrarVenta } from '../application/registrar-venta';
@@ -84,7 +85,13 @@ export interface LineaResumenVenta {
         <dl class="resumen-datos resumen-pago-bloque">
           <div class="resumen-dato">
             <dt>Pago</dt>
-            <dd data-testid="resumen-pago">{{ textoPago() }}</dd>
+            <dd data-testid="resumen-pago">
+              @if (medioPago(); as medio) {
+                {{ textoPago() }} · <app-chip-medio [medio]="medio" />
+              } @else {
+                {{ textoPago() }}
+              }
+            </dd>
           </div>
           @if (saldoPendiente() > 0) {
             <div class="resumen-dato">
@@ -258,7 +265,17 @@ export interface LineaResumenVenta {
       margin-inline-end: 8px;
     }
   `,
-  imports: [IonHeader, IonToolbar, IonTitle, IonProgressBar, IonContent, IonNote, IonButton, IonSpinner],
+  imports: [
+    ChipMedioComponent,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonProgressBar,
+    IonContent,
+    IonNote,
+    IonButton,
+    IonSpinner,
+  ],
 })
 export class ResumenVentaModalComponent {
   private readonly registrarVenta = inject(RegistrarVenta);
@@ -290,15 +307,18 @@ export class ResumenVentaModalComponent {
     }
   }
 
+  medioPago(): MedioPago | null {
+    return this.pago.modalidad === 'FIADO' ? null : this.pago.medio;
+  }
+
   textoPago(): string {
-    const formatearMedio = (medio: MedioPago): string => (medio === 'EFECTIVO' ? 'Efectivo' : 'Transferencia');
     switch (this.pago.modalidad) {
       case 'CONTADO':
-        return `Contado · ${formatearMedio(this.pago.medio)}`;
+        return 'Contado';
       case 'FIADO':
         return 'Fiado';
       case 'ABONO_INICIAL':
-        return `Abono inicial de ${formatearPesos(pesos(this.pago.monto))} · ${formatearMedio(this.pago.medio)}`;
+        return `Abono inicial de ${formatearPesos(pesos(this.pago.monto))}`;
     }
   }
 

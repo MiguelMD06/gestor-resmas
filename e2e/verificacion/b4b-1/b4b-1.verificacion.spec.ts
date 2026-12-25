@@ -450,7 +450,7 @@ test.describe('Verificación B4B.1 — Estilos compartidos', () => {
     const modalCompra = page.locator('app-nueva-compra-modal');
     await expect(modalCompra).toBeVisible();
     mediciones.push(await medirSegmento(modalCompra.locator('[data-testid="select-tipo-papel"]'), 'compra-papel'));
-    mediciones.push(await medirSegmento(modalCompra.locator('[data-testid="select-medio"]'), 'compra-medio'));
+    mediciones.push(await medirSegmento(modalCompra.locator('[data-testid="segment-medio"]'), 'compra-medio'));
     await modalCompra.locator('[data-testid="input-cajas"] input').fill('1');
     await modalCompra.locator('[data-testid="input-costo-caja"] input').fill('100000');
     await modalCompra.locator('[data-testid="btn-guardar-compra"]').click();

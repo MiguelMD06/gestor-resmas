@@ -35,9 +35,11 @@ import {
 import { CLOCK } from '../../shared/infrastructure/clock/clock.token';
 import { mostrarAviso } from '../../shared/ui/aviso';
 import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
+import { ChipMedioComponent } from '../../shared/ui/chip-medio.component';
 import { esVacio, soloCierreExplicito } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
 import { MENSAJES_ERROR, TITULOS_ERROR, mensajeDeError } from '../../shared/ui/mensajes-error';
+import { SelectorMedioComponent } from '../../shared/ui/selector-medio.component';
 import { RegistrarCompra } from '../application/registrar-compra';
 
 interface VistaPreviaCompra {
@@ -183,21 +185,12 @@ function formatearFechaCorta(fechaStr: string): string {
 
         <div class="grupo-campo">
           <span class="etiqueta-grupo" id="lbl-medio-compra">Medio de pago</span>
-          <ion-segment
-            [value]="medio()"
+          <app-selector-medio
+            etiquetadoPor="lbl-medio-compra"
+            [medio]="medio()"
             [disabled]="guardando()"
-            [attr.aria-disabled]="guardando() ? 'true' : null"
-            aria-labelledby="lbl-medio-compra"
-            (ionChange)="onMedioChange($event)"
-            data-testid="select-medio"
-          >
-            <ion-segment-button value="EFECTIVO" data-testid="segment-medio-efectivo">
-              <ion-label>Efectivo</ion-label>
-            </ion-segment-button>
-            <ion-segment-button value="TRANSFERENCIA" data-testid="segment-medio-transferencia">
-              <ion-label>Transferencia</ion-label>
-            </ion-segment-button>
-          </ion-segment>
+            (medioChange)="onMedioChange($event)"
+          />
         </div>
 
         @if (errorInesperado()) {
@@ -234,7 +227,9 @@ function formatearFechaCorta(fechaStr: string): string {
                   <span>{{ formatearPesos(vp.costoUnitarioResma) }}</span>
                 </div>
                 <div class="seccion-cabecera previa-fila">
-                  <span>Saldo disponible en {{ medio() === 'EFECTIVO' ? 'Efectivo' : 'Transferencia' }}: </span>
+                  <span
+                    >Saldo disponible en <span class="saldo-medio"><app-chip-medio [medio]="medio()" />: </span></span
+                  >
                   <span [class.saldo-insuficiente]="!vp.alcanza">{{ formatearPesos(vp.saldoBolsillo) }}</span>
                 </div>
               </div>
@@ -357,7 +352,7 @@ function formatearFechaCorta(fechaStr: string): string {
     }
 
     .valor-vacio,
-    .previa-fila span:first-child {
+    .previa-fila > span:first-child {
       color: var(--app-texto-secundario);
     }
 
@@ -418,9 +413,14 @@ function formatearFechaCorta(fechaStr: string): string {
       gap: 8px;
     }
 
-    .previa-fila span:last-child {
+    .previa-fila > span:last-child {
       font-weight: 600;
+      white-space: nowrap;
       color: var(--ion-text-color);
+    }
+
+    .saldo-medio {
+      white-space: nowrap;
     }
 
     .pie-modal {
@@ -429,7 +429,9 @@ function formatearFechaCorta(fechaStr: string): string {
   `,
   imports: [
     CampoPesosComponent,
+    ChipMedioComponent,
     HojaFechaComponent,
+    SelectorMedioComponent,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -578,12 +580,9 @@ export class NuevaCompraModalComponent implements OnInit {
     void this.actualizarPrevisualizacion();
   }
 
-  onMedioChange(event: CustomEvent): void {
-    const val = event.detail.value as MedioPago;
-    if (val === 'EFECTIVO' || val === 'TRANSFERENCIA') {
-      this.medio.set(val);
-      void this.actualizarPrevisualizacion();
-    }
+  onMedioChange(medio: MedioPago): void {
+    this.medio.set(medio);
+    void this.actualizarPrevisualizacion();
   }
 
   async cancelar(): Promise<void> {

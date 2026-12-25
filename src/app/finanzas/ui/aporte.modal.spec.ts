@@ -162,7 +162,7 @@ describe('AporteModalComponent', () => {
     const inputFecha = fixture.debugElement.query(By.css('[data-testid="input-fecha"]'));
     expect(inputFecha.nativeElement.disabled || inputFecha.attributes['disabled'] !== undefined).toBe(true);
 
-    const selectMedio = fixture.debugElement.query(By.css('[data-testid="select-medio"]'));
+    const selectMedio = fixture.debugElement.query(By.css('[data-testid="segment-medio"]'));
     expect(selectMedio.nativeElement.disabled || selectMedio.attributes['disabled'] !== undefined).toBe(true);
 
     const inputMonto = fixture.debugElement.query(By.css('[data-testid="input-monto"]'));
@@ -368,5 +368,22 @@ describe('AporteModalComponent', () => {
       monto: pesos(100000),
     });
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, 'guardado');
+  });
+
+  it('saves with the last payment method chosen in the selector, named after its visible label', async () => {
+    const segmento = fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement as HTMLElement;
+    const etiqueta = document.getElementById(segmento.getAttribute('aria-labelledby') ?? '');
+    expect(etiqueta?.textContent?.trim()).toBe('Medio de pago');
+
+    component.monto.set(100000);
+    for (const value of ['TRANSFERENCIA', 'EFECTIVO', 'TRANSFERENCIA']) {
+      segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+      fixture.detectChanges();
+      expect(component.medio()).toBe(value);
+    }
+    await component.guardar();
+
+    expect(mockRegistrarAporte.registrar).toHaveBeenCalledTimes(1);
+    expect(mockRegistrarAporte.registrar).toHaveBeenCalledWith(expect.objectContaining({ medio: 'TRANSFERENCIA' }));
   });
 });

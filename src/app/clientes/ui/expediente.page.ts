@@ -20,17 +20,17 @@ import {
   chevronBackOutline,
   phonePortraitOutline,
   receiptOutline,
-  swapHorizontalOutline,
 } from 'ionicons/icons';
 
 import type { ExpedienteCliente } from '../../cartera/application/consultar-expediente';
 import { ConsultarExpediente } from '../../cartera/application/consultar-expediente';
 import type { FacturaAbierta } from '../../cartera/domain';
 import type { FacturaExpediente } from '../../cartera/infrastructure/cartera.repository';
-import { etiquetaMedioPago, formatearFechaHoraLegible } from '../../cartera/ui/abono-ui.helpers';
+import { formatearFechaHoraLegible } from '../../cartera/ui/abono-ui.helpers';
 import { AbonoModalComponent, type ModoAbono } from '../../cartera/ui/abono.modal';
 import { formatearPesos, ReglaNegocioError } from '../../shared/domain';
 import { descartarAviso, mostrarAviso } from '../../shared/ui/aviso';
+import { ChipMedioComponent } from '../../shared/ui/chip-medio.component';
 import { ROL_GUARDADO, soloCierreExplicito } from '../../shared/ui/formulario';
 import { iniciales } from '../../shared/ui/iniciales';
 import { mensajeDeError, MENSAJES_ERROR, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
@@ -324,17 +324,7 @@ interface ErrorExpediente {
                           {{ formatearFechaHoraLegible(abono.fecha) }} · {{ etiquetaTipoAbono(abono.tipo) }}
                         </span>
                       </div>
-                      <span
-                        class="app-chip"
-                        [class.app-chip-efectivo]="abono.medio === 'EFECTIVO'"
-                        [class.app-chip-transferencia]="abono.medio === 'TRANSFERENCIA'"
-                      >
-                        <ion-icon
-                          [name]="abono.medio === 'EFECTIVO' ? 'cash-outline' : 'swap-horizontal-outline'"
-                          aria-hidden="true"
-                        ></ion-icon>
-                        {{ etiquetaMedioPago(abono.medio) }}
-                      </span>
+                      <app-chip-medio [medio]="abono.medio" />
                     </div>
 
                     <div class="app-aplicado-bloque" role="list" aria-label="Aplicado a">
@@ -514,6 +504,7 @@ interface ErrorExpediente {
     }
   `,
   imports: [
+    ChipMedioComponent,
     IonHeader,
     IonToolbar,
     IonButton,
@@ -559,7 +550,6 @@ export class ExpedientePage {
   readonly iniciales = iniciales;
   readonly formatearPesos = formatearPesos;
   readonly formatearFechaHoraLegible = formatearFechaHoraLegible;
-  readonly etiquetaMedioPago = etiquetaMedioPago;
   readonly etiquetaPapel = etiquetaPapel;
   readonly etiquetaEstadoFactura = etiquetaEstadoFactura;
   readonly etiquetaTipoAbono = etiquetaTipoAbono;
@@ -571,7 +561,6 @@ export class ExpedientePage {
       checkmarkOutline,
       alertCircleOutline,
       cashOutline,
-      swapHorizontalOutline,
       receiptOutline,
     });
   }

@@ -17,7 +17,7 @@ import {
   ModalController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { calendarOutline, cashOutline, chevronForwardOutline, swapHorizontalOutline } from 'ionicons/icons';
+import { calendarOutline, chevronForwardOutline } from 'ionicons/icons';
 
 import type { Cliente } from '../../clientes/domain/cliente';
 import {
@@ -35,6 +35,7 @@ import { CampoPesosComponent } from '../../shared/ui/campo-pesos.component';
 import { ROL_CANCELAR, ROL_GUARDADO } from '../../shared/ui/formulario';
 import { HojaFechaComponent } from '../../shared/ui/hoja-fecha.component';
 import { mensajeDeError, MENSAJES_ERROR, TITULOS_ERROR } from '../../shared/ui/mensajes-error';
+import { SelectorMedioComponent } from '../../shared/ui/selector-medio.component';
 import type { SolicitudRegistrarAbono } from '../application/registrar-abono';
 import {
   abonarFactura,
@@ -186,27 +187,12 @@ interface PreviewAplicacion {
         <!-- Medio de pago -->
         <div class="campo-grupo">
           <span id="lbl-medio" class="campo-grupo-etiqueta">Medio de pago</span>
-          <ion-segment
-            aria-labelledby="lbl-medio"
-            [value]="medio()"
+          <app-selector-medio
+            etiquetadoPor="lbl-medio"
+            [medio]="medio()"
             [disabled]="formularioBloqueado()"
-            [attr.aria-disabled]="formularioBloqueado() ? 'true' : null"
-            (ionChange)="onMedioChange($event)"
-            data-testid="segment-medio"
-          >
-            <ion-segment-button value="EFECTIVO" data-testid="medio-efectivo">
-              <div class="medio-opcion">
-                <ion-icon name="cash-outline" class="icono-efectivo" aria-hidden="true"></ion-icon>
-                <ion-label>Efectivo</ion-label>
-              </div>
-            </ion-segment-button>
-            <ion-segment-button value="TRANSFERENCIA" data-testid="medio-transferencia">
-              <div class="medio-opcion">
-                <ion-icon name="swap-horizontal-outline" class="icono-transferencia" aria-hidden="true"></ion-icon>
-                <ion-label>Transferencia</ion-label>
-              </div>
-            </ion-segment-button>
-          </ion-segment>
+            (medioChange)="onMedioChange($event)"
+          />
         </div>
 
         <!-- Fecha del abono -->
@@ -385,23 +371,6 @@ interface PreviewAplicacion {
       --border-color: var(--app-tarjeta-elevada, #17181b);
     }
 
-    .medio-opcion {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .icono-efectivo {
-      color: #8fcb6b;
-      font-size: 18px;
-    }
-
-    .icono-transferencia {
-      color: #b49cf0;
-      font-size: 18px;
-    }
-
     .campo-selector-etiqueta-modal {
       background: var(--app-tarjeta, #0f1012);
     }
@@ -465,6 +434,7 @@ interface PreviewAplicacion {
   imports: [
     CampoPesosComponent,
     HojaFechaComponent,
+    SelectorMedioComponent,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -681,7 +651,7 @@ export class AbonoModalComponent implements OnInit {
   });
 
   constructor() {
-    addIcons({ calendarOutline, chevronForwardOutline, cashOutline, swapHorizontalOutline });
+    addIcons({ calendarOutline, chevronForwardOutline });
   }
 
   ngOnInit(): void {
@@ -726,14 +696,11 @@ export class AbonoModalComponent implements OnInit {
     this.idVentaSeleccionada.set(idVenta);
   }
 
-  onMedioChange(event: CustomEvent): void {
+  onMedioChange(medio: MedioPago): void {
     if (this.formularioBloqueado()) {
       return;
     }
-    const val = event.detail?.value as MedioPago | undefined;
-    if (val === 'EFECTIVO' || val === 'TRANSFERENCIA') {
-      this.medio.set(val);
-    }
+    this.medio.set(medio);
   }
 
   abrirSelectorFecha(): void {

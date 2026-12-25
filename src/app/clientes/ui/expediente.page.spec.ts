@@ -581,4 +581,21 @@ describe('ExpedientePage', () => {
     expect(tarjetaError?.querySelector('.app-aviso-titulo')?.textContent).toBe('No se pudo abrir');
     expect(tarjetaError?.querySelector('.app-aviso-detalle')?.textContent).toBe(MENSAJE_ERROR_GENERICO);
   });
+
+  it('shows the payment method of each payment with the shared chip', async () => {
+    mockConsultarExpediente.consultar.mockResolvedValueOnce({
+      ...expedienteBase,
+      abonos: [{ ...abonoInicial, idAbono: 9, medio: 'TRANSFERENCIA' }, abonoInicial],
+    });
+    await component.ionViewWillEnter();
+    component.onPestanaChange({ detail: { value: 'abonos' } } as CustomEvent);
+    fixture.detectChanges();
+
+    const chips = fixture.debugElement
+      .queryAll(By.css('[data-testid="tarjeta-abono"] app-chip-medio'))
+      .map((chip) => chip.nativeElement as HTMLElement);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['Transferencia', 'Efectivo']);
+    expect(chips[0].classList.contains('app-chip-transferencia')).toBe(true);
+    expect(chips[1].classList.contains('app-chip-efectivo')).toBe(true);
+  });
 });

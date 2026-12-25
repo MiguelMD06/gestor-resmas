@@ -50,3 +50,4 @@ Tarea, rutas y criterios C1–C14: `bloques/B4F.1-medio-pago-compartido/`.
 
 - **L1** (2026-12-24): [Plan aprobado, con el resumen de abono y el saldo de la compra incluidos. Se agregaron a los criterios los `data-testid`, cuándo avisa el selector, el valor inicial al reabrir, el lector de pantalla y no agregar `aria-disabled` a los `ion-button`.]
 - **L2** (2026-12-24): [B4F.1 aprobado. A la prueba del verificador se le quitaron las capturas que escribía en `planificacion/` en cada corrida; sus comprobaciones no cambiaron.]
+- **L3** (2026-12-25): [Revisión del PR #41: el selector podía mostrar un medio y guardarse el otro. Se reprodujo en la aplicación con `ion-segment` real, en el aporte y en la compra, y se corrigió: un cambio descartado devuelve el segmento al medio vigente. Entraron también los tres detalles; el fondo del chip de Transferencia queda escrito aparte, junto a su color, porque usa otro violeta y derivarlo cambiaría lo que se ve.]

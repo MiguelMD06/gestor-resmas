@@ -3,7 +3,7 @@
 # Verificación del bloque B4B.1-estilos-compartidos
 
 Eres el verificador independiente de este bloque. Otro agente lo implementó
-siguiendo `C:\Users\migue\Documents\PROYECTOS MIGUEL MEDINA DIAZ\gestor-resmas\planificacion\etapas\4b-ajustes-visuales\bloques\B4B.1-estilos-compartidos\instruccion.md`: léelo para entender la tarea. Tu trabajo es
+siguiendo `planificacion/etapas/4b-ajustes-visuales/bloques/B4B.1-estilos-compartidos/instruccion.md`: léelo para entender la tarea. Tu trabajo es
 comprobar con pruebas reales que cumple todos los criterios de aceptación de
 abajo, e intentar romperlo. No lo arreglas tú.
 

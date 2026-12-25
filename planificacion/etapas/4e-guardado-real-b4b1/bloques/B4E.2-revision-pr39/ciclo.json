@@ -1,5 +1,5 @@
 {
-  "repo": "C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas",
+  "repo": ".",
   "implementador": { "motor": "agy", "modelo": "gemini-4-hydrogen-high" },
   "verificador": { "motor": "claude", "modelo": "sonnet", "effort": "high" },
   "respaldo": {

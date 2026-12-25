@@ -115,8 +115,8 @@ Prohibido todo lo demás.
 - **V4. Error visible en la búsqueda de clientes (regla 4).** En el selector de clientes de Vender, si `BuscarClientes.buscar` falla, se muestra el error con el texto de `mensajeDeError` y un botón **Reintentar** (deshabilitado mientras busca), en lugar de conservar la lista anterior en silencio. Solo la última búsqueda actualiza la lista (id de petición).
 - **V5. Vista bloqueada y accesible (reglas 3 y 10).** En `vender.page.ts`, mientras `cargando()` o mientras se guarda, el botón de fecha y los `ion-segment` de modalidad y medio quedan deshabilitados, como ya pasa con los demás controles. En `cliente.modal.ts`, los campos **Nombre completo** y **Celular** reflejan el estado deshabilitado con `[attr.aria-disabled]`, igual que los botones.
 - **V6. Pruebas de aceptación de V3.** El verificador dejó sus pruebas en una copia temporal. Cópialas tal cual, cambiando solo el nombre del archivo y las rutas relativas de los `import` si hace falta:
-  - `C:\Users\MIGUEL ANGEL\AppData\Local\Temp\v3-verify-20261115-234107\repo\src\app\verificacion-v3.spec.ts` → `src/app/etapa-3.acceptance.spec.ts`
-  - `C:\Users\MIGUEL ANGEL\AppData\Local\Temp\v3-verify-20261115-234107\repo\e2e\verificacion-v3.spec.ts` → `e2e/etapa-3.acceptance.spec.ts`
+  - `<carpeta de usuario>/AppData/Local/Temp/v3-verify-20261115-234107/repo/src/app/verificacion-v3.spec.ts` → `src/app/etapa-3.acceptance.spec.ts`
+  - `<carpeta de usuario>/AppData/Local/Temp/v3-verify-20261115-234107/repo/e2e/verificacion-v3.spec.ts` → `e2e/etapa-3.acceptance.spec.ts`
 
   No cambies lo que verifican. Si alguna deja de pasar por V1 a V5, ajusta solo lo necesario y explícalo en el reporte. No borres el directorio temporal.
 

@@ -3,7 +3,7 @@
 # Verificación del bloque B4C.1-esperas-y-aviso-real
 
 Eres el verificador independiente de este bloque. Otro agente lo implementó
-siguiendo `C:\Users\juand\Desktop\Universidad Surcolombiana\ProyectosPersonales\gestor-resmas\planificacion\etapas\4c-pruebas-e2e-estables\bloques\B4C.1-esperas-y-aviso-real\instruccion.md`: léelo para entender la tarea. Tu trabajo es
+siguiendo `planificacion/etapas/4c-pruebas-e2e-estables/bloques/B4C.1-esperas-y-aviso-real/instruccion.md`: léelo para entender la tarea. Tu trabajo es
 comprobar con pruebas reales que cumple todos los criterios de aceptación de
 abajo, e intentar romperlo. No lo arreglas tú.
 

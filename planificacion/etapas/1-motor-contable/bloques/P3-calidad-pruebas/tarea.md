@@ -64,7 +64,7 @@ Cambia **solo el texto del título** (`it(...)`) para que nombre la función que
 
 ### P3.3 — Regresiones de V2
 
-El archivo `C:/Users/MIGUEL ANGEL/.claude/jobs/d8480fad/tmp/verificacion-v2.spec.ts` (fuera del repositorio, solo lectura) tiene las pruebas de V2. Copia **estas cinco** al spec que corresponde, adaptando las rutas de los imports y quitando el prefijo "V2" de los títulos:
+El archivo `<carpeta de usuario>/.claude/jobs/d8480fad/tmp/verificacion-v2.spec.ts` (fuera del repositorio, solo lectura) tiene las pruebas de V2. Copia **estas cinco** al spec que corresponde, adaptando las rutas de los imports y quitando el prefijo "V2" de los títulos:
 
 | Prueba de V2 | Destino |
 |--------------|---------|

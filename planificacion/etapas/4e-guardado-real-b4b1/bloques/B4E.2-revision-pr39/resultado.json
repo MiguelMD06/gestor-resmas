@@ -151,33 +151,33 @@
     "disponible": -0.1181815318763256,
     "motivo": "cuota semanal de Gemini en 3.2 %, dentro de la reserva de 15 % para revisar PR"
   },
-  "permisosAgy": "C:\\Users\\migue\\Documents\\PROYECTOS MIGUEL MEDINA DIAZ\\gestor-resmas\\planificacion\\etapas\\4e-guardado-real-b4b1\\bloques\\B4E.2-revision-pr39\\agy-permisos.json",
+  "permisosAgy": "planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39/agy-permisos.json",
   "accesosFuera": [
     {
       "turno": "r0-implementador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas\" && cat > e2e/verificacion/b4e-1/b4e-1.verificacion.spec.ts <<'EOF'\nimport { expect, test, type Locator, type Page } from '@play",
+      "detalle": "cd \".\" && cat > e2e/verificacion/b4e-1/b4e-1.verificacion.spec.ts <<'EOF'\nimport { expect, test, type Locator, type Page } from '@play",
       "negado": false,
       "escritura": true
     },
     {
       "turno": "r0-verificador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas/e2e/verificacion/b4e-2\" && sed 's/const origRun = (win.__runOriginalJeep ??= jeep.run.bind(jeep));/win.__runOriginalJeep ??= jee",
+      "detalle": "cd \"e2e/verificacion/b4e-2\" && sed 's/const origRun = (win.__runOriginalJeep ??= jeep.run.bind(jeep));/win.__runOriginalJeep ??= jee",
       "negado": false,
       "escritura": true
     },
     {
       "turno": "r0-verificador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && F=src/app/cartera/ui/resumen-abono.modal.ts && g",
+      "detalle": "cd \".\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && F=src/app/cartera/ui/resumen-abono.modal.ts && g",
       "negado": false,
       "escritura": true
     },
     {
       "turno": "r0-verificador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas\" && (npm run lint && npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 e2e/verificacion/b4e-2 e2e/verificacion/b",
+      "detalle": "cd \".\" && (npm run lint && npx playwright test e2e/verificacion/b4b-1 e2e/verificacion/b4e-1 e2e/verificacion/b4e-2 e2e/verificacion/b",
       "negado": false,
       "escritura": true
     }
@@ -188,28 +188,28 @@
     {
       "turno": "r0-verificador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && mkdir -p $B/mutaciones && cp src/app/ventas/ui/r",
+      "detalle": "cd \".\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && mkdir -p $B/mutaciones && cp src/app/ventas/ui/r",
       "negado": false,
       "escritura": true
     },
     {
       "turno": "r0-verificador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && sed -i '326s/if (this.guardando() || this.guarda",
+      "detalle": "cd \".\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && sed -i '326s/if (this.guardando() || this.guarda",
       "negado": false,
       "escritura": true
     },
     {
       "turno": "r0-verificador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && F=src/app/cartera/ui/resumen-abono.modal.ts && s",
+      "detalle": "cd \".\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && F=src/app/cartera/ui/resumen-abono.modal.ts && s",
       "negado": false,
       "escritura": true
     },
     {
       "turno": "r0-verificador",
       "herramienta": "bash",
-      "detalle": "cd \"C:/Users/migue/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && F=src/app/cartera/ui/resumen-abono.modal.ts && s",
+      "detalle": "cd \".\" && B=planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39 && F=src/app/cartera/ui/resumen-abono.modal.ts && s",
       "negado": false,
       "escritura": true
     }

@@ -1285,6 +1285,8 @@ describe('VenderPage', () => {
     expect(etiqueta?.textContent?.trim()).toBe('Medio de pago');
 
     for (const value of ['TRANSFERENCIA', 'EFECTIVO', 'TRANSFERENCIA']) {
+      // Like ion-segment: it changes its own value first and emits afterwards
+      segmento.value = value;
       segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
       fixture.detectChanges();
       expect(component.medio()).toBe(value);

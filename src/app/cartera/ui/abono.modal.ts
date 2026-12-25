@@ -694,9 +694,6 @@ export class AbonoModalComponent implements OnInit {
   }
 
   onMedioChange(medio: MedioPago): void {
-    if (this.formularioBloqueado()) {
-      return;
-    }
     this.medio.set(medio);
   }
 

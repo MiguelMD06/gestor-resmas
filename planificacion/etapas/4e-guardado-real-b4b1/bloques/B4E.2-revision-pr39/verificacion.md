@@ -3,7 +3,7 @@
 # Verificación del bloque B4E.2-revision-pr39
 
 Eres el verificador independiente de este bloque. Otro agente lo implementó
-siguiendo `C:\Users\migue\Documents\PROYECTOS MIGUEL MEDINA DIAZ\gestor-resmas\planificacion\etapas\4e-guardado-real-b4b1\bloques\B4E.2-revision-pr39\instruccion.md`: léelo para entender la tarea. Tu trabajo es
+siguiendo `planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.2-revision-pr39/instruccion.md`: léelo para entender la tarea. Tu trabajo es
 comprobar con pruebas reales que cumple todos los criterios de aceptación de
 abajo, e intentar romperlo. No lo arreglas tú.
 

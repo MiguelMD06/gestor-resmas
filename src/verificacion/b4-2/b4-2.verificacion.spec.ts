@@ -90,7 +90,11 @@ describe('Verificacion independiente B4.2-modal-abono', () => {
   }
 
   function cambiarSegmento(fixture: ComponentFixture<AbonoModalComponent>, testId: string, value: string): void {
-    const seg = fixture.debugElement.query(By.css(`[data-testid="${testId}"]`)).nativeElement as HTMLElement;
+    const seg = fixture.debugElement.query(By.css(`[data-testid="${testId}"]`)).nativeElement as HTMLElement & {
+      value?: unknown;
+    };
+    // Como ion-segment: cambia su valor y después emite
+    seg.value = value;
     seg.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
     fixture.detectChanges();
   }

@@ -370,14 +370,24 @@ describe('AporteModalComponent', () => {
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ guardado: true }, 'guardado');
   });
 
+  function segmentoMedio(): HTMLElement & { value?: unknown } {
+    return fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement;
+  }
+
+  /** Like ion-segment: it changes its own value first and emits afterwards. */
+  function elegirMedio(value: string): void {
+    segmentoMedio().value = value;
+    segmentoMedio().dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+  }
+
   it('saves with the last payment method chosen in the selector, named after its visible label', async () => {
-    const segmento = fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement as HTMLElement;
+    const segmento = segmentoMedio();
     const etiqueta = document.getElementById(segmento.getAttribute('aria-labelledby') ?? '');
     expect(etiqueta?.textContent?.trim()).toBe('Medio de pago');
 
     component.monto.set(100000);
     for (const value of ['TRANSFERENCIA', 'EFECTIVO', 'TRANSFERENCIA']) {
-      segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+      elegirMedio(value);
       fixture.detectChanges();
       expect(component.medio()).toBe(value);
     }
@@ -385,5 +395,28 @@ describe('AporteModalComponent', () => {
 
     expect(mockRegistrarAporte.registrar).toHaveBeenCalledTimes(1);
     expect(mockRegistrarAporte.registrar).toHaveBeenCalledWith(expect.objectContaining({ medio: 'TRANSFERENCIA' }));
+  });
+
+  it('keeps showing the method it saves when ion-segment changes while saving, also after a failed save', async () => {
+    let rechazar!: (error: unknown) => void;
+    mockRegistrarAporte.registrar.mockReturnValueOnce(new Promise((_, reject) => (rechazar = reject)));
+    component.monto.set(100000);
+    fixture.detectChanges();
+
+    const guardado = component.guardar();
+    fixture.detectChanges();
+    // ion-segment ends the gesture in progress when it gets disabled
+    elegirMedio('TRANSFERENCIA');
+    expect(segmentoMedio().value).toBe('EFECTIVO');
+
+    rechazar(new Error('write failed'));
+    await guardado;
+    fixture.detectChanges();
+    expect(segmentoMedio().value).toBe('EFECTIVO');
+    expect(component.medio()).toBe('EFECTIVO');
+
+    await component.guardar();
+    expect(mockRegistrarAporte.registrar).toHaveBeenCalledTimes(2);
+    expect(mockRegistrarAporte.registrar).toHaveBeenLastCalledWith(expect.objectContaining({ medio: 'EFECTIVO' }));
   });
 });

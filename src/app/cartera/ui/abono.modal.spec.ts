@@ -647,6 +647,16 @@ describe('AbonoModalComponent', () => {
     expect(Boolean(botonRevisar().disabled)).toBe(false);
   });
 
+  function segmentoMedio(): HTMLElement & { value?: unknown } {
+    return fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement;
+  }
+
+  /** Like ion-segment: it changes its own value first and emits afterwards. */
+  function elegirMedio(value: string): void {
+    segmentoMedio().value = value;
+    segmentoMedio().dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+  }
+
   function envolverEnIonModal(): HTMLElement & { animated?: boolean } {
     const ionModal = document.createElement('ion-modal') as HTMLElement & { animated?: boolean };
     ionModal.animated = true;
@@ -760,8 +770,9 @@ describe('AbonoModalComponent', () => {
     expect(component.modo()).toBe('CASCADA_GLOBAL');
     component.seleccionarFactura(f2.idVenta);
     expect(component.idVentaSeleccionada()).toBeNull();
-    component.onMedioChange('TRANSFERENCIA');
+    elegirMedio('TRANSFERENCIA');
     expect(component.medio()).toBe('EFECTIVO');
+    expect(segmentoMedio().value).toBe('EFECTIVO');
     component.abrirSelectorFecha();
     expect(component.selectorFechaAbierto()).toBe(false);
     const fechaPrevia = component.fechaSeleccionada();
@@ -909,14 +920,24 @@ describe('AbonoModalComponent', () => {
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith(null, ROL_CANCELAR);
   });
 
+  it('shows the method it holds when ion-segment changes just before the view locks', () => {
+    component.guardando.set(true);
+    // The view has not refreshed: the selector is still enabled
+    elegirMedio('TRANSFERENCIA');
+    fixture.detectChanges();
+
+    expect(segmentoMedio().value).toBe('TRANSFERENCIA');
+    expect(component.medio()).toBe('TRANSFERENCIA');
+  });
+
   it('sends the last payment method chosen in the selector, named after its visible label', async () => {
-    const segmento = fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement as HTMLElement;
+    const segmento = segmentoMedio();
     const etiqueta = document.getElementById(segmento.getAttribute('aria-labelledby') ?? '');
     expect(etiqueta?.textContent?.trim()).toBe('Medio de pago');
 
     component.monto.set(35000);
     for (const value of ['TRANSFERENCIA', 'EFECTIVO', 'TRANSFERENCIA']) {
-      segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+      elegirMedio(value);
       fixture.detectChanges();
       expect(component.medio()).toBe(value);
     }

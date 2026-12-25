@@ -109,14 +109,17 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
     <ion-content class="vender-contenido">
       <div class="vender-cuerpo">
         <!-- Cliente -->
-        <div class="campo-selector" [class.campo-inactivo]="guardando() || cargando() || errorCarga() !== null">
+        <div
+          class="campo-selector"
+          [class.campo-inactivo]="formularioBloqueado() || cargando() || errorCarga() !== null"
+        >
           <span id="lbl-cliente-venta" class="campo-selector-etiqueta">Cliente</span>
           <button
             type="button"
             class="campo-selector-boton"
             aria-labelledby="lbl-cliente-venta"
-            [disabled]="guardando() || cargando() || errorCarga() !== null"
-            [attr.aria-disabled]="guardando() || cargando() || errorCarga() !== null ? 'true' : null"
+            [disabled]="formularioBloqueado() || cargando() || errorCarga() !== null"
+            [attr.aria-disabled]="formularioBloqueado() || cargando() || errorCarga() !== null ? 'true' : null"
             (click)="abrirSelectorCliente()"
             data-testid="selector-cliente"
           >
@@ -131,15 +134,15 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
           <div
             class="campo-selector"
             [class.campo-error]="errorFecha() !== null"
-            [class.campo-inactivo]="guardando() || cargando() || errorCarga() !== null"
+            [class.campo-inactivo]="formularioBloqueado() || cargando() || errorCarga() !== null"
           >
             <span id="lbl-fecha-venta" class="campo-selector-etiqueta">Fecha de la venta</span>
             <button
               type="button"
               class="campo-selector-boton"
               aria-labelledby="lbl-fecha-venta"
-              [disabled]="guardando() || cargando() || errorCarga() !== null"
-              [attr.aria-disabled]="guardando() || cargando() || errorCarga() !== null ? 'true' : null"
+              [disabled]="formularioBloqueado() || cargando() || errorCarga() !== null"
+              [attr.aria-disabled]="formularioBloqueado() || cargando() || errorCarga() !== null ? 'true' : null"
               (click)="abrirSelectorFecha()"
               data-testid="btn-fecha-venta"
             >
@@ -200,8 +203,8 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                     type="button"
                     class="fila-lote"
                     [class.fila-lote-agregada]="loteYaAgregado(lote.idLote)"
-                    [disabled]="guardando() || loteYaAgregado(lote.idLote)"
-                    [attr.aria-disabled]="guardando() || loteYaAgregado(lote.idLote) ? 'true' : null"
+                    [disabled]="formularioBloqueado() || loteYaAgregado(lote.idLote)"
+                    [attr.aria-disabled]="formularioBloqueado() || loteYaAgregado(lote.idLote) ? 'true' : null"
                     [attr.aria-label]="
                       loteYaAgregado(lote.idLote)
                         ? etiquetaPapel(lote.tipoPapel) + ' · Lote ' + lote.idLote + ' agregado'
@@ -250,7 +253,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                       color="danger"
                       class="btn-quitar"
                       aria-label="Quitar línea"
-                      [disabled]="guardando()"
+                      [disabled]="formularioBloqueado()"
                       (click)="quitarLinea(linea.idLote)"
                       data-testid="btn-quitar-linea"
                     >
@@ -267,7 +270,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                         type="number"
                         inputmode="numeric"
                         [value]="linea.cantidadTexto"
-                        [disabled]="guardando()"
+                        [disabled]="formularioBloqueado()"
                         [class.ion-invalid]="linea.errorCantidad !== null"
                         [class.ion-touched]="linea.errorCantidad !== null"
                         [attr.aria-invalid]="linea.errorCantidad ? 'true' : null"
@@ -288,7 +291,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                         label="Precio por resma"
                         [valor]="linea.precioUnitario"
                         (valorChange)="actualizarPrecio(linea.idLote, $event)"
-                        [disabled]="guardando()"
+                        [disabled]="formularioBloqueado()"
                         [error]="linea.errorPrecio"
                         errorTestId="error-precio-unitario"
                         [generacion]="generacionReinicio()"
@@ -358,8 +361,8 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
               <span class="cierre-etiqueta">Forma de pago</span>
               <ion-segment
                 [value]="modalidad()"
-                [disabled]="guardando() || cargando()"
-                [attr.aria-disabled]="guardando() || cargando() ? 'true' : null"
+                [disabled]="formularioBloqueado() || cargando()"
+                [attr.aria-disabled]="formularioBloqueado() || cargando() ? 'true' : null"
                 (ionChange)="onModalidadChange($event)"
                 data-testid="segment-modalidad"
               >
@@ -388,7 +391,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                 <app-selector-medio
                   etiquetadoPor="lbl-medio-venta"
                   [medio]="medio()"
-                  [disabled]="guardando() || cargando()"
+                  [disabled]="formularioBloqueado() || cargando()"
                   (medioChange)="onMedioChange($event)"
                 />
               </div>
@@ -399,7 +402,7 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
                 <app-campo-pesos
                   label="Abono inicial"
                   [(valor)]="montoAbonoInicial"
-                  [disabled]="guardando()"
+                  [disabled]="formularioBloqueado()"
                   [error]="errorAbonoInicial()"
                   errorTestId="error-abono-inicial"
                   [generacion]="generacionReinicio()"
@@ -693,6 +696,7 @@ export class VenderPage {
 
   readonly selectorClienteAbierto = signal(false);
   readonly selectorFechaAbierto = signal(false);
+  readonly formularioBloqueado = computed(() => this.guardando() || this.abriendoResumen());
 
   readonly formatearPesos = formatearPesos;
   readonly etiquetaPapel = etiquetaPapel;
@@ -915,7 +919,7 @@ export class VenderPage {
   }
 
   agregarLote(lote: Lote): void {
-    if (this.guardando() || this.loteYaAgregado(lote.idLote)) {
+    if (this.formularioBloqueado() || this.loteYaAgregado(lote.idLote)) {
       return;
     }
     this.lineas.update((actuales) => [
@@ -933,7 +937,7 @@ export class VenderPage {
   }
 
   quitarLinea(idLote: number): void {
-    if (this.guardando()) {
+    if (this.formularioBloqueado()) {
       return;
     }
     this.lineas.update((actuales) => actuales.filter((l) => l.idLote !== idLote));
@@ -952,7 +956,7 @@ export class VenderPage {
   }
 
   abrirSelectorCliente(): void {
-    if (this.guardando() || this.cargando() || this.errorCarga() !== null) {
+    if (this.formularioBloqueado() || this.cargando() || this.errorCarga() !== null) {
       return;
     }
     this.busquedaCliente.set('');
@@ -1001,15 +1005,17 @@ export class VenderPage {
   }
 
   seleccionarCliente(cliente: Cliente): void {
-    this.clienteSeleccionado.set(cliente);
-    if (cliente.esMostrador) {
-      this.modalidad.set('CONTADO');
+    if (!this.formularioBloqueado()) {
+      this.clienteSeleccionado.set(cliente);
+      if (cliente.esMostrador) {
+        this.modalidad.set('CONTADO');
+      }
     }
     this.selectorClienteAbierto.set(false);
   }
 
   async crearNuevoCliente(): Promise<void> {
-    if (this.abriendoModalCliente || this.guardando()) {
+    if (this.abriendoModalCliente || this.formularioBloqueado()) {
       return;
     }
 
@@ -1035,7 +1041,7 @@ export class VenderPage {
   }
 
   abrirSelectorFecha(): void {
-    if (this.guardando() || this.cargando() || this.errorCarga() !== null) {
+    if (this.formularioBloqueado() || this.cargando() || this.errorCarga() !== null) {
       return;
     }
     this.maxFecha.set(this.clock.ahora());
@@ -1047,6 +1053,9 @@ export class VenderPage {
   }
 
   onFechaSeleccionada(fechaTexto: string): void {
+    if (this.formularioBloqueado()) {
+      return;
+    }
     const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?/.exec(fechaTexto);
     if (!match) {
       return;
@@ -1057,6 +1066,15 @@ export class VenderPage {
   }
 
   onModalidadChange(event: CustomEvent): void {
+    if (this.formularioBloqueado()) {
+      // ion-segment changes its value before emitting, also when disabling it ends a gesture in progress.
+      // The binding does not undo it, because `modalidad` did not change
+      const segmento = event.target as (EventTarget & { value?: unknown }) | null | undefined;
+      if (segmento) {
+        segmento.value = this.modalidad();
+      }
+      return;
+    }
     const val = event.detail?.value as ModalidadVenta | undefined;
     if (val === 'CONTADO' || (!this.esMostrador() && (val === 'FIADO' || val === 'ABONO_INICIAL'))) {
       this.modalidad.set(val);

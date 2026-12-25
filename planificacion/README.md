@@ -16,7 +16,7 @@
 | 4C | Pruebas e2e estables | issue #33: esperas fijas y tarjeta de error armada a mano en las e2e | ✅ hecha (PR #36) | [PLAN](etapas/4c-pruebas-e2e-estables/PLAN.md) | — |
 | 4D | Tarjeta de error en los modales | issue #35: la tarjeta no tapa el encabezado ni el botón principal de los modales; tarjeta compacta en toda la app | ✅ hecha (PR #38) | [PLAN](etapas/4d-tarjeta-en-modales/PLAN.md) | — |
 | 4E | Guardado real en la verificación del B4B.1 | issue #34: estado guardando forzado a mano en la e2e del B4B.1; permisos por bloque de agy | ✅ hecha (PR #39, correcciones de la revisión en B4E.2) | [PLAN](etapas/4e-guardado-real-b4b1/PLAN.md) | [REPORTE](etapas/4e-guardado-real-b4b1/REPORTE.md) |
-| 4F | Íconos del medio de pago | issue #30: Efectivo y Transferencia con su ícono y su color en toda la app | en curso | [PLAN](etapas/4f-iconos-medio-pago/PLAN.md) | — |
+| 4F | Íconos del medio de pago | issue #30: Efectivo y Transferencia con su ícono y su color en toda la app | ✅ hecha (PR abierto) | [PLAN](etapas/4f-iconos-medio-pago/PLAN.md) | — |
 | 5 | Finanzas: retiros, traspasos y dashboard | RN-04, RF-17, RF-18, RF-19, RF-20, RF-21; A5 (ganancia mensual) | pendiente | — | — |
 | 6 | Respaldo, historial de ventas y anulaciones | RNF-06; A7 (una migración nueva); historial de ventas por número, cliente (incluido Mostrador) o fecha | pendiente | — | — |
 | 7 | APK de release firmada | RNF-01 (entrega): clave de firma, nombre, ícono y versión de la app | pendiente | — | — |

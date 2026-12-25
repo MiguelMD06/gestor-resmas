@@ -7,17 +7,18 @@ import { etiquetaMedioPago, iconoMedioPago, registrarIconosMedioPago } from './m
 
 /**
  * Payment method selector. `medioChange` fires only when the person picks the other option:
- * never on load, when `medio` changes from code or while disabled.
+ * never on load, when `medio` changes from code or while disabled. What is shown is always `medio`.
  */
 @Component({
   selector: 'app-selector-medio',
   template: `
     <ion-segment
+      #segmento
       [attr.aria-labelledby]="etiquetadoPor()"
       [value]="medio()"
       [disabled]="disabled()"
       [attr.aria-disabled]="disabled() ? 'true' : null"
-      (ionChange)="onCambio($event)"
+      (ionChange)="onCambio($event, segmento)"
       data-testid="segment-medio"
     >
       @for (opcion of opciones; track opcion) {
@@ -75,9 +76,12 @@ export class SelectorMedioComponent {
     registrarIconosMedioPago();
   }
 
-  onCambio(event: CustomEvent): void {
+  onCambio(event: CustomEvent, segmento: IonSegment): void {
     const valor: unknown = event.detail.value;
     if (this.disabled() || !esMedioPago(valor)) {
+      // ion-segment changes its value before emitting, also when disabling it ends a gesture in progress.
+      // The binding does not undo it, because `medio` did not change
+      segmento.value = this.medio();
       return;
     }
     // A model only emits when its value changes: tapping the chosen option again stays silent

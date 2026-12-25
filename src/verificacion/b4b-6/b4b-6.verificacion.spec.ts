@@ -563,12 +563,17 @@ describe('Verificacion B4B.6 — Avisos de registrado solo cuando falla el cierr
         const fechaOriginal = cascada.component.fechaSeleccionada();
         cascada.component.onModoChange(new CustomEvent('ionChange', { detail: { value: 'FACTURA_INDIVIDUAL' } }));
         cascada.component.seleccionarFactura(20);
-        cascada.component.onMedioChange('TRANSFERENCIA');
+        // El selector descarta el cambio y vuelve a mostrar el medio vigente
+        const segmentoMedio = cascada.fixture.debugElement.query(By.css('[data-testid="segment-medio"]'))
+          .nativeElement as HTMLElement & { value?: unknown };
+        segmentoMedio.value = 'TRANSFERENCIA';
+        segmentoMedio.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'TRANSFERENCIA' } }));
         cascada.component.abrirSelectorFecha();
         cascada.component.onFechaSeleccionada('2026-11-18T08:30:00');
         expect(cascada.component.modo()).toBe('CASCADA_GLOBAL');
         expect(cascada.component.idVentaSeleccionada()).toBeNull();
         expect(cascada.component.medio()).toBe('EFECTIVO');
+        expect(segmentoMedio.value).toBe('EFECTIVO');
         expect(cascada.component.selectorFechaAbierto()).toBe(false);
         expect(cascada.component.fechaSeleccionada()).toBe(fechaOriginal);
 

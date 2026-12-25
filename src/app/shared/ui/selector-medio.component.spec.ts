@@ -51,8 +51,9 @@ describe('SelectorMedioComponent', () => {
     return porTestId<Segmento>('segment-medio');
   }
 
-  /** What ion-segment sends when an option is tapped; the view is not refreshed here. */
+  /** Like ion-segment: it changes its own value first and emits afterwards. The view is not refreshed here. */
   function emitirCambio(value: unknown): void {
+    segmento().value = value;
     segmento().dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
   }
 
@@ -141,6 +142,7 @@ describe('SelectorMedioComponent', () => {
 
       expect(anfitrion.avisos).toEqual([]);
       expect(anfitrion.medio()).toBe('EFECTIVO');
+      expect(segmento().value).toBe('EFECTIVO');
     },
   );
 
@@ -155,14 +157,29 @@ describe('SelectorMedioComponent', () => {
     expect(segmento().disabled).toBe(true);
     expect(segmento().getAttribute('aria-disabled')).toBe('true');
     expect(anfitrion.avisos).toEqual([]);
+    expect(segmento().value).toBe('EFECTIVO');
 
     anfitrion.bloqueado.set(false);
     fixture.detectChanges();
+    expect(segmento().value).toBe('EFECTIVO');
     emitirCambio('TRANSFERENCIA');
 
     expect(segmento().disabled).toBe(false);
     expect(segmento().getAttribute('aria-disabled')).toBeNull();
     expect(anfitrion.avisos).toEqual(['TRANSFERENCIA']);
+  });
+
+  it('goes back to the current method on every change discarded while disabled, also with the second option', () => {
+    anfitrion.medio.set('TRANSFERENCIA');
+    anfitrion.bloqueado.set(true);
+    fixture.detectChanges();
+
+    for (let intento = 1; intento <= 2; intento++) {
+      emitirCambio('EFECTIVO');
+      expect(segmento().value, `attempt ${intento}`).toBe('TRANSFERENCIA');
+    }
+    expect(anfitrion.avisos).toEqual([]);
+    expect(anfitrion.medio()).toBe('TRANSFERENCIA');
   });
 
   it('is enabled when the view does not pass disabled', () => {

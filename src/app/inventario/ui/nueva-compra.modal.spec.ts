@@ -699,10 +699,14 @@ describe('NuevaCompraModalComponent', () => {
     expect(mockModalCtrl.dismiss).toHaveBeenCalledWith({ idLote: 1, guardado: true }, 'guardado');
   });
 
+  function segmentoMedio(): HTMLElement & { value?: unknown } {
+    return fixture.debugElement.query(By.css('[data-testid="segment-medio"]')).nativeElement;
+  }
+
+  /** Like ion-segment: it changes its own value first and emits afterwards. */
   function elegirMedio(value: string): void {
-    fixture.debugElement
-      .query(By.css('[data-testid="segment-medio"]'))
-      .nativeElement.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+    segmentoMedio().value = value;
+    segmentoMedio().dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
   }
 
   it('recalculates the preview once per payment method change and saves with the last one', async () => {
@@ -732,6 +736,32 @@ describe('NuevaCompraModalComponent', () => {
     await component.guardar();
     expect(mockRegistrarCompra.previsualizar).toHaveBeenCalledTimes(3);
     expect(mockRegistrarCompra.registrar).toHaveBeenCalledWith(expect.objectContaining({ medio: 'TRANSFERENCIA' }));
+  });
+
+  it('keeps showing the method it saves when ion-segment changes while saving, also after a failed save', async () => {
+    let rechazar!: (error: unknown) => void;
+    mockRegistrarCompra.registrar.mockReturnValueOnce(new Promise((_, reject) => (rechazar = reject)));
+    component.cajas.set(2);
+    component.costoPorCaja.set(120000);
+    await component.actualizarPrevisualizacion();
+    fixture.detectChanges();
+
+    const guardado = component.guardar();
+    fixture.detectChanges();
+    // ion-segment ends the gesture in progress when it gets disabled
+    elegirMedio('TRANSFERENCIA');
+    expect(segmentoMedio().value).toBe('EFECTIVO');
+
+    rechazar(new Error('write failed'));
+    await guardado;
+    fixture.detectChanges();
+    expect(segmentoMedio().value).toBe('EFECTIVO');
+    expect(component.medio()).toBe('EFECTIVO');
+    expect(mockRegistrarCompra.previsualizar).toHaveBeenCalledTimes(1);
+
+    await component.guardar();
+    expect(mockRegistrarCompra.registrar).toHaveBeenCalledTimes(2);
+    expect(mockRegistrarCompra.registrar).toHaveBeenLastCalledWith(expect.objectContaining({ medio: 'EFECTIVO' }));
   });
 
   it('names the pocket of the available balance with the payment method chip, without extra spaces', async () => {

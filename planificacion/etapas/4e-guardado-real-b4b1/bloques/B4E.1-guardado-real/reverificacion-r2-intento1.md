@@ -2,7 +2,7 @@
 
 # Re-verificacion acotada (ronda 2)
 
-Las reglas de `C:\Users\migue\Documents\PROYECTOS MIGUEL MEDINA DIAZ\gestor-resmas\planificacion\etapas\4e-guardado-real-b4b1\bloques\B4E.1-guardado-real\verificacion.md` siguen vigentes. El implementador corrigio los hallazgos de `C:\Users\migue\Documents\PROYECTOS MIGUEL MEDINA DIAZ\gestor-resmas\planificacion\etapas\4e-guardado-real-b4b1\bloques\B4E.1-guardado-real\hallazgos-r2.md`.
+Las reglas de `planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.1-guardado-real/verificacion.md` siguen vigentes. El implementador corrigio los hallazgos de `planificacion/etapas/4e-guardado-real-b4b1/bloques/B4E.1-guardado-real/hallazgos-r2.md`.
 
 ## Criterios a comprobar de nuevo
 

@@ -1,5 +1,5 @@
 {
-  "repo": "C:/Users/MIGUEL ANGEL/Documents/PROYECTOS MIGUEL MEDINA DIAZ/gestor-resmas/.claude/worktrees/docs-revision-plan",
+  "repo": ".",
   "implementador": "gemini-4-hydrogen-medium",
   "verificador": "gemini-4-hydrogen-high",
   "permitidos": ["src/app/cartera/ui/**", "src/app/shared/ui/estilos/**"],

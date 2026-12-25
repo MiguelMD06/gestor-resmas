@@ -1,11 +1,11 @@
 # Planificación
 
-Índice del trabajo por etapas. Para retomar en una sesión nueva, lee este archivo, el `PLAN.md` de la etapa en curso y su reporte en Engram.
+Índice del trabajo por etapas. Para retomar en una sesión nueva, lee este archivo, el `PLAN.md` de la etapa en curso y el `REPORTE.md` de la última etapa cerrada. Las etapas 0 a 4B tienen su reporte en Engram (el `topic_key` de la tabla); desde la 4E va en `REPORTE.md`.
 
 ## Etapas
 
-| # | Etapa | Requisitos que cubre | Estado | Plan | Reporte (Engram) |
-|---|-------|----------------------|--------|------|------------------|
+| # | Etapa | Requisitos que cubre | Estado | Plan | Reporte |
+|---|-------|----------------------|--------|------|---------|
 | 0 | Fundaciones | RNF-01, RNF-02, RNF-03, RNF-04; esquema con A1, A2, A5, A6 y las correcciones B | ✅ hecha (PR #3) | [PLAN](etapas/0-fundaciones/PLAN.md) | `etapas/0-fundaciones/reporte` |
 | 1 | Motor contable (dominio puro, sin interfaz) | RN-03, RF-11, RF-16; reglas de RF-12, RF-13, RF-14, RF-17, RF-19 y RF-20; A1, A3, A4; pendientes de la revisión de la Etapa 0 | ✅ hecha (PR #5) | [PLAN](etapas/1-motor-contable/PLAN.md) | `etapas/1-motor-contable/reporte` |
 | 2 | Inventario y aportes de capital | RN-01, RN-02, RF-01, RF-02, RF-03, RF-04; A2, A3; navegación con pestañas | ✅ hecha (PR #11) | [PLAN](etapas/2-inventario/PLAN.md) | `etapas/2-inventario/reporte` |
@@ -16,8 +16,12 @@
 | 4C | Pruebas e2e estables | issue #33: esperas fijas y tarjeta de error armada a mano en las e2e | ✅ hecha (PR #36) | [PLAN](etapas/4c-pruebas-e2e-estables/PLAN.md) | — |
 | 4D | Tarjeta de error en los modales | issue #35: la tarjeta no tapa el encabezado ni el botón principal de los modales; tarjeta compacta en toda la app | ✅ hecha (PR #38) | [PLAN](etapas/4d-tarjeta-en-modales/PLAN.md) | — |
 | 4E | Guardado real en la verificación del B4B.1 | issue #34: estado guardando forzado a mano en la e2e del B4B.1; permisos por bloque de agy | ✅ hecha (PR #39, correcciones de la revisión en B4E.2) | [PLAN](etapas/4e-guardado-real-b4b1/PLAN.md) | [REPORTE](etapas/4e-guardado-real-b4b1/REPORTE.md) |
+<<<<<<< HEAD
 | 4F | Íconos del medio de pago | issue #30: Efectivo y Transferencia con su ícono y su color en toda la app | ✅ hecha (PR abierto) | [PLAN](etapas/4f-iconos-medio-pago/PLAN.md) | — |
-| 4G | Estado deshabilitado para lectores de pantalla | issue #37: `aria-disabled` que no se actualiza en botones y campos | ✅ hecha (PR abierto) | [PLAN](etapas/4g-aria-disabled/PLAN.md) | — |
+| 4G | Estado deshabilitado para lectores de pantalla | issue #37: `aria-disabled` que no se actualiza en botones y campos | ✅ hecha (PR #43) | [PLAN](etapas/4g-aria-disabled/PLAN.md) | [REPORTE](etapas/4g-aria-disabled/REPORTE.md) |
+=======
+| 4F | Íconos del medio de pago | issue #30: Efectivo y Transferencia con su ícono y su color en toda la app | ✅ hecha (PR #41) | [PLAN](etapas/4f-iconos-medio-pago/PLAN.md) | [REPORTE](etapas/4f-iconos-medio-pago/REPORTE.md) |
+>>>>>>> feat/30-iconos-medio-pago
 | 5 | Finanzas: retiros, traspasos y dashboard | RN-04, RF-17, RF-18, RF-19, RF-20, RF-21; A5 (ganancia mensual) | pendiente | — | — |
 | 6 | Respaldo, historial de ventas y anulaciones | RNF-06; A7 (una migración nueva); historial de ventas por número, cliente (incluido Mostrador) o fecha | pendiente | — | — |
 | 7 | APK de release firmada | RNF-01 (entrega): clave de firma, nombre, ícono y versión de la app | pendiente | — | — |
@@ -45,6 +49,7 @@ planificacion/
 └── etapas/
     └── <n>-<nombre>/
         ├── PLAN.md                           Specs, decisiones, bloques, verificación, commits, Por aprobar, Log
+        ├── REPORTE.md                        reporte final de la etapa (desde la 4E)
         ├── revision/                         prototipos y evidencia
         ├── bloques/<id>-<nombre>/            tarea.md e instruccion.md de cada bloque delegado
         └── logs/                             salida de agy (no se versiona)
@@ -68,9 +73,8 @@ Formato híbrido: una estructura de planificación por etapas propia más la tra
    - **todos los bloques quedan revisados** antes de abrir el PR: los que la evaluación de riesgo dejó pendientes de revisión se revisan juntos en ese momento;
    - el encargo de la verificación independiente incluye revisar la calidad de las pruebas (regla 6 de `comun/base.md`), además de los `S#`;
    - un hallazgo que no bloquea pero se corrige en menos de unas 20 líneas se arregla antes del PR; a "Pendientes para la Etapa N+1" solo pasa lo que necesita una decisión o mucho trabajo, con el motivo;
-   - el reporte de la etapa va a **Engram** con el `topic_key` `etapas/<n>-<nombre>/reporte`, en lugar de un `REPORTE.md`;
-   - el `PLAN.md` se copia en Engram como `etapas/<n>-<nombre>/plan`;
-   - se exporta con `engram sync --project gestor-resmas` para que el equipo lo importe.
+   - el reporte va en `etapas/<n>-<nombre>/REPORTE.md`, con el formato de la skill `planificacion-por-etapas` (paso 6): commits, bloques con sus correcciones y escalados, ajustes del coordinador, verificación con números, pendientes, "Escapes" y "Métricas del ciclo" (`ciclo.mjs --metricas`), y se enlaza en la tabla de etapas;
+   - Engram es opcional y queda solo en el computador de quien cierra: no se corre `engram sync` ni se versiona `.engram/` (Juan ya no usa Engram, 2026-12-13).
 
 `agy` tiene acceso de **solo lectura** a Engram; solo el coordinador escribe en él.
 

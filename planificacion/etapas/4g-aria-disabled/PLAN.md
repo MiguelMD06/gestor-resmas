@@ -1,6 +1,6 @@
 # Etapa 4G — El estado deshabilitado que leen los lectores de pantalla (issue #37)
 
-**Estado:** ✅ hecha, PR abierto · **Rama:** `fix/37-aria-disabled` (sale de `feat/30-iconos-medio-pago`, PR #41, porque cambian los mismos archivos) · **Entrega:** un PR con base en esa rama; cuando se integren los anteriores, la base pasa a `main` · **Pruebas:** Vitest y Playwright
+**Estado:** ✅ hecha, PR #43 · **Rama:** `fix/37-aria-disabled` (sale de `feat/30-iconos-medio-pago`, PR #41, porque cambian los mismos archivos) · **Entrega:** un PR con base en esa rama; cuando se integren los anteriores, la base pasa a `main` · **Pruebas:** Vitest y Playwright
 **Objetivo:** lo que anuncia un lector de pantalla coincide siempre con el estado real del botón o del campo.
 
 ## El defecto, medido en el navegador

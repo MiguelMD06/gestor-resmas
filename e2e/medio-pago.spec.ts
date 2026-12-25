@@ -8,8 +8,18 @@ import { esperarIndicadorQuieto } from './helpers/segmento';
 type Medio = 'efectivo' | 'transferencia';
 
 const MEDIOS = {
-  efectivo: { nombre: 'Efectivo', icono: 'cash-outline', color: 'rgb(143, 203, 107)' },
-  transferencia: { nombre: 'Transferencia', icono: 'swap-horizontal-outline', color: 'rgb(180, 156, 240)' },
+  efectivo: {
+    nombre: 'Efectivo',
+    icono: 'cash-outline',
+    color: 'rgb(143, 203, 107)',
+    fondo: 'rgba(143, 203, 107, 0.14)',
+  },
+  transferencia: {
+    nombre: 'Transferencia',
+    icono: 'swap-horizontal-outline',
+    color: 'rgb(180, 156, 240)',
+    fondo: 'rgba(155, 123, 234, 0.16)',
+  },
 } as const;
 
 const porId = (raiz: Page | Locator, testId: string): Locator => raiz.locator(`[data-testid="${testId}"]`);
@@ -91,6 +101,7 @@ async function verificarChip(fila: Locator, medio: Medio): Promise<void> {
         icono: (icono as HTMLElement & { name?: string }).name,
         oculto: icono.getAttribute('aria-hidden'),
         colores: [getComputedStyle(icono).color, getComputedStyle(el).color],
+        fondo: getComputedStyle(el).backgroundColor,
         alto: rect.height,
         recortado: el.scrollWidth > el.clientWidth,
         dentro:
@@ -106,6 +117,7 @@ async function verificarChip(fila: Locator, medio: Medio): Promise<void> {
     icono: MEDIOS[medio].icono,
     oculto: 'true',
     colores: [MEDIOS[medio].color, MEDIOS[medio].color],
+    fondo: MEDIOS[medio].fondo,
     alto: 24,
     recortado: false,
     dentro: true,
@@ -363,6 +375,55 @@ test.describe('B4F.1 — El medio de pago con su ícono y su color', () => {
     await porId(page.locator('app-resumen-abono-modal'), 'btn-aceptar-abono').click();
     await expect(abono).toHaveCount(0);
     expect(await mediosGuardados(page, 'abonos', 'medio_pago')).toEqual(['TRANSFERENCIA', 'TRANSFERENCIA']);
+
+    expect(erroresConsola).toEqual([]);
+  });
+
+  test('con un dedo sobre Transferencia al guardar, sigue a la vista el medio que se guarda, en aporte y compra', async ({
+    page,
+  }) => {
+    /** Saves with the pointer still down on Transferencia and checks what is shown while the write is held. */
+    const guardarConElDedoPuesto = async (vista: Locator, tabla: string, botonGuardar: string): Promise<void> => {
+      const segmento = porId(vista, 'segment-medio');
+      const transferencia = porId(vista, 'medio-transferencia');
+      await transferencia.scrollIntoViewIfNeeded();
+      await esperarIndicadorQuieto(porId(vista, 'medio-efectivo'));
+      await segmento.evaluate((el) => {
+        el.addEventListener('ionChange', (ev) => {
+          el.setAttribute('data-emitido', (ev as CustomEvent<{ value: string }>).detail.value);
+        });
+      });
+      const escritura = await retenerEscrituraSqlite(page, `INSERT INTO ${tabla}`);
+
+      const marco = (await transferencia.boundingBox())!;
+      await page.mouse.move(marco.x + marco.width / 2, marco.y + marco.height / 2);
+      await page.mouse.down();
+      // The second finger: a real click would move the only pointer
+      await porId(vista, botonGuardar).dispatchEvent('click');
+      await expect.poll(() => escritura.obtenerIntentos()).toBe(1);
+
+      // ion-segment did end the gesture on Transferencia
+      await expect(segmento).toHaveAttribute('data-emitido', 'TRANSFERENCIA');
+      await expect(segmento).toHaveAttribute('aria-disabled', 'true');
+      await esperarMedioElegido(vista, 'efectivo');
+      await esperarIndicadorQuieto(porId(vista, 'medio-efectivo'));
+
+      await page.mouse.up();
+      await esperarMedioElegido(vista, 'efectivo');
+      await escritura.liberar();
+      await expect(vista).toHaveCount(0);
+    };
+
+    const aporte = await abrirAporte(page);
+    await porId(aporte, 'input-monto').locator('input').fill('400000');
+    await guardarConElDedoPuesto(aporte, 'movimientos_dinero', 'btn-guardar-aporte');
+    expect(await mediosGuardados(page, 'movimientos_dinero', 'medio')).toEqual(['EFECTIVO']);
+
+    const compra = await abrirCompra(page);
+    await llenarCompra(compra);
+    await expect(compra.locator('ion-card')).toContainText('Saldo disponible en Efectivo: $ 400.000');
+    await guardarConElDedoPuesto(compra, 'lotes_cajas', 'btn-guardar-compra');
+    expect(await mediosGuardados(page, 'lotes_cajas', 'medio_pago_compra')).toEqual(['EFECTIVO']);
 
     expect(erroresConsola).toEqual([]);
   });

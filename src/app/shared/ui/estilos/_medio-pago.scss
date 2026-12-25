@@ -1,5 +1,11 @@
-// Single definition of the color of each payment method (selector icons and chips).
+// Single definition of the colors of each payment method (selector icons and chips).
+$efectivo: #8fcb6b;
+$transferencia: #b49cf0;
+
 :root {
-  --app-medio-efectivo: #8fcb6b;
-  --app-medio-transferencia: #b49cf0;
+  --app-medio-efectivo: #{$efectivo};
+  --app-medio-efectivo-fondo: #{rgba($efectivo, 0.14)};
+  --app-medio-transferencia: #{$transferencia};
+  // Not derived: the chip sits on a darker violet than its text. Review it when $transferencia changes
+  --app-medio-transferencia-fondo: rgba(155, 123, 234, 0.16);
 }

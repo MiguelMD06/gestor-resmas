@@ -27,11 +27,11 @@
 }
 
 .app-chip-efectivo {
-  background: rgba(143, 203, 107, 0.14);
+  background: var(--app-medio-efectivo-fondo);
   color: var(--app-medio-efectivo);
 }
 
 .app-chip-transferencia {
-  background: rgba(155, 123, 234, 0.16);
+  background: var(--app-medio-transferencia-fondo);
   color: var(--app-medio-transferencia);
 }

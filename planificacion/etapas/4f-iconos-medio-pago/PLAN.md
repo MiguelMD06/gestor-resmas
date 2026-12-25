@@ -1,6 +1,6 @@
 # Etapa 4F — Íconos de Efectivo y Transferencia en toda la app (issue #30)
 
-**Estado:** ✅ hecha (B4F.1), PR abierto · **Rama:** `feat/30-iconos-medio-pago` (sale de `fix/tarjeta-error-en-modales`, PR #38, porque cambian los mismos modales) · **Entrega:** un PR con base en esa rama; cuando el #38 se integre, la base pasa a `main` · **Pruebas:** Vitest y Playwright
+**Estado:** ✅ hecha (B4F.1), PR #41 · **Rama:** `feat/30-iconos-medio-pago` (sale de `fix/tarjeta-error-en-modales`, PR #38, porque cambian los mismos modales) · **Entrega:** PR #41 a `main` (el #38 ya se integró) · **Pruebas:** Vitest y Playwright
 **Objetivo:** el medio de pago lleva siempre su ícono y su color: Efectivo con el billete verde y Transferencia con las flechas violeta (decisión del 2026-12-03 en la issue).
 
 ## Qué hay hoy

@@ -946,4 +946,293 @@ describe('AbonoModalComponent', () => {
     expect(mockModalCtrl.create).toHaveBeenCalledTimes(1);
     expect(mockModalCtrl.create.mock.calls[0][0].componentProps.solicitud.medio).toBe('TRANSFERENCIA');
   });
+
+  const f3: FacturaAbierta = {
+    idVenta: 3,
+    fecha: fechaHora('2026-11-15 10:00:00'),
+    total: pesos(20000),
+    costoBase: pesos(12000),
+    pagado: pesos(0),
+  };
+
+  const f4: FacturaAbierta = {
+    idVenta: 4,
+    fecha: fechaHora('2026-11-16 10:00:00'),
+    total: pesos(8000),
+    costoBase: pesos(5000),
+    pagado: pesos(0),
+  };
+
+  function elemento(selector: string): HTMLElement & { value?: unknown; disabled?: boolean } {
+    return fixture.debugElement.query(By.css(selector)).nativeElement;
+  }
+
+  function radiosFactura(): HTMLInputElement[] {
+    return fixture.debugElement
+      .queryAll(By.css('[data-testid="opcion-factura"] input'))
+      .map((radio) => radio.nativeElement as HTMLInputElement);
+  }
+
+  /** Like ion-segment: it changes its own value first and emits afterwards. */
+  function elegirModo(value: string): void {
+    const segmento = elemento('[data-testid="segment-modo"]');
+    segmento.value = value;
+    segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+  }
+
+  /** Disabled state, read from the DOM, of every field shown in the current mode. */
+  function camposDeshabilitados(): Record<string, boolean> {
+    const campos: Record<string, boolean> = {
+      modo: Boolean(elemento('[data-testid="segment-modo"]').disabled),
+      medio: Boolean(elemento('[data-testid="segment-medio"]').disabled),
+      fecha: Boolean(elemento('[data-testid="btn-fecha-abono"]').disabled),
+    };
+    if (component.modo() === 'LIQUIDACION_TOTAL') {
+      campos['montoFijo'] = Boolean(elemento('[data-testid="input-monto-pagar-todo"]').disabled);
+    } else {
+      campos['monto'] = fixture.debugElement
+        .query(By.css('[data-testid="input-monto-abono"]'))
+        .componentInstance.disabled();
+      campos['montoInput'] = Boolean(elemento('[data-testid="input-monto-abono"] ion-input').disabled);
+    }
+    if (component.modo() === 'FACTURA_INDIVIDUAL') {
+      campos['grupoFacturas'] = Boolean(elemento('fieldset.grupo-facturas').disabled);
+      for (const [indice, radio] of radiosFactura().entries()) {
+        campos[`factura${indice}`] = radio.disabled;
+      }
+    }
+    return campos;
+  }
+
+  function esperarCampos(deshabilitados: boolean): void {
+    const campos = camposDeshabilitados();
+    expect(campos).toEqual(Object.fromEntries(Object.keys(campos).map((nombre) => [nombre, deshabilitados])));
+  }
+
+  /** What the form holds and what its controls show. */
+  function valores(): Record<string, unknown> {
+    return {
+      modo: component.modo(),
+      modoMostrado: elemento('[data-testid="segment-modo"]').value,
+      factura: component.idVentaSeleccionada(),
+      facturasMarcadas: radiosFactura().map((radio) => radio.checked),
+      monto: component.monto(),
+      medio: component.medio(),
+      medioMostrado: segmentoMedio().value,
+      fecha: component.fechaSeleccionada(),
+      selectorFechaAbierto: component.selectorFechaAbierto(),
+    };
+  }
+
+  /** Tries to change every field shown, the way each control reports a change. */
+  function tocarCampos(): void {
+    elegirModo(component.modo() === 'CASCADA_GLOBAL' ? 'LIQUIDACION_TOTAL' : 'CASCADA_GLOBAL');
+    const radios = radiosFactura();
+    if (radios.length > 0) {
+      for (const radio of [radios[0], radios[1], radios[radios.length - 1]]) {
+        radio.click();
+        radio.dispatchEvent(new Event('change'));
+      }
+    }
+    elegirMedio(component.medio() === 'EFECTIVO' ? 'TRANSFERENCIA' : 'EFECTIVO');
+    elemento('[data-testid="btn-fecha-abono"]').click();
+    component.onFechaSeleccionada('2026-11-18 09:00:00');
+    fixture.detectChanges();
+  }
+
+  it.each([
+    {
+      modo: 'CASCADA_GLOBAL' as const,
+      idVenta: undefined,
+      monto: 35000,
+      totalCampos: 5,
+      montoTotal: 35000,
+      lineas: [
+        [1, 30000],
+        [2, 5000],
+      ],
+    },
+    {
+      modo: 'FACTURA_INDIVIDUAL' as const,
+      idVenta: 3,
+      monto: 5000,
+      totalCampos: 10,
+      montoTotal: 5000,
+      lineas: [[3, 5000]],
+    },
+    {
+      modo: 'LIQUIDACION_TOTAL' as const,
+      idVenta: undefined,
+      monto: null,
+      totalCampos: 4,
+      montoTotal: 68000,
+      lineas: [
+        [1, 30000],
+        [2, 10000],
+        [3, 20000],
+        [4, 8000],
+      ],
+    },
+  ])(
+    'locks every field while the summary opens and while it is open in $modo, and unlocks them on Volver a editar',
+    async ({ modo, idVenta, monto, totalCampos, montoTotal, lineas }) => {
+      crearModal([f1, f2, f3, f4], modo, idVenta);
+      component.monto.set(monto);
+      component.onMedioChange('TRANSFERENCIA');
+      component.onFechaSeleccionada('2026-11-19 08:30:00');
+      fixture.detectChanges();
+      expect(Object.keys(camposDeshabilitados())).toHaveLength(totalCampos);
+      esperarCampos(false);
+      const antes = valores();
+
+      let resolverCreate: (val: typeof mockResumenModal) => void = () => undefined;
+      mockModalCtrl.create.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolverCreate = resolve;
+        }),
+      );
+      let resolverDismiss: (val: { data: unknown; role: string }) => void = () => undefined;
+      mockResumenModal.onDidDismiss.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolverDismiss = resolve;
+        }),
+      );
+
+      // The summary is still being created
+      const apertura = component.abrirResumen();
+      fixture.detectChanges();
+      esperarCampos(true);
+      tocarCampos();
+      expect(valores()).toEqual(antes);
+
+      // The summary is open
+      resolverCreate(mockResumenModal);
+      await vi.waitFor(() => expect(mockResumenModal.onDidDismiss).toHaveBeenCalled());
+      fixture.detectChanges();
+      esperarCampos(true);
+      tocarCampos();
+      expect(valores()).toEqual(antes);
+
+      const props = mockModalCtrl.create.mock.calls[0][0].componentProps;
+      expect(props.solicitud).toEqual({
+        modo,
+        idCliente: 7,
+        fecha: '2026-11-19 08:30:00',
+        medio: 'TRANSFERENCIA',
+        ...(monto === null ? {} : { monto }),
+        ...(idVenta === undefined ? {} : { idVenta }),
+      });
+      expect(props.montoTotal).toBe(montoTotal);
+      expect(props.deudaAnterior).toBe(68000);
+      expect(props.lineas.map((linea: { idVenta: number; monto: number }) => [linea.idVenta, linea.monto])).toEqual(
+        lineas,
+      );
+
+      resolverDismiss({ data: null, role: ROL_CANCELAR });
+      await apertura;
+      fixture.detectChanges();
+      esperarCampos(false);
+      expect(valores()).toEqual(antes);
+    },
+  );
+
+  it('ignores a date picked in a date selector that was already open when the summary started opening', async () => {
+    let resolverCreate: (val: typeof mockResumenModal) => void = () => undefined;
+    mockModalCtrl.create.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverCreate = resolve;
+      }),
+    );
+    component.monto.set(5000);
+    component.abrirSelectorFecha();
+    fixture.detectChanges();
+    expect(component.selectorFechaAbierto()).toBe(true);
+
+    const apertura = component.abrirResumen();
+    component.onFechaSeleccionada('2026-11-19 08:30:00');
+
+    expect(component.fechaSeleccionada()).toBe('2026-11-20 12:00:00');
+
+    resolverCreate(mockResumenModal);
+    await apertura;
+  });
+
+  it('sends the value changed between two summaries after Volver a editar', async () => {
+    component.monto.set(35000);
+    fixture.detectChanges();
+
+    await component.abrirResumen();
+    fixture.detectChanges();
+    esperarCampos(false);
+
+    elegirMedio('TRANSFERENCIA');
+    fixture.detectChanges();
+
+    await component.abrirResumen();
+    fixture.detectChanges();
+    esperarCampos(false);
+
+    expect(mockModalCtrl.create).toHaveBeenCalledTimes(2);
+    expect(mockModalCtrl.create.mock.calls[0][0].componentProps.solicitud.medio).toBe('EFECTIVO');
+    expect(mockModalCtrl.create.mock.calls[1][0].componentProps.solicitud.medio).toBe('TRANSFERENCIA');
+  });
+
+  it.each(['create', 'present'] as const)(
+    'unlocks every field with its previous value, ready to change, when %s of the summary fails',
+    async (paso) => {
+      crearModal([f1, f2, f3, f4], 'FACTURA_INDIVIDUAL', 3);
+      component.monto.set(5000);
+      fixture.detectChanges();
+      const antes = valores();
+
+      let rechazar: (motivo: Error) => void = () => undefined;
+      const pendiente = new Promise((_resolve, reject) => {
+        rechazar = reject;
+      });
+      const espia = paso === 'create' ? mockModalCtrl.create : mockResumenModal.present;
+      espia.mockReturnValueOnce(pendiente);
+
+      const apertura = component.abrirResumen();
+      fixture.detectChanges();
+      esperarCampos(true);
+
+      rechazar(new Error('Modal failed'));
+      await apertura;
+      fixture.detectChanges();
+      esperarCampos(false);
+      expect(valores()).toEqual(antes);
+
+      radiosFactura()[0].click();
+      elegirMedio('TRANSFERENCIA');
+      component.onFechaSeleccionada('2026-11-18 09:00:00');
+      fixture.detectChanges();
+      expect(component.idVentaSeleccionada()).toBe(1);
+      expect(component.medio()).toBe('TRANSFERENCIA');
+      expect(component.fechaSeleccionada()).toBe('2026-11-18 09:00:00');
+      elegirModo('LIQUIDACION_TOTAL');
+      expect(component.modo()).toBe('LIQUIDACION_TOTAL');
+    },
+  );
+
+  it('puts the mode segment back on the saved mode when it changes just before the view locks', () => {
+    component.abriendoResumen.set(true);
+    // The view has not refreshed: the segment is still enabled
+    elegirModo('LIQUIDACION_TOTAL');
+
+    expect(component.modo()).toBe('CASCADA_GLOBAL');
+    expect(elemento('[data-testid="segment-modo"]').value).toBe('CASCADA_GLOBAL');
+
+    // An event without target is also ignored
+    component.onModoChange({ detail: { value: 'FACTURA_INDIVIDUAL' } } as CustomEvent);
+    expect(component.modo()).toBe('CASCADA_GLOBAL');
+
+    // Unlocked, the segment keeps the chosen mode
+    component.abriendoResumen.set(false);
+    fixture.detectChanges();
+    elegirModo('LIQUIDACION_TOTAL');
+    fixture.detectChanges();
+
+    expect(component.modo()).toBe('LIQUIDACION_TOTAL');
+    expect(elemento('[data-testid="segment-modo"]').value).toBe('LIQUIDACION_TOTAL');
+  });
 });

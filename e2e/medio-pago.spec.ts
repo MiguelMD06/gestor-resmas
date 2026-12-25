@@ -431,8 +431,16 @@ test.describe('B4F.1 — El medio de pago con su ícono y su color', () => {
   test('el selector se bloquea mientras se guarda y se libera si falla, en las cuatro vistas', async ({ page }) => {
     test.setTimeout(90_000);
 
-    /** Saves twice: the first write fails (selector free again) and the second one is held (selector locked). */
-    const verificarBloqueo = async (vista: Locator, tabla: string, guardar: () => Promise<void>): Promise<void> => {
+    /**
+     * Saves twice: the first write fails (selector free again, once `trasError` has left the failed attempt) and the
+     * second one is held (selector locked).
+     */
+    const verificarBloqueo = async (
+      vista: Locator,
+      tabla: string,
+      guardar: () => Promise<void>,
+      trasError: () => Promise<void> = async () => {},
+    ): Promise<void> => {
       const segmento = porId(vista, 'segment-medio');
       const opciones = segmento.locator('ion-segment-button');
       const libre = async (): Promise<void> => {
@@ -446,6 +454,7 @@ test.describe('B4F.1 — El medio de pago con su ícono y su color', () => {
       await guardar();
       const error = page.locator('[data-testid="tarjeta-aviso"], [data-testid="error-guardar-abono"]');
       await expect(error).toBeVisible();
+      await trasError();
       await libre();
       await expect(porId(page, 'tarjeta-aviso')).toHaveCount(0);
 
@@ -481,9 +490,23 @@ test.describe('B4F.1 — El medio de pago con su ícono y su color', () => {
 
     const abono = await abrirAbonoDeAna(page);
     await porId(abono, 'input-monto-abono').locator('input').fill('10000');
-    await porId(abono, 'btn-revisar-abono').click();
-    await verificarBloqueo(abono, 'abonos (', () =>
-      porId(page.locator('app-resumen-abono-modal'), 'btn-aceptar-abono').click(),
+    const resumenAbono = page.locator('app-resumen-abono-modal');
+    const esperarAbonoBloqueado = async (): Promise<void> => {
+      await expect(porId(abono, 'segment-medio')).toHaveAttribute('aria-disabled', 'true');
+      await expect(porId(abono, 'segment-medio')).toHaveClass(/segment-disabled/);
+    };
+    await verificarBloqueo(
+      abono,
+      'abonos (',
+      async () => {
+        await porId(abono, 'btn-revisar-abono').click();
+        await esperarAbonoBloqueado();
+        await porId(resumenAbono, 'btn-aceptar-abono').click();
+      },
+      async () => {
+        await esperarAbonoBloqueado();
+        await porId(resumenAbono, 'btn-volver-editar').click();
+      },
     );
     await expect(abono).toHaveCount(0);
 

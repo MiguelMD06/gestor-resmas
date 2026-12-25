@@ -487,7 +487,7 @@ export class AbonoModalComponent implements OnInit {
   readonly abriendoResumen = signal(false);
   readonly abonoRegistrado = signal(false);
   readonly cerrando = signal(false);
-  readonly formularioBloqueado = computed(() => this.guardando() || this.abonoRegistrado());
+  readonly formularioBloqueado = computed(() => this.guardando() || this.abriendoResumen() || this.abonoRegistrado());
 
   readonly formatearPesos = formatearPesos;
   readonly formatearFechaCorta = formatearFechaCorta;
@@ -672,6 +672,12 @@ export class AbonoModalComponent implements OnInit {
 
   onModoChange(event: CustomEvent): void {
     if (this.formularioBloqueado()) {
+      // ion-segment changes its value before emitting, also when disabling it ends a gesture in progress.
+      // The binding does not undo it, because `modo` did not change
+      const segmento = event.target as (EventTarget & { value?: unknown }) | null | undefined;
+      if (segmento) {
+        segmento.value = this.modo();
+      }
       return;
     }
     const val = event.detail?.value as ModoAbono | undefined;
